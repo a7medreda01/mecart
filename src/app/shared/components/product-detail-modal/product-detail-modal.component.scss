@@ -1979,13 +1979,16 @@
 
 .variant-picker-wrap {
   border-radius: var(--radius-control, 14px);
+  padding: 6px 10px;
+  border: 1.5px solid transparent;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
 }
 
 .options-attention {
   animation: optionsHighlightPulse 0.85s ease-in-out 2;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #0a3d62) 42%, transparent), 0 8px 22px color-mix(in srgb, var(--primary-color, #0a3d62) 14%, transparent) !important;
-  border-color: var(--primary-color, #0a3d62) !important;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  border: 1.5px solid var(--primary-color, #0a3d62) !important;
+  background: color-mix(in srgb, var(--primary-color, #0a3d62) 5%, var(--card-bg, #ffffff));
 }
 
 @keyframes optionsBannerIn {

@@ -2,7 +2,7 @@ import { ProductCommerceComponent } from '../product-commerce/product-commerce.c
 import { MarketingPixelsService } from '../../../core/services/marketing-pixels.service';
 import { ProductVariant } from '../../../core/models/models';
 import { VariantPickerComponent } from '../variant-picker/variant-picker.component';
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -33,6 +33,7 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   private optionsAttentionTimer?: ReturnType<typeof setTimeout>;
 
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly cartService = inject(CartService);
   private readonly toast = inject(NotificationService);
   readonly settingsService = inject(SettingsService);
@@ -205,17 +206,27 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
     }
   }
 
+  onVariantSelected(variant: ProductVariant | null): void {
+    this.selectedVariant = variant;
+    if (variant) {
+      this.optionsAttention = false;
+    }
+  }
+
   triggerOptionsAttention(message?: string): void {
     const msg = message || this.languageService.text('برجاء الاختيار للمتابعة', 'Please choose an option to continue');
     this.optionsPromptMessage = msg;
     this.optionsAttention = false;
+    this.cdr.markForCheck();
     setTimeout(() => {
       this.optionsAttention = true;
+      this.cdr.markForCheck();
     }, 10);
     if (this.optionsAttentionTimer) clearTimeout(this.optionsAttentionTimer);
     this.optionsAttentionTimer = setTimeout(() => {
       this.optionsAttention = false;
-    }, 2400);
+      this.cdr.markForCheck();
+    }, 3000);
     if (typeof document !== 'undefined') {
       setTimeout(() => {
         const el = document.querySelector('.luxury-modal .options-attention, .luxury-modal app-variant-picker, .luxury-modal .config-card') as HTMLElement | null;

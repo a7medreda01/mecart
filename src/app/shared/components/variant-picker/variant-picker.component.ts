@@ -12,7 +12,7 @@ import { LanguageService } from '../../../core/services/language.service';
       <section class="variants">
         @if(hasColors){
           <h3>{{ languageService.text('اللون', 'Color') }}</h3>
-          <div class="choices" [attr.aria-label]="languageService.text('اللون', 'Color')">
+          <div class="choices" [class.attention-row]="attention && hasColors && !selectedColor" [attr.aria-label]="languageService.text('اللون', 'Color')">
             @for(color of colors;track color){
               <button type="button" [class.active]="selectedColor===color" [attr.aria-pressed]="selectedColor===color" (click)="chooseColor(color)">
                 <span class="color-swatch" [style.background-color]="colorHex(color)"></span>{{colorLabel(color)}}
@@ -22,7 +22,7 @@ import { LanguageService } from '../../../core/services/language.service';
         }
         @if(hasSizes && (!hasColors || selectedColor || sizeOnlyVariants.length > 0)){
           <h3>{{ languageService.text('المقاس', 'Size') }}</h3>
-          <div class="choices" [attr.aria-label]="languageService.text('المقاس', 'Size')">
+          <div class="choices" [class.attention-row]="attention && hasSizes && (!hasColors || selectedColor) && !selectedId" [attr.aria-label]="languageService.text('المقاس', 'Size')">
             @for(v of visibleSizes;track v.id){
               <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="choose(v)">
                 {{ languageService.getVariantSize(v) }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
@@ -37,7 +37,17 @@ import { LanguageService } from '../../../core/services/language.service';
     :host { display: block; min-width: 0; }
     .variants { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 8px; padding-block: 8px; }
     h3 { font-size: 13px; font-weight: 700; margin: 0; padding-block: 8px; color: var(--text-main, #123); }
-    .choices { display: flex; flex-wrap: wrap; gap: 6px; }
+    .choices { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; margin: -4px; border-radius: 12px; border: 1.5px solid transparent; transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease; }
+    .choices.attention-row {
+      border-color: var(--primary-color, #0a3d62);
+      background: color-mix(in srgb, var(--primary-color, #0a3d62) 7%, transparent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #0a3d62) 22%, transparent);
+      animation: choiceRowPulse 0.9s ease-in-out 2;
+    }
+    @keyframes choiceRowPulse {
+      0%, 100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #0a3d62) 22%, transparent); }
+      50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary-color, #0a3d62) 34%, transparent); }
+    }
     button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 38px; padding: 5px 12px; border: 1.5px solid var(--border-color, #ddd); border-radius: var(--radius-control, 10px); background: var(--card-bg, #fff); color: var(--text-main, #123); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.35; cursor: pointer; transition: all .18s ease; }
     .color-swatch { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1px solid #0003; background: #eee; }
     .active { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg, #fff)); color: var(--primary-color); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 14%, transparent); }
@@ -48,6 +58,7 @@ import { LanguageService } from '../../../core/services/language.service';
 export class VariantPickerComponent {
   readonly languageService = inject(LanguageService);
   @Input() variants: ProductVariant[] = [];
+  @Input() attention = false;
   @Output() selected = new EventEmitter<ProductVariant|null>();
   @Output() colorImages = new EventEmitter<string[]>();
   selectedColor = '';

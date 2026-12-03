@@ -158,7 +158,7 @@
       }
 
       <div class="variant-picker-wrap" [class.options-attention]="optionsAttention && (product.variants?.length || 0) > 0">
-        <app-variant-picker [variants]="product.variants || []" (selected)="selectedVariant=$event" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
+        <app-variant-picker [variants]="product.variants || []" [attention]="optionsAttention" (selected)="onVariantSelected($event)" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
       </div>
       @let unitPrice = isWeighedProduct ? (product.pricePerKg || product.pricePerUnit) : variantPrice;
       <div class="modal-price-row">
