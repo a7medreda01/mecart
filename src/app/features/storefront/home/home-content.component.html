@@ -27,14 +27,14 @@
         fetchpriority="high" />
       </picture>
       <div class="hero-content-overlay">
-        <div class="hero-texts">
+        <div class="hero-texts" [class.is-english]="!languageService.isRtl()">
           <h1 class="hero-title">
             <span class="gold-text">{{ languageService.text(activeThemeBanner().title || settingsService.settings().restaurantName, activeThemeBanner().titleEn || layout?.homeTitleEn) }}</span>
           </h1>
           <p class="hero-subtitle">{{ languageService.text(activeThemeBanner().subtitle || settingsService.settings().description || 'تسوق كافة المنتجات والطلبات بأفضل جودة وأسرع توصيل لباب منزلك', activeThemeBanner().subtitleEn || layout?.homeSubtitleEn || 'Explore our products and shop online.') }}</p>
           <a [routerLink]="activeThemeBanner().buttonLink || '/menu'" class="btn-hero-cta">
             <span>{{ languageService.text(activeThemeBanner().buttonText || 'تسوق الآن', activeThemeBanner().buttonTextEn || layout?.homeButtonTextEn || 'Shop now') }}</span>
-            <i class="bi bi-arrow-left"></i>
+            <i class="bi" [class.bi-arrow-left]="languageService.isRtl()" [class.bi-arrow-right]="!languageService.isRtl()"></i>
           </a>
         </div>
       </div>

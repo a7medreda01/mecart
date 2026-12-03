@@ -115,11 +115,19 @@
             (touchend)="onTouchEnd($event)"
           >
             <button type="button" class="image-open-btn" [attr.aria-label]="languageService.text('تكبير الصورة', 'Zoom image')" (click)="showImageViewer.set(true)">
-            <img
-              [src]="currentImageUrl | imageUrl:'product':(product()!.updatedAt || product()!.id)"
-              [alt]="languageService.getLocalizedName(product()!)"
-              class="hero-img" fetchpriority="high" decoding="async"
-            />
+              <div class="hero-slider-track" dir="ltr" [style.transform]="'translateX(-' + activeImageIndex * 100 + '%)'">
+                @for (img of (galleryImages.length ? galleryImages : [currentImageUrl]); track img + '-' + $index) {
+                  <div class="hero-slide">
+                    <img
+                      [src]="img | imageUrl:'product':(product()!.updatedAt || product()!.id)"
+                      [alt]="languageService.getLocalizedName(product()!)"
+                      class="hero-img"
+                      [attr.fetchpriority]="$index === 0 ? 'high' : 'auto'"
+                      decoding="async"
+                    />
+                  </div>
+                }
+              </div>
             </button>
 
             <!-- Floating Glass Top Controls (Mobile & Hero Overlay) -->

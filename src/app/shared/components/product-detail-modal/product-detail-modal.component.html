@@ -31,11 +31,25 @@
           <span class="drag-pill"></span>
         </div>
 
-        <img
-          [src]="currentImageUrl | imageUrl:'product'"
-          [alt]="product.nameAr"
-          class="hero-food-img"
-        />
+        @if (galleryImages.length > 0) {
+          <div class="hero-slider-track" dir="ltr" [style.transform]="'translateX(-' + activeImageIndex * 100 + '%)'">
+            @for (img of galleryImages; track img + '-' + $index) {
+              <div class="hero-slide">
+                <img
+                  [src]="img | imageUrl:'product'"
+                  [alt]="product.nameAr"
+                  class="hero-food-img"
+                />
+              </div>
+            }
+          </div>
+        } @else {
+          <img
+            [src]="currentImageUrl | imageUrl:'product'"
+            [alt]="product.nameAr"
+            class="hero-food-img"
+          />
+        }
 
         <!-- Image Overlay Gradient -->
         <div class="hero-overlay"></div>

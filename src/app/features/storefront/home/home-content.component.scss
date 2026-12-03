@@ -126,6 +126,17 @@
     max-width: 62%;
     z-index: 2;
 
+    &.is-english {
+      direction: ltr;
+      align-items: flex-end;
+      text-align: right;
+
+      .hero-title,
+      .hero-subtitle {
+        text-align: right;
+      }
+    }
+
     @media (max-width: 380px) {
       max-width: 70%;
     }
