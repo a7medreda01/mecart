@@ -56,38 +56,50 @@
         </div>
       </div>
 
-      @if(requiresDelivery){<!-- 2. Order Type -->
+      @let deliveryEnabled = settingsService.settings().checkoutEnableDelivery !== false;
+      @let pickupEnabled = settingsService.settings().checkoutEnablePickup !== false;
+      @let hasMultipleOrderTypes = deliveryEnabled && pickupEnabled;
+      @let schedulingEnabled = settingsService.settings().checkoutEnableScheduled !== false;
+      @let paymentStepNum = 2 + (requiresDelivery ? 1 : 0) + (requiresDelivery && schedulingEnabled ? 1 : 0);
+      @let notesStepNum = paymentStepNum + 1;
+      @if(requiresDelivery){<!-- 2. Order Type / Delivery Address -->
       <div class="checkout-card glass-panel">
-        <h3 class="card-title">{{ languageService.text('2. طريقة الاستلام', '2. Delivery Method') }}</h3>
-        <div class="order-type-tabs">
-          @if (settingsService.settings().checkoutEnableDelivery !== false) {
-          <button
-            type="button"
-            class="type-tab-btn"
-            [class.active]="orderType === 'Delivery'" [attr.aria-pressed]="orderType === 'Delivery'"
-            (click)="setOrderType('Delivery')"
-          >
-            <i class="bi bi-truck tab-icon text-primary"></i>
-            <div class="tab-text">
-              <span class="title">{{ languageService.text(settingsService.settings().labelDelivery || 'توصيل للموقع', 'Home Delivery') }}</span>
-            </div>
-          </button>
+        <h3 class="card-title">
+          @if (hasMultipleOrderTypes) {
+            {{ languageService.text('2. طريقة الاستلام', '2. Delivery Method') }}
+          } @else if (deliveryEnabled) {
+            {{ languageService.text('2. عنوان التوصيل', '2. Delivery Address') }}
+          } @else {
+            {{ languageService.text('2. الاستلام من الفرع', '2. Store Pickup') }}
           }
+        </h3>
+        @if (hasMultipleOrderTypes) {
+          <div class="order-type-tabs">
+            <button
+              type="button"
+              class="type-tab-btn"
+              [class.active]="orderType === 'Delivery'" [attr.aria-pressed]="orderType === 'Delivery'"
+              (click)="setOrderType('Delivery')"
+            >
+              <i class="bi bi-truck tab-icon text-primary"></i>
+              <div class="tab-text">
+                <span class="title">{{ languageService.text(settingsService.settings().labelDelivery || 'توصيل للموقع', 'Home Delivery') }}</span>
+              </div>
+            </button>
 
-          @if (settingsService.settings().checkoutEnablePickup !== false) {
-          <button
-            type="button"
-            class="type-tab-btn"
-            [class.active]="orderType === 'Pickup'" [attr.aria-pressed]="orderType === 'Pickup'"
-            (click)="setOrderType('Pickup')"
-          >
-            <i class="bi bi-shop tab-icon"></i>
-            <div class="tab-text">
-              <span class="title">{{ languageService.text(settingsService.settings().labelPickup || 'استلام من الفرع', 'Store Pickup') }}</span>
-            </div>
-          </button>
-          }
-        </div>
+            <button
+              type="button"
+              class="type-tab-btn"
+              [class.active]="orderType === 'Pickup'" [attr.aria-pressed]="orderType === 'Pickup'"
+              (click)="setOrderType('Pickup')"
+            >
+              <i class="bi bi-shop tab-icon"></i>
+              <div class="tab-text">
+                <span class="title">{{ languageService.text(settingsService.settings().labelPickup || 'استلام من الفرع', 'Store Pickup') }}</span>
+              </div>
+            </button>
+          </div>
+        }
 
         <!-- Warehouse Pickup Info Box -->
         @if (orderType === 'Pickup') {
@@ -163,7 +175,8 @@
         }
       </div>
 
-      <!-- 3. Prep Timing (Instant vs Scheduled) -->
+      <!-- 3. Prep Timing (Only shown when scheduled orders are enabled) -->
+      @if (schedulingEnabled) {
       <div class="checkout-card glass-panel">
         <h3 class="card-title">{{ languageService.text('3. موعد الاستلام', '3. Pickup / Delivery Time') }}</h3>
         
@@ -180,7 +193,6 @@
             </div>
           </button>
 
-          @if (settingsService.settings().checkoutEnableScheduled !== false) {
           <button
             type="button"
             class="type-tab-btn"
@@ -192,7 +204,6 @@
               <span class="title">{{ languageService.text('اختيار موعد', 'Schedule Time') }}</span>
             </div>
           </button>
-          }
         </div>
 
         @if (prepTimingType() === 'Scheduled') {
@@ -222,11 +233,12 @@
           </div>
         }
       </div>
+      }
 
-      }<!-- 4. Payment Method -->
+      }<!-- Payment Method -->
       <div class="checkout-card glass-panel">
         <h3 class="card-title mb-3">
-          {{ languageService.text('4. طريقة الدفع', '4. Payment Method') }}
+          {{ paymentStepNum }}. {{ languageService.text('طريقة الدفع', 'Payment Method') }}
         </h3>
 
         <div class="payment-methods-grid">
@@ -336,9 +348,9 @@
         }
       </div>
 
-      @if(requiresPrescription){<section class="checkout-card"><h3>{{ languageService.text('الروشتة المطلوبة', 'Prescription Required') }}</h3><p>{{ languageService.text('ملف PDF أو صورة حتى 8MB. يبقى خاصًا بالمتجر ولا يبدأ التجهيز قبل المراجعة.', 'PDF or image up to 8MB. Kept private with the store and reviewed before preparation.') }}</p><input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="uploadPrescription($event)" [disabled]="prescriptionBusy">@if(prescriptionToken){<p role="status">{{ languageService.text('تم رفع الروشتة', 'Prescription uploaded') }}</p>}</section>}<!-- 5. Order Notes -->
+      @if(requiresPrescription){<section class="checkout-card"><h3>{{ languageService.text('الروشتة المطلوبة', 'Prescription Required') }}</h3><p>{{ languageService.text('ملف PDF أو صورة حتى 8MB. يبقى خاصًا بالمتجر ولا يبدأ التجهيز قبل المراجعة.', 'PDF or image up to 8MB. Kept private with the store and reviewed before preparation.') }}</p><input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="uploadPrescription($event)" [disabled]="prescriptionBusy">@if(prescriptionToken){<p role="status">{{ languageService.text('تم رفع الروشتة', 'Prescription uploaded') }}</p>}</section>}<!-- Order Notes -->
       <div class="checkout-card glass-panel">
-        <h3 class="card-title mb-2">{{ languageService.text('5. ملاحظات إضافية (اختياري)', '5. Additional Notes (Optional)') }}</h3>
+        <h3 class="card-title mb-2">{{ notesStepNum }}. {{ languageService.text('ملاحظات إضافية (اختياري)', 'Additional Notes (Optional)') }}</h3>
         <div class="form-group mb-0">
           <textarea
             [attr.aria-label]="languageService.text('ملاحظات إضافية', 'Additional notes')" id="ordNotes"
@@ -395,38 +407,58 @@
             }
 
             @if (settingsService.settings().storeLayout?.enableCoupons) {
-              <div class="my-2 p-2 rounded-2 bg-light border">
-                <label class="small fw-bold text-dark d-block mb-1">
-                  <i class="bi bi-ticket-perforated-fill text-primary me-1"></i>
-                  {{ languageService.text('هل لديك كوبون خصم؟', 'Have a promo code?') }}
-                </label>
-                <div class="d-flex gap-2">
-                  <input
-                    type="text"
-                    class="form-control form-control-sm text-uppercase fw-bold"
-                    [(ngModel)]="couponCodeInput"
-                    [placeholder]="languageService.text('أدخل كود الكوبون', 'Enter coupon code')"
-                    [disabled]="!!appliedCouponCode()"
-                    (keyup.enter)="applyCoupon()"
-                    dir="ltr"
-                  />
+              <div class="coupon-card" [class.is-applied]="!!appliedCouponCode()" [class.has-error]="!!couponError()">
+                <div class="coupon-card-header">
+                  <span class="coupon-title">
+                    <i class="bi bi-ticket-perforated-fill"></i>
+                    {{ languageService.text('هل لديك كوبون خصم؟', 'Have a promo code?') }}
+                  </span>
                   @if (appliedCouponCode()) {
-                    <button type="button" class="btn btn-sm btn-outline-danger text-nowrap" (click)="removeCoupon()">
-                      {{ languageService.text('إزالة', 'Remove') }}
-                    </button>
-                  } @else {
-                    <button type="button" class="btn btn-sm btn-primary text-nowrap" (click)="applyCoupon()" [disabled]="isCalculatingQuote()">
-                      {{ languageService.text('تطبيق', 'Apply') }}
-                    </button>
+                    <span class="coupon-applied-tag">
+                      <i class="bi bi-check-circle-fill"></i>
+                      {{ languageService.text('مُفعّل', 'Applied') }}
+                    </span>
                   }
                 </div>
+                @if (appliedCouponCode()) {
+                  <div class="coupon-applied-pill">
+                    <div class="coupon-applied-info">
+                      <span class="coupon-code-chip" dir="ltr">{{ appliedCouponCode() }}</span>
+                      @if (serverQuote()?.couponDiscountAmount) {
+                        <span class="coupon-savings">
+                          -{{ serverQuote()!.couponDiscountAmount }} {{ currencySymbol }}
+                        </span>
+                      }
+                    </div>
+                    <button type="button" class="btn-coupon-remove" (click)="removeCoupon()" [attr.aria-label]="languageService.text('إزالة الكوبون', 'Remove coupon')">
+                      <i class="bi bi-x-lg"></i>
+                      <span>{{ languageService.text('إزالة', 'Remove') }}</span>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="coupon-input-row">
+                    <input
+                      type="text"
+                      class="coupon-input"
+                      [(ngModel)]="couponCodeInput"
+                      [placeholder]="languageService.text('أدخل كود الكوبون', 'Enter promo code')"
+                      (keyup.enter)="applyCoupon()"
+                      dir="ltr"
+                    />
+                    <button type="button" class="btn-coupon-apply" (click)="applyCoupon()" [disabled]="isCalculatingQuote() || !couponCodeInput.trim()">
+                      @if (isCalculatingQuote()) {
+                        <span class="coupon-spinner"></span>
+                      } @else {
+                        {{ languageService.text('تطبيق', 'Apply') }}
+                      }
+                    </button>
+                  </div>
+                }
                 @if (couponError()) {
-                  <small class="text-danger d-block mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ couponError() }}</small>
-                } @else if (appliedCouponCode() && serverQuote()?.couponDiscountAmount) {
-                  <small class="text-success d-block mt-1 fw-bold">
-                    <i class="bi bi-check-circle-fill me-1"></i>
-                    {{ languageService.text('تم تطبيق الكوبون:', 'Coupon applied:') }} {{ appliedCouponCode() }} (-{{ serverQuote()!.couponDiscountAmount }} {{ currencySymbol }})
-                  </small>
+                  <div class="coupon-error-msg">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span>{{ couponError() }}</span>
+                  </div>
                 }
               </div>
             }
