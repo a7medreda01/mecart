@@ -604,7 +604,7 @@
         <div class="disclaimer-body">
           <h4 class="disclaimer-head">{{ languageService.text('قبل الإضافة إلى السلة', 'Before adding to cart') }}</h4>
           <p class="disclaimer-msg">
-            راجع الكمية والخيارات المطلوبة، وأضف أي ملاحظات لتجهيز طلبك.
+            {{ languageService.getQualityDisclaimer() || languageService.text('راجع الكمية والخيارات المطلوبة، وأضف أي ملاحظات لتجهيز طلبك.', 'Review the quantity and required options, and add any preparation notes for your order.') }}
           </p>
         </div>
       </div>
