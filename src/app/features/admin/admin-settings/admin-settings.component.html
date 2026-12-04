@@ -1407,18 +1407,18 @@
             <p class="section-desc">تحكم في خيارات التسليم المتاحة للعميل وجدولة مواعيد التوصيل.</p>
           </div>
 
-          <div class="form-row mb-3">
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+          <div class="compact-toggles-grid mb-3">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
               <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableDelivery" />
-              <span class="ms-2 fw-bold">تفعيل خيار التوصيل للموقع (Delivery)</span>
+              <span class="ms-2 fw-bold">التوصيل (Delivery)</span>
             </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
               <input type="checkbox" [(ngModel)]="settings()!.checkoutEnablePickup" />
-              <span class="ms-2 fw-bold">تفعيل خيار الاستلام من الفرع / المستودع (Pickup)</span>
+              <span class="ms-2 fw-bold">الاستلام من الفرع (Pickup)</span>
             </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
               <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableScheduled" />
-              <span class="ms-2 fw-bold">تفعيل جدولة مواعيد التوصيل المستقبلية</span>
+              <span class="ms-2 fw-bold">جدولة المواعيد</span>
             </label>
           </div>
 
@@ -1444,61 +1444,37 @@
           }
         </details>
 
-        <!-- 2. PAYMENT METHODS & GATEWAYS (Cleanly Separated) -->
-        <details class="settings-card settings-disclosure" open><summary><i class="bi bi-credit-card-2-front text-primary me-2"></i> 2. طرق الدفع وبوابات الدفع الإلكتروني <small>عند الاستلام، Paymob / Tap، وفودافون كاش / إنستاباي</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">إدارة وسائل الدفع المتاحة للعملاء بشكل منظم ومفصول بين الدفع عند الاستلام، بوابات الدفع الإلكتروني، والتحويل اليدوي.</p>
-          </div>
+        <!-- 2. PAYMENT GATEWAY (SEPARATE STANDALONE CARD) -->
+        <details class="settings-card settings-disclosure" open>
+          <summary>
+            <i class="bi bi-shield-check text-primary me-2"></i>
+            2. بوابة الدفع الإلكتروني ({{ settings()!.countryCode === 'SA' ? 'Tap — السعودية' : 'Paymob — مصر' }})
+            <small>{{ paymentGateways()[0]?.isEnabled ? 'مفعّلة' : 'معطّلة' }}</small>
+          </summary>
 
-          <!-- A. Cash on Delivery -->
-          <div class="payment-subcard mb-3">
-            <div class="payment-subcard-header">
-              <div>
-                <strong class="text-dark"><i class="bi bi-cash-stack text-success me-1"></i> 1) الدفع عند الاستلام (COD)</strong>
-                <small class="d-block text-muted">الدفع نقداً للمندوب أو في الفرع عند استلام الطلب.</small>
-              </div>
-              <label class="checkbox-label flex-center mb-0">
-                <input type="checkbox" [(ngModel)]="settings()!.paymentEnableCOD" />
-                <span class="ms-2 fw-bold">{{ settings()!.paymentEnableCOD !== false ? 'مفعّل' : 'معطّل' }}</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- B. Electronic Payment Gateway (Paymob / Tap — Dedicated Secure Endpoint & Save Button) -->
           @if (gatewayLoadError()) {
             <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center justify-content-between gap-2">
               <span><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ gatewayLoadError() }}</span>
               <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" (click)="loadPaymentGateways()">تحديث</button>
             </div>
           }
+
           @for (gw of paymentGateways(); track gw.providerCode) {
             @let draft = gatewayDrafts[gw.providerCode];
-            <div class="payment-subcard gateway-card mb-3">
+            <div class="payment-subcard gateway-card">
               <div class="payment-subcard-header">
                 <div>
-                  <strong class="text-dark">
-                    <i class="bi bi-shield-check text-primary me-1"></i>
-                    2) الدفع الإلكتروني المباشر عبر {{ gw.displayNameAr }}
-                  </strong>
+                  <strong class="text-dark">{{ gw.displayNameAr }}</strong>
                   <small class="d-block text-muted">
-                    @if (!gw.isConfigured) {
-                      أدخل مفاتيح البوابة واضغط «حفظ بيانات {{ gw.providerCode }}» ثم فعّلها.
-                    } @else {
-                      الوضع: <strong>{{ gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)' }}</strong> — يتم الدفع داخل صفحة إتمام الطلب مباشرةً.
-                    }
+                    {{ gw.isConfigured ? (gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)') : 'أدخل المفاتيح واحفظها لتفعيل الدفع الإلكتروني' }}
                   </small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <span class="badge" [class.bg-success]="gw.isConfigured" [class.bg-secondary]="!gw.isConfigured">
-                    {{ gw.isConfigured ? 'المفاتيح جاهزة' : 'غير مكتملة' }}
+                    {{ gw.isConfigured ? 'جاهزة' : 'غير مكتملة' }}
                   </span>
                   <label class="checkbox-label flex-center mb-0">
-                    <input
-                      type="checkbox"
-                      [checked]="gw.isEnabled"
-                      [disabled]="!gw.isConfigured"
-                      (change)="toggleGatewayEnabled(gw, $any($event.target).checked)"
-                    />
+                    <input type="checkbox" [checked]="gw.isEnabled" [disabled]="!gw.isConfigured" (change)="toggleGatewayEnabled(gw, $any($event.target).checked)" />
                     <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّل' : 'معطّل' }}</span>
                   </label>
                 </div>
@@ -1525,18 +1501,17 @@
                     @if (gw.providerCode === 'Paymob') {
                       <div class="form-group">
                         <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
-                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret للتحقق من الـ Webhook'" />
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret'" />
                       </div>
                       <div class="form-group gateway-grid-full">
                         <label class="form-label fw-bold small">Integration IDs:</label>
-                        <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 6091392 أو 6091392, 6091395" />
-                        <small class="text-muted">أرقام وسائل الدفع المفعّلة في حساب Paymob (بطاقات، محافظ...) مفصولة بفاصلة.</small>
+                        <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 6091392" />
                       </div>
                     }
                   </div>
 
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
-                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ المفاتيح مشفّرة عبر مسار أمان مستقل ولا تُعرض بعد الحفظ.</small>
+                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة عبر مسار أمان مستقل.</small>
                     <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
                       <i class="bi bi-floppy2-fill me-1"></i>
                       {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
@@ -1546,69 +1521,61 @@
               }
             </div>
           }
+        </details>
 
-          <!-- C. Manual Transfer (Vodafone Cash / InstaPay / Custom Accounts) -->
-          <div class="payment-subcard mb-3">
-            <div class="payment-subcard-header">
-              <div>
-                <strong class="text-dark"><i class="bi bi-wallet2 text-danger me-1"></i> 3) التحويل اليدوي والمحافظ (فودافون كاش / إنستاباي)</strong>
-                <small class="d-block text-muted">يعرض للعميل أرقام التحويل ليقوم بالتحويل يدوياً وكتابة الملاحظة.</small>
-              </div>
-              <label class="checkbox-label flex-center mb-0">
-                <input type="checkbox" [(ngModel)]="settings()!.paymentEnableWalletTransfer" />
-                <span class="ms-2 fw-bold">{{ settings()!.paymentEnableWalletTransfer !== false ? 'مفعّل' : 'معطّل' }}</span>
-              </label>
-            </div>
+        <!-- 3. COD & MANUAL TRANSFER (VODAFONE CASH / INSTAPAY) -->
+        <details class="settings-card settings-disclosure">
+          <summary><i class="bi bi-wallet2 text-primary me-2"></i> 3. الدفع عند الاستلام والتحويل اليدوي <small>COD، فودافون كاش، وإنستاباي</small></summary>
 
-            @if (settings()!.paymentEnableWalletTransfer !== false) {
+          <div class="compact-toggles-grid mb-3">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableCOD" />
+              <span class="ms-2 fw-bold">الدفع عند الاستلام (COD)</span>
+            </label>
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableWalletTransfer" />
+              <span class="ms-2 fw-bold">التحويل اليدوي (فودافون كاش / إنستاباي)</span>
+            </label>
+          </div>
+
+          @if (settings()!.paymentEnableWalletTransfer !== false) {
+            <div class="payment-subcard mb-3">
               <div class="payment-subcard-body">
                 <div class="form-row">
                   <div class="form-group flex-1">
-                    <label class="fw-bold small text-dark"><i class="bi bi-phone text-danger me-1"></i> رقم محفظة فودافون كاش:</label>
-                    <input type="text" class="form-control" [(ngModel)]="settings()!.vodafoneCashNumber" placeholder="مثال: 01012345678" dir="ltr" />
-                    <small class="text-muted d-block mt-1">يظهر للعميل لنسخ الرقم والتحويل عليه</small>
+                    <label class="fw-bold small text-dark"><i class="bi bi-phone text-danger me-1"></i> رقم فودافون كاش:</label>
+                    <input type="text" class="form-control" [(ngModel)]="settings()!.vodafoneCashNumber" placeholder="01012345678" dir="ltr" />
                   </div>
                   <div class="form-group flex-1">
-                    <label class="fw-bold small text-dark"><i class="bi bi-send-check text-primary me-1"></i> معرّف أو رقم إنستاباي (InstaPay):</label>
-                    <input type="text" class="form-control" [(ngModel)]="settings()!.instaPayAccount" placeholder="مثال: username@instapay أو 010xxxxxxxx" dir="ltr" />
-                    <small class="text-muted d-block mt-1">عنوان الدفع اللحظي IPA أو رقم الهاتف</small>
+                    <label class="fw-bold small text-dark"><i class="bi bi-send-check text-primary me-1"></i> حساب إنستاباي (InstaPay):</label>
+                    <input type="text" class="form-control" [(ngModel)]="settings()!.instaPayAccount" placeholder="username@instapay" dir="ltr" />
                   </div>
                 </div>
 
                 <div class="form-group mt-2">
-                  <label for="online-payment-instructions" class="fw-bold small text-dark">ملاحظة الدفع بالتحويل للعميل:</label>
-                  <textarea id="online-payment-instructions" class="form-control" rows="2" maxlength="1000" [(ngModel)]="settings()!.onlinePaymentInstructions" placeholder="مثال: برجاء تحويل عربون 50 ج وكتابة رقم المرسل في ملاحظات الطلب."></textarea>
+                  <label for="online-payment-instructions" class="fw-bold small text-dark">تعليمات التحويل للعميل:</label>
+                  <textarea id="online-payment-instructions" class="form-control" rows="2" maxlength="1000" [(ngModel)]="settings()!.onlinePaymentInstructions" placeholder="مثال: برجاء التحويل وكتابة رقم المرسل في الملاحظات."></textarea>
                 </div>
 
-                <div class="mt-3 pt-2 border-top">
+                <div class="mt-2 pt-2 border-top">
                   <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                    <span class="fw-bold small text-dark"><i class="bi bi-plus-circle text-success me-1"></i> طرق تحويل إضافية مخصصة (أورنج كاش، اتصالات كاش، حساب بنكي...):</span>
+                    <span class="fw-bold small text-dark">طرق تحويل مخصصة:</span>
                     <button type="button" class="btn btn-sm btn-outline-primary" (click)="addCustomPaymentMethod()">
-                      <i class="bi bi-plus-lg me-1"></i> إضافة طريقة دفع
+                      <i class="bi bi-plus-lg me-1"></i> إضافة طريقة
                     </button>
                   </div>
                   @for (pm of (layoutOptions.customPaymentMethods || []); track $index) {
                     <div class="row g-2 align-items-center mb-2 p-2 bg-light rounded border">
-                      <div class="col-md-4">
-                        <input type="text" class="form-control form-control-sm" [(ngModel)]="pm.name" placeholder="اسم الطريقة (مثال: أورنج كاش)" />
-                      </div>
-                      <div class="col-md-3">
-                        <input type="text" class="form-control form-control-sm" [(ngModel)]="pm.nameEn" placeholder="Name EN (اختياري)" dir="ltr" />
-                      </div>
-                      <div class="col-md-4">
-                        <input type="text" class="form-control form-control-sm" [(ngModel)]="pm.number" placeholder="الرقم أو الحساب" dir="ltr" />
-                      </div>
-                      <div class="col-md-1 text-end">
-                        <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف">
-                          <i class="bi bi-trash"></i>
-                        </button>
-                      </div>
+                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.name" placeholder="اسم الطريقة" /></div>
+                      <div class="col-md-3"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.nameEn" placeholder="Name EN" dir="ltr" /></div>
+                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.number" placeholder="الرقم أو الحساب" dir="ltr" /></div>
+                      <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف"><i class="bi bi-trash"></i></button></div>
                     </div>
                   }
                 </div>
               </div>
-            }
-          </div>
+            </div>
+          }
 
           <!-- Checkout Page Custom Titles & Button -->
           <div class="form-row">

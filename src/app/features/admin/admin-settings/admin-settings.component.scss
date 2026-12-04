@@ -1664,6 +1664,12 @@
 }
 
 /* ── Organized Payment Subcards ──────────────────────────────────── */
+.compact-toggles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
 .payment-subcard {
   border: 1px solid #e2e8f0;
   border-radius: 14px;

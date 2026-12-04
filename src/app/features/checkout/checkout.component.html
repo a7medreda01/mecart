@@ -305,28 +305,6 @@
           </div>
         }
 
-        @if (paymentMethod === 'OnlinePayment' && storefrontGateway()?.providerCode === 'Paymob' && showPaymobInline()) {
-          <div id="paymob-inline-section" class="paymob-inline-embed-wrap mt-3 p-3 rounded-3 border bg-white">
-            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-              <span class="small fw-bold text-dark">
-                <i class="bi bi-shield-lock-fill text-success me-1"></i>
-                {{ languageService.text('أدخل بيانات الدفع لإتمام الطلب:', 'Enter payment details to complete your order:') }}
-              </span>
-              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" (click)="closeEmbeddedPayment()">
-                {{ languageService.text('إلغاء', 'Cancel') }}
-              </button>
-            </div>
-            <div id="paymob-pixel-container"></div>
-            @if (paymobPixelFallbackUrl()) {
-              <iframe [src]="paymobPixelFallbackUrl()!" class="paymob-inline-iframe" allow="payment"></iframe>
-            }
-            <div class="paymob-inline-status mt-2">
-              <span class="coupon-spinner"></span>
-              <span>{{ languageService.text('في انتظار تأكيد الدفع... سيتم إنشاء طلبك فور إتمام العملية', 'Waiting for payment confirmation...') }}</span>
-            </div>
-          </div>
-        }
-
         @if (!hasPaymentMethod) { <p class="text-muted mt-3" role="status">{{ languageService.text('لا توجد وسيلة دفع متاحة حاليًا. يرجى التواصل مع المتجر.', 'No payment method is currently available. Please contact the store.') }}</p> }
         @if (paymentMethod === 'WalletTransfer' && canPayByTransfer) {
           <div class="wallet-transfer-box mt-3 p-2.5 rounded-3 border">

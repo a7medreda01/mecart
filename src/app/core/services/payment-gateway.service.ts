@@ -86,4 +86,8 @@ export class PaymentGatewayService {
   getSessionStatus(sessionToken: string): Observable<PaymentSessionStatus> {
     return this.api.get<PaymentSessionStatus>(`payments/checkout/session/${encodeURIComponent(sessionToken)}`);
   }
+
+  verifySessionReturn(sessionToken: string, queryParams: Record<string, string>): Observable<PaymentSessionStatus> {
+    return this.api.get<PaymentSessionStatus>(`payments/checkout/session/${encodeURIComponent(sessionToken)}/verify`, queryParams);
+  }
 }

@@ -81,15 +81,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   storefrontGateway = signal<StorefrontPaymentGatewayInfo | null>(null);
   showPaymentEmbedModal = signal<boolean>(false);
-  showPaymobInline = signal<boolean>(false);
-  paymobPixelFallbackUrl = signal<SafeResourceUrl | null>(null);
   embeddedPaymentUrl = signal<SafeResourceUrl | null>(null);
   activePaymentSessionToken = signal<string | null>(null);
   private paymentPollTimer: any = null;
   private tapSdkLoaded = false;
   private tapCardRendered = false;
-  private paymobSdkLoaded = false;
-  private paymobPixelInstance: any = null;
+  private lastPaymentMeta: { purchasedIds: string[]; purchasedQty: number; wasBuyNow: boolean } = { purchasedIds: [], purchasedQty: 0, wasBuyNow: false };
+  private readonly paymentMessageHandler = (event: MessageEvent) => this.onPaymentWindowMessage(event);
   prescriptionToken='';prescriptionBusy=false;
   get requiresPrescription(){return this.checkoutItems.some(i=>i.product.commerce?.prescriptionRequired);}
   get requiresDelivery(){return this.checkoutItems.some(i=>!['Booking','Digital','Subscription'].includes(i.product.commerce?.mode||'Physical'));}
@@ -207,6 +205,26 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       }
     });
 
+    const returnedSession = this.route.snapshot.queryParamMap.get('paymentSession');
+    if (returnedSession) {
+      const qParams: Record<string, string> = {};
+      for (const k of this.route.snapshot.queryParamMap.keys) {
+        const v = this.route.snapshot.queryParamMap.get(k);
+        if (v !== null) qParams[k] = v;
+      }
+      if (typeof window !== 'undefined' && window.self !== window.top) {
+        window.parent.postMessage({ type: 'MECART_PAYMENT_RETURN', sessionToken: returnedSession, queryParams: qParams }, window.location.origin);
+        return;
+      }
+      this.activePaymentSessionToken.set(returnedSession);
+      this.verifyAndFinalizeReturn(returnedSession, qParams);
+      return;
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('message', this.paymentMessageHandler);
+    }
+
     if(!this.requiresDelivery)this.orderType='Pickup';
     if (this.checkoutItems.length === 0) {
       return;
@@ -225,18 +243,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.storefrontGateway.set(info);
         if (info?.isOnlinePaymentAvailable && info.providerCode === 'Tap' && info.publicKey) {
           this.ensureTapSdkLoaded();
-        } else if (info?.isOnlinePaymentAvailable && info.providerCode === 'Paymob') {
-          this.ensurePaymobSdkLoaded();
         }
       },
       error: () => {}
     });
-
-    const returnedSession = this.route.snapshot.queryParamMap.get('paymentSession');
-    if (returnedSession) {
-      this.activePaymentSessionToken.set(returnedSession);
-      this.startPaymentSessionPolling(returnedSession);
-    }
 
     this.orderService.getDeliveryZones().subscribe(zones => {
       this.deliveryZones.set(zones || []);
@@ -942,28 +952,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     const gw = this.storefrontGateway();
     if (gw?.providerCode === 'Tap' && gw.publicKey) {
       setTimeout(() => this.renderTapCardForm(gw.publicKey!), 80);
-    } else if (gw?.providerCode === 'Paymob') {
-      this.ensurePaymobSdkLoaded();
     }
-  }
-
-  private ensurePaymobSdkLoaded() {
-    if (this.paymobSdkLoaded || typeof document === 'undefined') return;
-    if ((window as any).Pixel) {
-      this.paymobSdkLoaded = true;
-      return;
-    }
-    const existing = document.getElementById('paymob-pixel-sdk-script');
-    if (existing) {
-      this.paymobSdkLoaded = true;
-      return;
-    }
-    const script = document.createElement('script');
-    script.id = 'paymob-pixel-sdk-script';
-    script.type = 'module';
-    script.src = 'https://cdn.jsdelivr.net/npm/paymob-pixel@latest/main.js';
-    script.onload = () => { this.paymobSdkLoaded = true; };
-    document.head.appendChild(script);
   }
 
   private ensureTapSdkLoaded() {
@@ -1047,42 +1036,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     purchasedQty: number,
     wasBuyNow: boolean
   ) {
+    this.lastPaymentMeta = { purchasedIds, purchasedQty, wasBuyNow };
     this.paymentGatewayService.initiateCheckout(request, clientToken).subscribe({
       next: (res) => {
         if (res.order) {
           this.handleOrderSuccess(res.order, purchasedIds, purchasedQty, wasBuyNow);
-          return;
-        }
-        if (res.providerCode === 'Paymob' && res.clientSecret && res.publicKey) {
-          this.isSubmitting.set(false);
-          this.showOrderReview.set(false);
-          this.activePaymentSessionToken.set(res.sessionToken);
-          this.showPaymobInline.set(true);
-          this.paymobPixelFallbackUrl.set(null);
-          this.startPaymentSessionPolling(res.sessionToken, purchasedIds, purchasedQty, wasBuyNow);
-
-          setTimeout(() => {
-            const container = document.getElementById('paymob-pixel-container');
-            if (container) container.innerHTML = '';
-            const PixelCtor = (window as any).Pixel;
-            if (PixelCtor) {
-              try {
-                this.paymobPixelInstance = new PixelCtor({
-                  publicKey: res.publicKey,
-                  clientSecret: res.clientSecret,
-                  paymentMethods: ['card'],
-                  elementId: 'paymob-pixel-container'
-                });
-              } catch {
-                if (res.checkoutUrl) {
-                  this.paymobPixelFallbackUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(res.checkoutUrl));
-                }
-              }
-            } else if (res.checkoutUrl) {
-              this.paymobPixelFallbackUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(res.checkoutUrl));
-            }
-            document.getElementById('paymob-inline-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 80);
           return;
         }
         if (res.checkoutUrl) {
@@ -1100,6 +1058,33 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isSubmitting.set(false);
         this.toast.error(err?.error?.message || 'تعذر بدء عملية الدفع الإلكتروني.');
+      }
+    });
+  }
+
+  private onPaymentWindowMessage(event: MessageEvent) {
+    if (typeof window === 'undefined' || event.origin !== window.location.origin) return;
+    const data = event.data;
+    if (data?.type === 'MECART_PAYMENT_RETURN' && data.sessionToken) {
+      this.verifyAndFinalizeReturn(data.sessionToken, data.queryParams || {});
+    }
+  }
+
+  private verifyAndFinalizeReturn(sessionToken: string, queryParams: Record<string, string>) {
+    const meta = this.lastPaymentMeta;
+    this.paymentGatewayService.verifySessionReturn(sessionToken, queryParams).subscribe({
+      next: (st) => {
+        if (st.status === 'Paid' && st.order) {
+          this.handleOrderSuccess(st.order, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+        } else if (st.status === 'Failed') {
+          this.closeEmbeddedPayment();
+          this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+        } else {
+          this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+        }
+      },
+      error: () => {
+        this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
       }
     });
   }
@@ -1132,12 +1117,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.paymentPollTimer = null;
     }
     this.showPaymentEmbedModal.set(false);
-    this.showPaymobInline.set(false);
-    this.paymobPixelFallbackUrl.set(null);
     this.embeddedPaymentUrl.set(null);
   }
 
   ngOnDestroy() {
     if (this.paymentPollTimer) clearInterval(this.paymentPollTimer);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('message', this.paymentMessageHandler);
+    }
   }
 }
