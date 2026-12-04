@@ -2312,3 +2312,23 @@
   background: color-mix(in srgb, var(--primary-color, #0a3d62) 6%, #ffffff);
   border-top: 1px solid var(--border-color, #e2e8f0);
 }
+
+.paymob-inline-iframe {
+  width: 100%;
+  min-height: 440px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.paymob-inline-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary-color, #0a3d62);
+  background: color-mix(in srgb, var(--primary-color, #0a3d62) 6%, #ffffff);
+}
