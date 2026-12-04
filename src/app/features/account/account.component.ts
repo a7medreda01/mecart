@@ -251,6 +251,26 @@ export class AccountComponent implements OnInit, OnDestroy {
     }
   }
 
+  getPaymentBadge(order: Order): { label: string; icon: string; cssClass: string } {
+    const isPaid = order.paymentStatus === 'Paid';
+    if (order.paymentMethod === 'OnlinePayment') {
+      return isPaid
+        ? { label: this.languageService.text('مدفوع أونلاين', 'Paid Online'), icon: 'bi-patch-check-fill', cssClass: 'paid-online' }
+        : { label: this.languageService.text('دفع إلكتروني', 'Online Payment'), icon: 'bi-credit-card', cssClass: 'online-pending' };
+    }
+    if (order.paymentMethod === 'WalletTransfer') {
+      return isPaid
+        ? { label: this.languageService.text('تحويل إلكتروني (مدفوع)', 'Transfer (Paid)'), icon: 'bi-check-circle-fill', cssClass: 'paid-online' }
+        : { label: this.languageService.text('تحويل إلكتروني', 'Wallet / Transfer'), icon: 'bi-wallet2', cssClass: 'wallet' };
+    }
+    if (order.paymentMethod === 'CardOnDelivery') {
+      return { label: this.languageService.text('بطاقة عند الاستلام', 'Card on Delivery'), icon: 'bi-credit-card-2-front', cssClass: 'cod' };
+    }
+    return isPaid
+      ? { label: this.languageService.text('مدفوع', 'Paid'), icon: 'bi-check-circle-fill', cssClass: 'paid-online' }
+      : { label: this.languageService.text('دفع عند الاستلام', 'Cash on Delivery'), icon: 'bi-cash-stack', cssClass: 'cod' };
+  }
+
   closeOrderDetails() {
     this.selectedOrder.set(null);
   }

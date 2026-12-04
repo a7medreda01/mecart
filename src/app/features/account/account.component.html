@@ -14,7 +14,11 @@
           <button class="guest-order-hit" type="button" (click)="openOrderDetails(order)" [attr.aria-label]="languageService.text('تفاصيل الطلب ', 'Order details ') + order.orderNumber"></button>
           <div class="guest-order-top">
             <div><strong>{{ languageService.text('طلب', 'Order') }} <bdi>#{{ order.orderNumber }}</bdi></strong><small>{{ order.createdAt | date:'mediumDate' }} · {{ order.createdAt | date:'shortTime' }}</small></div>
-            <span class="guest-order-status">{{ getStatusLabel(order.status) }}</span>
+            <div class="d-flex align-items-center gap-1 flex-wrap">
+              @let gPayBadge = getPaymentBadge(order);
+              <span class="payment-pill" [ngClass]="gPayBadge.cssClass"><i class="bi" [ngClass]="gPayBadge.icon"></i> {{ gPayBadge.label }}</span>
+              <span class="guest-order-status">{{ getStatusLabel(order.status) }}</span>
+            </div>
           </div>
           <div class="guest-order-actions">
             <strong class="guest-order-total"><bdi>{{ (order.finalTotal ?? order.estimatedTotal) | number:'1.0-2' }}</bdi> {{ currencySymbol }}</strong>
@@ -266,7 +270,10 @@
                   <!-- Top Row: Order # and Status -->
                   <div class="card-top-row">
                     <span class="ord-num-tag" dir="ltr">#{{ ord.orderNumber }}</span>
-                    <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">
+                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                      @let cPayBadge = getPaymentBadge(ord);
+                      <span class="payment-pill" [ngClass]="cPayBadge.cssClass"><i class="bi" [ngClass]="cPayBadge.icon"></i> {{ cPayBadge.label }}</span>
+                      <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">
                       <i class="bi" [ngClass]="{
                         'bi-clock-history': ord.status === 'Placed',
                         'bi-check-circle': ord.status === 'Confirmed',
@@ -278,6 +285,7 @@
                       }"></i>
                       {{ getStatusLabel(ord.status) }}
                     </span>
+                    </div>
                   </div>
 
                   <!-- Mid Row: Summary & Date -->
@@ -474,9 +482,13 @@
           <app-order-commerce [order]="selectedOrder()"></app-order-commerce>
           <!-- Status Banner -->
           <div class="status-banner mb-3" [ngClass]="'status-banner-' + selectedOrder()!.status.toLowerCase()">
-            <div class="d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <span class="status-title fw-bold">
                 <i class="bi bi-info-circle me-1"></i> {{ getStatusLabel(selectedOrder()!.status) }}
+              </span>
+              @let dPayBadge = getPaymentBadge(selectedOrder()!);
+              <span class="payment-pill" [ngClass]="dPayBadge.cssClass">
+                <i class="bi" [ngClass]="dPayBadge.icon"></i> {{ dPayBadge.label }}
               </span>
               <span class="status-time text-muted small">
                 {{ selectedOrder()!.createdAt | date:'short' }}
@@ -555,8 +567,14 @@
                 <span>{{ selectedOrder()!.deliveryFee }} {{ currencySymbol }}</span>
               </div>
             }
+            <div class="summary-line">
+              <span>{{ languageService.text('حالة الدفع:', 'Payment Status:') }}</span>
+              <span class="payment-pill" [ngClass]="getPaymentBadge(selectedOrder()!).cssClass">
+                <i class="bi" [ngClass]="getPaymentBadge(selectedOrder()!).icon"></i> {{ getPaymentBadge(selectedOrder()!).label }}
+              </span>
+            </div>
             <div class="summary-line total-line">
-              <strong>{{ languageService.text('إجمالي الطلب', 'Order Total') }}</strong>
+              <strong>{{ selectedOrder()!.paymentStatus === 'Paid' ? languageService.text('الإجمالي المدفوع', 'Total Paid') : languageService.text('إجمالي الطلب', 'Order Total') }}</strong>
               <strong class="total-number">{{ selectedOrder()!.finalTotal ?? selectedOrder()!.estimatedTotal }} {{ currencySymbol }}</strong>
             </div>
           </div>

@@ -446,6 +446,26 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     return map[status] || status;
   }
 
+  getPaymentBadge(order: Order): { label: string; icon: string; cssClass: string } {
+    const isPaid = order.paymentStatus === 'Paid';
+    if (order.paymentMethod === 'OnlinePayment') {
+      return isPaid
+        ? { label: 'مدفوع أونلاين', icon: 'bi-patch-check-fill', cssClass: 'paid-online' }
+        : { label: 'دفع إلكتروني (قيد التأكيد)', icon: 'bi-credit-card', cssClass: 'online-pending' };
+    }
+    if (order.paymentMethod === 'WalletTransfer') {
+      return isPaid
+        ? { label: 'تحويل إلكتروني (مدفوع)', icon: 'bi-check-circle-fill', cssClass: 'paid-online' }
+        : { label: 'تحويل إلكتروني', icon: 'bi-wallet2', cssClass: 'wallet' };
+    }
+    if (order.paymentMethod === 'CardOnDelivery') {
+      return { label: 'بطاقة عند الاستلام', icon: 'bi-credit-card-2-front', cssClass: 'cod' };
+    }
+    return isPaid
+      ? { label: 'مدفوع نقداً', icon: 'bi-cash-coin', cssClass: 'paid-online' }
+      : { label: 'دفع عند الاستلام', icon: 'bi-cash-stack', cssClass: 'cod' };
+  }
+
   printOrder(order: Order) {
     this.invoiceService.printInvoice(order);
     this.toast.info('تم إرسال أمر طباعة البون');

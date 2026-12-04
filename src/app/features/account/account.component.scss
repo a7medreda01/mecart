@@ -1757,3 +1757,20 @@
 .guest-orders-list .guest-order-card { padding: 14px 16px; border-radius: var(--radius-card, 16px); border: 1px solid var(--border-color, #e2e8f0); box-shadow: var(--shadow-card, 0 2px 10px rgba(15, 23, 42, 0.03)); }
 .guest-orders-list .guest-order-actions { gap: 8px; padding-block-start: 8px; margin-block-start: 8px; }
 .guest-orders-list .guest-track-link { font-size: 12px; font-weight: 700; }
+
+.payment-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  line-height: 1.2;
+
+  &.paid-online { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+  &.online-pending { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  &.wallet { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+  &.cod { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+}
