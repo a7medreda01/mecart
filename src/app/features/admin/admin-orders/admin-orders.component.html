@@ -424,14 +424,14 @@
                   @if (isLineByWeight(l)) {
                     <div class="dual-input-row mt-2">
                       <div class="input-col col-qty">
-                        <label class="col-lbl">العدد (قطع / وحدات):</label>
+                        <label class="col-lbl">العدد</label>
                         <div class="custom-input-box">
                           <input
                             type="number"
                             class="form-control"
                             step="1"
                             min="1"
-                            placeholder="العدد"
+                            placeholder="1"
                             [ngModel]="qtyInputs[l.id]"
                             (ngModelChange)="onQtyChanged(l, $event)"
                           />
@@ -440,27 +440,27 @@
                       </div>
 
                       <div class="input-col">
-                        <label class="col-lbl">الوزن الفعلي (جرام):</label>
+                        <label class="col-lbl">الوزن الفعلي</label>
                         <div class="custom-input-box">
                           <input
                             type="number"
                             class="form-control"
                             step="20"
                             min="50"
-                            placeholder="الوزن بالجرام"
+                            placeholder="جرام"
                             [ngModel]="weightInputs[l.id]"
                             (ngModelChange)="onWeightChanged(l, $event)"
                           />
-                          <span class="unit">جرام</span>
+                          <span class="unit">جم</span>
                         </div>
                       </div>
 
-                      <div class="sync-icon">
+                      <div class="sync-icon" aria-hidden="true">
                         <i class="bi bi-arrow-left-right text-primary"></i>
                       </div>
 
                       <div class="input-col">
-                        <label class="col-lbl">إجمالي سعر الصنف ({{ currencySymbol }}):</label>
+                        <label class="col-lbl">السعر</label>
                         <div class="custom-input-box">
                           <input
                             type="number"

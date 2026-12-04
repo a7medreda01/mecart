@@ -957,8 +957,13 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           }
         }
 
-        this.router.navigate(['/account'], {
-          queryParams: this.authService.currentCustomer() ? {} : { track: order.publicTrackingToken }
+        this.router.navigate(['/order-success'], {
+          state: { order },
+          queryParams: {
+            ...(order?.publicTrackingToken ? { track: order.publicTrackingToken } : {}),
+            ...(order?.orderNumber ? { orderNumber: order.orderNumber } : {}),
+            ...(order?.paymentStatus === 'Paid' ? { paid: '1' } : {})
+          }
         });
   }
 
@@ -1177,9 +1182,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       } else {
         this.cartService.clearCart();
       }
-      const targetPath = this.authService.currentCustomer() || !order?.publicTrackingToken
-        ? '/account'
-        : `/account?track=${encodeURIComponent(order.publicTrackingToken)}`;
+      const qs = new URLSearchParams();
+      if (order?.publicTrackingToken) qs.set('track', order.publicTrackingToken);
+      if (order?.orderNumber) qs.set('orderNumber', order.orderNumber);
+      if (order?.paymentStatus === 'Paid') qs.set('paid', '1');
+      const queryStr = qs.toString();
+      const targetPath = queryStr ? `/order-success?${queryStr}` : '/order-success';
       try {
         (window.top || window).location.href = `${window.location.origin}${targetPath}`;
       } catch {

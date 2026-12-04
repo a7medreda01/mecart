@@ -26,6 +26,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/checkout/checkout.component').then(m => m.CheckoutComponent)
       },
       {
+        path: 'order-success',
+        loadComponent: () => import('./features/checkout/order-success/order-success.component').then(m => m.OrderSuccessComponent)
+      },
+      {
         path: 'wishlist',
         loadComponent: () => import('./features/storefront/wishlist/wishlist.component').then(m => m.WishlistComponent)
       },

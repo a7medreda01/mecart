@@ -1072,57 +1072,65 @@
 
 .dual-input-row {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  align-items: flex-end;
+  gap: 0.5rem;
   background: #f8fafc;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
   border: 1px dashed #cbd5e1;
 
   .input-col {
     flex: 1;
+    min-width: 0;
 
     &.col-qty {
-      flex: 0 0 135px;
-      max-width: 140px;
+      flex: 0 0 92px;
+      max-width: 96px;
     }
 
     .col-lbl {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: #475569;
-      margin-bottom: 0.35rem;
+      margin-bottom: 0.22rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .custom-input-box {
       display: flex;
-      align-items: center;
+      align-items: stretch;
 
       .form-control {
-        border-radius: 0 8px 8px 0;
-        font-size: 1.1rem;
-        font-weight: 800;
+        border-radius: 0 7px 7px 0;
+        font-size: 0.88rem;
+        font-weight: 700;
         text-align: center;
-        border: 1.5px solid #cbd5e1;
-        padding: 0.45rem;
+        border: 1px solid #cbd5e1;
+        padding: 0.28rem 0.35rem;
+        height: 34px;
         min-width: 0;
         width: 100%;
 
         &:focus {
           border-color: var(--secondary-color);
-          box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+          box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.14);
         }
       }
 
       .unit {
         background: #e2e8f0;
         color: #475569;
-        font-weight: 800;
-        font-size: 0.85rem;
-        padding: 0.55rem 0.75rem;
-        border-radius: 8px 0 0 8px;
-        border: 1.5px solid #cbd5e1;
+        font-weight: 700;
+        font-size: 0.72rem;
+        padding: 0 0.45rem;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        border-radius: 7px 0 0 7px;
+        border: 1px solid #cbd5e1;
         border-right: none;
         white-space: nowrap;
       }
@@ -1133,8 +1141,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-top: 1.25rem;
-    font-size: 1.15rem;
+    height: 34px;
+    font-size: 0.9rem;
     flex-shrink: 0;
   }
 }
@@ -1148,10 +1156,11 @@
 .weight-save-banner {
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
-  border-radius: 14px;
+  border-radius: 12px;
+  padding: 0.6rem 0.85rem !important;
 
   .save-title {
-    font-size: 0.95rem;
+    font-size: 0.84rem;
     font-weight: 800;
     color: #166534;
   }
@@ -1160,9 +1169,9 @@
     background: #16a34a;
     color: #ffffff;
     border: none;
-    border-radius: 10px;
-    padding: 0.75rem 1.5rem;
-    font-size: 0.95rem;
+    border-radius: 9px;
+    padding: 0.5rem 1.05rem;
+    font-size: 0.84rem;
     font-weight: 800;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1402,30 +1411,30 @@
   }
 
   .dual-input-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    padding: 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    padding: 0.45rem;
 
     .input-col.col-qty {
-      flex: 1;
+      flex: initial;
       max-width: 100%;
     }
 
     .sync-icon {
-      padding-top: 0;
-      transform: rotate(90deg);
+      display: none;
     }
   }
 
   .weight-save-banner {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.75rem;
-    padding: 0.85rem !important;
+    gap: 0.45rem;
+    padding: 0.65rem !important;
 
     .btn-save-weights {
       width: 100%;
+      padding: 0.5rem 0.9rem;
       text-align: center;
       justify-content: center;
       display: flex;
