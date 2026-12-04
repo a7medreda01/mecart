@@ -16,6 +16,9 @@
   <!-- Settings Navigation Tabs -->
 
   <nav class="settings-tabs-bar settings-page-nav" aria-label="إعدادات صفحات المتجر">
+    @if (isPlatformAdmin) {
+      <button type="button" class="tab-btn tab-btn-l1" [class.active]="activeTab()==='foundation'" [attr.aria-current]="activeTab()==='foundation' ? 'true' : null" (click)="activeTab.set('foundation')"><i class="bi bi-shield-lock-fill"></i><span>الأساسيات (Level 1)</span></button>
+    }
     <button type="button" class="tab-btn" [class.active]="activeTab()==='layout'" [attr.aria-current]="activeTab()==='layout' ? 'true' : null" (click)="activeTab.set('layout')"><i class="bi bi-house-door"></i><span>الرئيسية</span></button>
     <button type="button" class="tab-btn" [class.active]="activeTab()==='menu'" [attr.aria-current]="activeTab()==='menu' ? 'true' : null" (click)="activeTab.set('menu')"><i class="bi bi-grid"></i><span>المنيو والمنتجات</span></button>
     <button type="button" class="tab-btn" [class.active]="activeTab()==='cart'" [attr.aria-current]="activeTab()==='cart' ? 'true' : null" (click)="activeTab.set('cart')"><i class="bi bi-bag"></i><span>السلة</span></button>
@@ -38,6 +41,216 @@
       minHeight="350px"
     ></app-loading-state>
   } @else if (settings()) {
+
+    <!-- Level 1 Context Summary Bar (Visible in Level 2 tabs) -->
+    @if (activeTab() !== 'foundation') {
+      <div class="level1-context-bar">
+        <div class="l1-ctx-pills">
+          <span class="l1-ctx-label"><i class="bi bi-layers-fill"></i> ثوابت المتجر (Level 1):</span>
+          <span class="l1-ctx-pill"><i class="bi bi-globe-americas"></i> {{ settings()!.countryCode || 'EG' }} ({{ settings()!.phoneCountryCode || '+20' }})</span>
+          <span class="l1-ctx-pill"><i class="bi bi-cash-coin"></i> {{ settings()!.currencySymbol || 'ج.م' }}{{ layoutOptions.currencySymbolEn ? ' / ' + layoutOptions.currencySymbolEn : '' }}</span>
+          <span class="l1-ctx-pill"><i class="bi bi-briefcase"></i> {{ settings()!.businessDomainLabel || settings()!.defaultDomain || 'عام' }}</span>
+          <span class="l1-ctx-pill"><i class="bi bi-translate"></i> {{ settings()!.defaultLanguage === 'en' ? 'English' : 'العربية' }}{{ settings()!.enableEnglish ? ' + EN' : '' }}</span>
+        </div>
+        @if (isPlatformAdmin) {
+          <button type="button" class="btn-l1-edit-link" (click)="activeTab.set('foundation')">
+            <i class="bi bi-pencil-square"></i> تعديل الأساسيات (L1)
+          </button>
+        } @else {
+          <span class="l1-managed-badge"><i class="bi bi-lock-fill"></i> تُدار من إدارة المنصة</span>
+        }
+      </div>
+    }
+
+    <!-- LEVEL 1 TAB: Foundation Settings (Platform Admin Only) -->
+    @if (activeTab() === 'foundation' && isPlatformAdmin) {
+      <div class="tab-content animate-fade-in">
+        <div class="level1-banner">
+          <div class="l1-banner-text">
+            <h4><i class="bi bi-shield-lock-fill me-2"></i> المستوى الأول (Level 1) — الأساسيات المرجعية للمتجر</h4>
+            <p>تحدد هذه الإعدادات الدولة والعملة والمجال ونظام اللغات، وتعتمد عليها كافة تبويبات المستوى الثاني (الأسعار، التوصيل، الدفع، والترجمة). متاحة لأدمن المنصة فقط.</p>
+          </div>
+          <button type="button" class="btn btn-sm" [class.btn-warning]="!level1Unlocked()" [class.btn-outline-secondary]="level1Unlocked()" (click)="level1Unlocked.set(!level1Unlocked())">
+            <i class="bi" [class.bi-unlock-fill]="!level1Unlocked()" [class.bi-lock-fill]="level1Unlocked()"></i>
+            <span class="ms-1">{{ level1Unlocked() ? 'قفل التعديل' : 'فتح تعديل الأساسيات' }}</span>
+          </button>
+        </div>
+
+        <fieldset [disabled]="!level1Unlocked()" class="level1-fieldset">
+          <!-- 1. Country, Localization & Currency Engine -->
+          <details class="settings-card settings-disclosure" open>
+            <summary><i class="bi bi-globe-americas text-primary me-2"></i> 1. الدولة، العملة والنطاق الزمني للمتجر <small>{{ settings()!.countryCode || 'EG' }} — {{ settings()!.currencySymbol || 'ج.م' }}</small></summary>
+            <p class="card-subtitle text-muted small mb-3">تحديد بلد المتجر، العملة الرسمية المعتمدة، كود الدولة للهواتف، والتوقيت المحلي</p>
+
+            <div class="country-presets-bar mb-3 p-3 rounded border bg-light">
+              <label class="form-label fw-bold d-block mb-2">
+                <i class="bi bi-lightning-charge-fill text-warning me-1"></i> اختيار سريع لدولة المتجر (يضبط العملة، كود الهاتف والتوقيت تلقائياً):
+              </label>
+              <div class="d-flex flex-wrap gap-2">
+                @for (c of availableCountries; track c.code) {
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-primary]="settings()!.countryCode === c.code"
+                    [class.btn-outline-secondary]="settings()!.countryCode !== c.code"
+                    (click)="onCountrySelect(c.code)"
+                  >
+                    <span class="me-1">{{ c.flag }}</span>
+                    <span>{{ c.name }}</span>
+                    <small class="ms-1 opacity-75">({{ c.currencySymbol }})</small>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="settings-form-grid">
+              <div class="form-group">
+                <label for="setCountryCode" class="form-label fw-bold"><i class="bi bi-flag-fill me-1 text-primary"></i> كود الدولة (Country Code):</label>
+                <input id="setCountryCode" type="text" class="form-control fw-bold" placeholder="EG" [(ngModel)]="settings()!.countryCode" />
+                <small class="text-muted">رمز الدولة القياسي (ISO)</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setPhoneCountryCode" class="form-label fw-bold"><i class="bi bi-telephone-plus-fill me-1 text-primary"></i> كود الهاتف الافتراضي:</label>
+                <input id="setPhoneCountryCode" type="text" class="form-control fw-bold" placeholder="+20" [(ngModel)]="settings()!.phoneCountryCode" />
+                <small class="text-muted">المفتاح الدولي لأرقام الهواتف</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setCurrSym" class="form-label fw-bold"><i class="bi bi-cash me-1 text-success"></i> رمز العملة بالعربية:</label>
+                <input id="setCurrSym" type="text" class="form-control fw-bold" placeholder="مثال: ج.م أو ر.س أو $" [(ngModel)]="settings()!.currencySymbol" />
+                <small class="text-muted">يظهر بجانب الأسعار في النسخة العربية</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setCurrSymEn" class="form-label fw-bold"><i class="bi bi-globe me-1 text-success"></i> رمز العملة بالإنجليزية (Currency En):</label>
+                <input id="setCurrSymEn" type="text" dir="ltr" class="form-control fw-bold" placeholder="e.g. EGP, SAR, AED, $" [(ngModel)]="layoutOptions.currencySymbolEn" />
+                <small class="text-muted">يظهر للعميل عند تصفح المتجر بالإنجليزية</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setCurrCode" class="form-label fw-bold"><i class="bi bi-currency-exchange me-1 text-success"></i> كود العملة (ISO):</label>
+                <input id="setCurrCode" type="text" class="form-control fw-bold" placeholder="EGP" [(ngModel)]="settings()!.currencyCode" />
+                <small class="text-muted">كود العملة في بوابات الدفع</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setTimeZone" class="form-label fw-bold"><i class="bi bi-clock-history me-1 text-info"></i> النطاق الزمني (Timezone):</label>
+                <input id="setTimeZone" type="text" class="form-control" placeholder="Africa/Cairo" [(ngModel)]="settings()!.timeZone" />
+                <small class="text-muted">التوقيت المعتمد لتسجيل أوقات الطلبات وتقارير المبيعات</small>
+              </div>
+
+              <div class="form-group">
+                <label for="setLocale" class="form-label fw-bold"><i class="bi bi-translate me-1 text-info"></i> اللغة والتهيئة (Locale):</label>
+                <input id="setLocale" type="text" class="form-control" placeholder="ar-EG" [(ngModel)]="settings()!.locale" />
+                <small class="text-muted">تنسيق الأرقام والتواريخ</small>
+              </div>
+            </div>
+          </details>
+
+          <!-- 2. Multi-Domain & Business Activities Configuration -->
+          <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-briefcase-fill text-primary me-2"></i> 2. نوع النشاط والمجال التجاري <small>{{ settings()!.businessDomainLabel || settings()!.defaultDomain || 'تخصص المتجر' }}</small></summary>
+            <p class="card-subtitle text-muted small mb-3">تحديد نوع النشاط الأساسي للمتجر، تفعيل التعدد في الأنشطة، ونمط التشغيل الافتراضي</p>
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="setDefaultDom"><i class="bi bi-shop me-1 text-primary"></i> النشاط والمجال الافتراضي للمنصة:</label>
+                <select id="setDefaultDom" class="form-control fw-bold" [(ngModel)]="settings()!.defaultDomain">
+                  @for (dom of businessDomains; track dom.id) {
+                    <option [value]="dom.id">{{ dom.label }}</option>
+                  }
+                </select>
+                <small class="text-muted">المجال الأساسي الذي تظهر به شاشات المتجر والمنتجات بشكل افتراضي.</small>
+              </div>
+
+              <div class="form-group flex-1">
+                <label for="setDomLabel"><i class="bi bi-card-text me-1 text-primary"></i> تسمية تبويب وتصنيف الأنشطة:</label>
+                <input id="setDomLabel" type="text" class="form-control" placeholder="مثال: أقسام وتصنيفات المتجر" [(ngModel)]="settings()!.businessDomainLabel" />
+                <small class="text-muted">النص الذي يظهر كعنوان لتصفح الأقسام والمجالات في الواجهة.</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label class="form-label fw-bold"><i class="bi bi-sliders me-1 text-primary"></i> تخصص ونشاط المتجر الأساسي (Activity Preset):</label>
+                <select class="form-control" [(ngModel)]="settings()!.activityPreset">
+                  <option value="all">متجر شامل — يضم كافة المجالات والخيارات (افتراضي)</option>
+                  <option value="">حسب المجال الأساسي للمتجر</option>
+                  @for(preset of activityPresets;track preset.id){
+                    <option [value]="preset.id">{{preset.name}}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group flex-1">
+                <label class="form-label"><i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i> عرض أقسام متعددة الأنشطة:</label>
+                <label class="checkbox-label flex-center mt-1 p-2 border rounded bg-light">
+                  <input type="checkbox" [(ngModel)]="settings()!.isMultiDomain" />
+                  <span class="fw-bold ms-2">تفعيل متجر متعدد الأنشطة</span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <!-- 3. Multi-Language & Localization Engine -->
+          <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-translate text-primary me-2"></i> 3. نظام اللغات والترجمة (Multi-Language Engine) <small>{{ settings()!.defaultLanguage === 'en' ? 'English' : 'العربية' }}</small></summary>
+            <div class="section-title-wrap mb-3">
+              <p class="section-desc">تحكم في نمط اللغات المدعومة بالمتجر، واللغة الافتراضية، وظهور حقول الترجمة والخط الإنجليزي في المستوى الثاني.</p>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-bold mb-2">نمط اللغات المدعومة في المتجر:</label>
+              <div class="brand-mode-selector">
+                @for (mode of languageModes; track mode.id) {
+                  <div
+                    class="brand-mode-card"
+                    [class.active]="(settings()!.languageMode || 'both') === mode.id"
+                    (click)="level1Unlocked() && (settings()!.languageMode = mode.id)"
+                  >
+                    <div class="mode-icon"><i class="bi {{ mode.icon }}"></i></div>
+                    <strong class="d-block mt-2">{{ mode.label }}</strong>
+                    <small class="text-muted d-block mt-1">{{ mode.desc }}</small>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="defaultLangSelect"><i class="bi bi-translate text-primary me-1"></i> اللغة الافتراضية للعملاء الجدد:</label>
+                <select id="defaultLangSelect" class="form-control fw-bold" [(ngModel)]="settings()!.defaultLanguage">
+                  <option value="ar">اللغة العربية (RTL)</option>
+                  <option value="en">English (LTR)</option>
+                </select>
+              </div>
+
+              <div class="form-group flex-1">
+                <label class="form-label"><i class="bi bi-input-cursor-text text-primary me-1"></i> حقول الإدخال والخطوط الإنجليزية:</label>
+                <label class="checkbox-label flex-center p-2.5 border rounded bg-light mt-1">
+                  <input type="checkbox" [(ngModel)]="settings()!.enableEnglish" />
+                  <span class="fw-bold ms-2">تفعيل حقول الإنجليزية والخط الإنجليزي في كافة أقسام المتجر</span>
+                </label>
+              </div>
+            </div>
+          </details>
+        </fieldset>
+
+        <div class="tab-save-footer mt-3 flex-between">
+          <div class="save-hint text-muted small">
+            <i class="bi bi-shield-check me-1"></i> حفظ التعديلات هنا يحدّث ثوابت المتجر المعتمدة في كافة الشاشات.
+          </div>
+          <button class="btn-primary" (click)="saveSettings('foundation')" [disabled]="isSaving() || !level1Unlocked()">
+            @if (isSaving()) {
+              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
+            } @else {
+              <i class="bi bi-floppy2-fill me-1"></i> حفظ الأساسيات (Level 1)
+            }
+          </button>
+        </div>
+      </div>
+    }
 
     <!-- TAB 1: Home Layout -->
     @if(activeTab()==='layout'){
@@ -997,51 +1210,6 @@
             <div class="form-group flex-1"><label for="searchRadius">حواف مربع البحث</label><input id="searchRadius" type="number" min="0" max="999" class="form-control" [value]="parsePx(settings()!.searchBorderRadius, 999)" (input)="setRadius('searchBorderRadius', +$any($event.target).value)" /></div>
           </div>
         </details>
-
-        <!-- 5. MULTI-LANGUAGE & LOCALIZATION -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-translate text-primary me-2"></i> 7. نظام اللغات والترجمة (Multi-Language Engine) <small>{{ settings()!.defaultLanguage === 'en' ? 'English' : 'العربية' }}</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في نمط اللغات المدعومة بالمتجر، واللغة الافتراضية، وظهور زر التبديل وحقول الترجمة.</p>
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label fw-bold mb-2">نمط اللغات المدعومة في المتجر:</label>
-            <div class="brand-mode-selector">
-              @for (mode of languageModes; track mode.id) {
-                <div
-                  class="brand-mode-card"
-                  [class.active]="(settings()!.languageMode || 'both') === mode.id"
-                  (click)="settings()!.languageMode = mode.id; onColorChange()"
-                >
-                  <div class="mode-icon"><i class="bi {{ mode.icon }}"></i></div>
-                  <strong class="d-block mt-2">{{ mode.label }}</strong>
-                  <small class="text-muted d-block mt-1">{{ mode.desc }}</small>
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="defaultLangSelect"><i class="bi bi-translate text-primary me-1"></i> اللغة الافتراضية للعملاء الجدد:</label>
-              <select id="defaultLangSelect" class="form-control fw-bold" [(ngModel)]="settings()!.defaultLanguage">
-                <option value="ar">اللغة العربية (RTL)</option>
-                <option value="en">English (LTR)</option>
-              </select>
-              <small class="text-muted">اللغة التي يبدأ بها المتجر عندما يفتحه العميل لأول مرة.</small>
-            </div>
-
-            <div class="form-group flex-1">
-              <label class="form-label"><i class="bi bi-input-cursor-text text-primary me-1"></i> حقول الإدخال الإنجليزية في الكتالوج:</label>
-              <label class="checkbox-label flex-center p-2.5 border rounded bg-light mt-1">
-                <input type="checkbox" [(ngModel)]="settings()!.enableEnglish" />
-                <span class="fw-bold ms-2">إظهار حقول الأسماء والتفاصيل بالإنجليزية في إدارة الأصناف والمنتجات</span>
-              </label>
-              <small class="text-muted">حقول اختيارية. إذا تُركت فارغة في أي صنف، يظهر المحتوى العربي للعميل تلقائياً بدون انقطاع.</small>
-            </div>
-          </div>
-        </details>
-
 
 }
 @if (activeTab() === 'branding') {
@@ -2119,133 +2287,6 @@
               <input id="setLoc" type="url" class="form-control" placeholder="https://maps.google.com/?q=..." [(ngModel)]="settings()!.locationUrl" />
             </div>
           </div>
-        </details>
-
-        <!-- 4. Country, Localization & Currency Engine -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-globe-americas text-primary me-2"></i> 4. الدولة، العملة والنطاق الزمني للمتجر <small>{{ settings()!.countryCode || 'EG' }} — {{ settings()!.currencySymbol || 'ج.م' }}</small></summary>
-          <p class="card-subtitle text-muted small mb-3">تحديد بلد المتجر، العملة الرسمية المعتمدة، كود الدولة للهواتف، والتوقيت المحلي</p>
-
-          <!-- Quick Country Selector Buttons -->
-          <div class="country-presets-bar mb-3 p-3 rounded border bg-light">
-            <label class="form-label fw-bold d-block mb-2">
-              <i class="bi bi-lightning-charge-fill text-warning me-1"></i> اختيار سريع لدولة المتجر (يضبط العملة، كود الهاتف والتوقيت تلقائياً):
-            </label>
-            <div class="d-flex flex-wrap gap-2">
-              @for (c of availableCountries; track c.code) {
-                <button
-                  type="button"
-                  class="btn btn-sm"
-                  [class.btn-primary]="settings()!.countryCode === c.code"
-                  [class.btn-outline-secondary]="settings()!.countryCode !== c.code"
-                  (click)="onCountrySelect(c.code)"
-                >
-                  <span class="me-1">{{ c.flag }}</span>
-                  <span>{{ c.name }}</span>
-                  <small class="ms-1 opacity-75">({{ c.currencySymbol }})</small>
-                </button>
-              }
-            </div>
-          </div>
-
-          <div class="settings-form-grid">
-            <div class="form-group">
-              <label for="setCountryCode" class="form-label fw-bold"><i class="bi bi-flag-fill me-1 text-primary"></i> كود الدولة (Country Code):</label>
-              <input id="setCountryCode" type="text" class="form-control fw-bold" placeholder="EG" [(ngModel)]="settings()!.countryCode" />
-              <small class="text-muted">رمز الدولة القياسي (ISO)</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setPhoneCountryCode" class="form-label fw-bold"><i class="bi bi-telephone-plus-fill me-1 text-primary"></i> كود الهاتف الافتراضي:</label>
-              <input id="setPhoneCountryCode" type="text" class="form-control fw-bold" placeholder="+20" [(ngModel)]="settings()!.phoneCountryCode" />
-              <small class="text-muted">المفتاح الدولي لأرقام الهواتف</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setCurrSym" class="form-label fw-bold"><i class="bi bi-cash me-1 text-success"></i> رمز العملة بالعربية:</label>
-              <input id="setCurrSym" type="text" class="form-control fw-bold" placeholder="مثال: ج.م أو ر.س أو $" [(ngModel)]="settings()!.currencySymbol" />
-              <small class="text-muted">يظهر بجانب الأسعار في النسخة العربية</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setCurrSymEn" class="form-label fw-bold"><i class="bi bi-globe me-1 text-success"></i> رمز العملة بالإنجليزية (Currency En):</label>
-              <input id="setCurrSymEn" type="text" dir="ltr" class="form-control fw-bold" placeholder="e.g. EGP, SAR, AED, $" [(ngModel)]="layoutOptions.currencySymbolEn" />
-              <small class="text-muted">يظهر للعميل عند تصفح المتجر بالإنجليزية</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setCurrCode" class="form-label fw-bold"><i class="bi bi-currency-exchange me-1 text-success"></i> كود العملة (ISO):</label>
-              <input id="setCurrCode" type="text" class="form-control fw-bold" placeholder="EGP" [(ngModel)]="settings()!.currencyCode" />
-              <small class="text-muted">كود العملة في بوابات الدفع</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setTimeZone" class="form-label fw-bold"><i class="bi bi-clock-history me-1 text-info"></i> النطاق الزمني (Timezone):</label>
-              <input id="setTimeZone" type="text" class="form-control" placeholder="Africa/Cairo" [(ngModel)]="settings()!.timeZone" />
-              <small class="text-muted">التوقيت المعتمد لتسجيل أوقات الطلبات وتقارير المبيعات</small>
-            </div>
-
-            <div class="form-group">
-              <label for="setLocale" class="form-label fw-bold"><i class="bi bi-translate me-1 text-info"></i> اللغة والتهيئة (Locale):</label>
-              <input id="setLocale" type="text" class="form-control" placeholder="ar-EG" [(ngModel)]="settings()!.locale" />
-              <small class="text-muted">تنسيق الأرقام والتواريخ</small>
-            </div>
-          </div>
-        </details>
-
-        <!-- 5. Multi-Domain & Business Activities Configuration Card -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-briefcase-fill text-primary me-2"></i> 5. إعدادات نوع النشاط والمجال التجاري <small>تخصص المتجر وتعدد الأنشطة</small></summary>
-          <p class="card-subtitle text-muted small mb-3">تحديد نوع النشاط الأساسي للمتجر، تفعيل التعدد في الأنشطة، والعملة المعتمدة</p>
-
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="setDefaultDom"><i class="bi bi-shop me-1 text-primary"></i> النشاط والمجال الافتراضي للمنصة:</label>
-              <select id="setDefaultDom" class="form-control fw-bold" [(ngModel)]="settings()!.defaultDomain">
-                @for (dom of businessDomains; track dom.id) {
-                  <option [value]="dom.id">{{ dom.label }}</option>
-                }
-              </select>
-              <small class="text-muted">المجال الأساسي الذي تظهر به شاشات المتجر والمنتجات بشكل افتراضي.</small>
-            </div>
-
-            <div class="form-group flex-1">
-              <label for="setCurrSym2"><i class="bi bi-cash me-1 text-success"></i> رمز العملة المعروضة (Currency Symbol):</label>
-              <input id="setCurrSym2" type="text" class="form-control fw-bold" placeholder="مثال: ج.م أو ر.س أو $" [(ngModel)]="settings()!.currencySymbol" />
-              <small class="text-muted">الرمز الذي يظهر بجانب جميع أسعار المنتجات والفواتير وسلة الشراء.</small>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="setDomLabel"><i class="bi bi-card-text me-1 text-primary"></i> تسمية تبويب وتصنيف الأنشطة:</label>
-              <input id="setDomLabel" type="text" class="form-control" placeholder="مثال: أقسام وتصنيفات المتجر" [(ngModel)]="settings()!.businessDomainLabel" />
-              <small class="text-muted">النص الذي يظهر كعنوان لتصفح الأقسام والمجالات في الواجهة.</small>
-            </div>
-
-            <div class="form-group flex-1">
-              <label class="form-label"><i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i> عرض أقسام متعددة الأنشطة:</label>
-              <label class="checkbox-label flex-center mt-2 p-2 border rounded bg-light">
-                <input type="checkbox" [(ngModel)]="settings()!.isMultiDomain" />
-                <span class="fw-bold ms-2">تفعيل متجر متعدد الأنشطة (سوبرماركت، مطعم، صيدلية، قطع غيار...)</span>
-              </label>
-              <small class="text-muted">عند التفعيل، يمكن للمتجر استضافة أقسام من مجالات مختلفة في نفس الوقت.</small>
-            </div>
-          </div>
-        </details>
-
-        <!-- 6. Activity Preset -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-sliders text-primary me-2"></i> 6. تخصص ونشاط المتجر الأساسي (Activity Preset) <small>{{ settings()!.activityPreset === 'all' || !settings()!.activityPreset ? 'متجر شامل' : settings()!.activityPreset }}</small></summary>
-          <p class="text-muted small mb-2">يحدد التبويبات المتاحة في صفحة تشغيل النشاط، والخصائص ونمط التشغيل المقترح تلقائيًا للمنتجات الجديدة.</p>
-          <select class="form-control mb-2" [(ngModel)]="settings()!.activityPreset">
-            <option value="all">متجر شامل — يضم كافة المجالات والخيارات (افتراضي)</option>
-            <option value="">حسب المجال الأساسي للمتجر</option>
-            @for(preset of activityPresets;track preset.id){
-              <option [value]="preset.id">{{preset.name}}</option>
-            }
-          </select>
-          <p class="small text-muted mb-0">اختيار "متجر شامل" يتيح لك كافة الأدوات والخصائص بدون أي قيود.</p>
         </details>
 
         <!-- Separate Save Button for Info -->

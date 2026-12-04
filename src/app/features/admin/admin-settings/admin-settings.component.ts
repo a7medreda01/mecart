@@ -9,6 +9,7 @@ import { environment } from '../../../../environments/environment';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StorefrontSettings } from '../../../core/models/models';
@@ -225,8 +226,13 @@ export class AdminSettingsComponent implements OnInit {
     this.toast.success('تم اختيار بانر (' + preset.name + ') لقالب (' + this.selectedHomeThemeName + ') بنجاح');
   }
   private readonly adminService = inject(AdminService);
+  private readonly authService = inject(AuthService);
   readonly settingsService = inject(SettingsService);
   private readonly toast = inject(NotificationService);
+
+  get isPlatformAdmin(): boolean {
+    return this.authService.currentAdmin()?.isPlatformAdmin === true;
+  }
 
   private readonly domainHttp = inject(HttpClient);
   customDomain = signal('');
@@ -375,7 +381,8 @@ export class AdminSettingsComponent implements OnInit {
     }
   }
 
-  activeTab = signal<'discounts' | 'branding' | 'policies' | 'info' | 'packages' | 'performance' | 'layout' | 'menu' | 'cart' | 'checkout' | 'account' | 'integrations' | 'domain' | 'seo'>('info');
+  level1Unlocked = signal(false);
+  activeTab = signal<'foundation' | 'discounts' | 'branding' | 'policies' | 'info' | 'packages' | 'performance' | 'layout' | 'menu' | 'cart' | 'checkout' | 'account' | 'integrations' | 'domain' | 'seo'>('info');
 
   get currentStoreDomain(): string {
     return this.customDomain() || (typeof window !== 'undefined' ? window.location.host : 'yourstore.com');
