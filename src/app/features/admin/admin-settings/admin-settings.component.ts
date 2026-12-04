@@ -233,7 +233,8 @@ export class AdminSettingsComponent implements OnInit {
   private readonly toast = inject(NotificationService);
 
   get isPlatformAdmin(): boolean {
-    return this.authService.currentAdmin()?.isPlatformAdmin === true;
+    const admin = this.authService.currentAdmin();
+    return admin?.isPlatformAdmin === true || admin?.isSupportSession === true;
   }
 
   private readonly domainHttp = inject(HttpClient);

@@ -118,6 +118,9 @@ export class InvoiceService {
             return `${this.escHtml(m.modifierOptionNameAr)}${qtyStr}`;
           }).join(', ')}</div>`
         : '';
+      const notes = line.specialInstructions
+        ? `<div class="item-sub">ملاحظة: ${this.escHtml(line.specialInstructions)}</div>`
+        : '';
 
       return `
         <tr>
@@ -127,6 +130,7 @@ export class InvoiceService {
             ${prep}
             ${weight}
             ${modifiers}
+            ${notes}
           </td>
           <td class="col-qty">${line.quantityUnits}</td>
           <td class="col-price">${line.unitPriceSnapshot.toFixed(2)}</td>
@@ -515,7 +519,16 @@ export class InvoiceService {
       msg += `${i + 1}. *${line.productNameAr}*\n`;
       msg += `   └ الكمية: ${line.quantityUnits} × ${line.unitPriceSnapshot.toFixed(2)} = *${lineTotal.toFixed(2)} ${currency}*\n`;
       if (line.actualWeightGrams) msg += `   └ الوزن الفعلي: ${line.actualWeightGrams} جم\n`;
+      else if (line.estimatedWeightGrams) msg += `   └ الوزن التقديري: ${line.estimatedWeightGrams} جم\n`;
       if (line.preparationOptionNameAr) msg += `   └ التجهيز: ${line.preparationOptionNameAr}\n`;
+      if (line.modifiers && line.modifiers.length > 0) {
+        const modsText = line.modifiers.map(m => {
+          const qtyStr = (m.quantity && m.quantity > 1) ? ` (×${m.quantity}${m.unitLabelAr ? ' ' + m.unitLabelAr : ''})` : '';
+          return `${m.modifierOptionNameAr}${qtyStr}`;
+        }).join('، ');
+        msg += `   └ الإضافات: ${modsText}\n`;
+      }
+      if (line.specialInstructions) msg += `   └ ملاحظة: ${line.specialInstructions}\n`;
     });
 
     msg += `──────────────────\n`;
@@ -702,19 +715,20 @@ export class InvoiceService {
 
       let itemName = line.productNameAr;
       if (line.actualWeightGrams) itemName += ` (${line.actualWeightGrams} جم)`;
-      if (itemName.length > 30) itemName = itemName.substring(0, 30) + '...';
+      else if (line.estimatedWeightGrams) itemName += ` (~${line.estimatedWeightGrams} جم)`;
+      if (itemName.length > 48) itemName = itemName.substring(0, 48) + '...';
 
       ctx.fillText(`${index + 1}. ${itemName}`, width - 60, y + 8);
 
-      // Preparation / modifier subtitle
-      if (line.preparationOptionNameAr || (line.modifiers && line.modifiers.length)) {
+      // Preparation / modifier / note subtitle
+      if (line.preparationOptionNameAr || (line.modifiers && line.modifiers.length) || line.specialInstructions) {
         ctx.fillStyle = '#64748b';
         ctx.font = '11px "Cairo", "Segoe UI", Tahoma, sans-serif';
         const modStr = line.modifiers?.map(m => {
           const qtyStr = (m.quantity && m.quantity > 1) ? ` (×${m.quantity}${m.unitLabelAr ? ' ' + m.unitLabelAr : ''})` : '';
           return `${m.modifierOptionNameAr}${qtyStr}`;
-        }).join(', ');
-        const prepStr = [line.preparationOptionNameAr, modStr].filter(Boolean).join(' - ');
+        }).join('، ');
+        const prepStr = [line.preparationOptionNameAr, modStr, line.specialInstructions].filter(Boolean).join(' • ');
         ctx.fillText(`   └ ${prepStr}`, width - 75, y + 24);
       }
 
