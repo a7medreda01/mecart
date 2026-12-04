@@ -1,8 +1,10 @@
 import { ImageUrlPipe } from '../../shared/pipes/image-url.pipe';
-import { ChangeDetectorRef } from '@angular/core';import { finalize, Subscription } from 'rxjs';
+import { ChangeDetectorRef, OnDestroy } from '@angular/core';import { finalize, Subscription } from 'rxjs';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommerceService } from '../../core/services/commerce.service';
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
 import { GuestOrdersService } from '../../core/services/guest-orders.service';
+import { PaymentGatewayService, StorefrontPaymentGatewayInfo } from '../../core/services/payment-gateway.service';
 import { Component, OnInit, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -32,7 +34,7 @@ import { StoreDialogDirective } from '../../shared/directives/store-dialog.direc
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss'
 })
-export class CheckoutComponent implements OnInit {
+export class CheckoutComponent implements OnInit, OnDestroy {
   readonly cartService = inject(CartService);
   readonly orderService = inject(OrderService);
   readonly settingsService = inject(SettingsService);
@@ -75,6 +77,15 @@ export class CheckoutComponent implements OnInit {
 
   // Form Fields
   private readonly commerceApi=inject(CommerceService);private readonly commerceCdr=inject(ChangeDetectorRef);
+  private readonly paymentGatewayService = inject(PaymentGatewayService);
+  private readonly sanitizer = inject(DomSanitizer);
+  storefrontGateway = signal<StorefrontPaymentGatewayInfo | null>(null);
+  showPaymentEmbedModal = signal<boolean>(false);
+  embeddedPaymentUrl = signal<SafeResourceUrl | null>(null);
+  activePaymentSessionToken = signal<string | null>(null);
+  private paymentPollTimer: any = null;
+  private tapSdkLoaded = false;
+  private tapCardRendered = false;
   prescriptionToken='';prescriptionBusy=false;
   get requiresPrescription(){return this.checkoutItems.some(i=>i.product.commerce?.prescriptionRequired);}
   get requiresDelivery(){return this.checkoutItems.some(i=>!['Booking','Digital','Subscription'].includes(i.product.commerce?.mode||'Physical'));}
@@ -105,7 +116,7 @@ export class CheckoutComponent implements OnInit {
       this.customPaymentMethods.length > 0
     );
   }
-  get hasPaymentMethod(): boolean { return this.settingsService.settings().paymentEnableCOD !== false || this.canPayByTransfer; }
+  get hasPaymentMethod(): boolean { return this.settingsService.settings().paymentEnableCOD !== false || this.canPayByTransfer || !!this.storefrontGateway()?.isOnlinePaymentAvailable; }
   constructor() {
     effect(() => {
       const settings = this.settingsService.settings();
@@ -203,6 +214,22 @@ export class CheckoutComponent implements OnInit {
       this.customerName = user.fullName || '';
       this.customerPhone = user.usernameOrPhone || '';
       this.loadSavedAddresses(user.userId || user.usernameOrPhone);
+    }
+
+    this.paymentGatewayService.getStorefrontGateway().subscribe({
+      next: (info) => {
+        this.storefrontGateway.set(info);
+        if (info?.isOnlinePaymentAvailable && info.providerCode === 'Tap' && info.publicKey) {
+          this.ensureTapSdkLoaded();
+        }
+      },
+      error: () => {}
+    });
+
+    const returnedSession = this.route.snapshot.queryParamMap.get('paymentSession');
+    if (returnedSession) {
+      this.activePaymentSessionToken.set(returnedSession);
+      this.startPaymentSessionPolling(returnedSession);
     }
 
     this.orderService.getDeliveryZones().subscribe(zones => {
@@ -797,7 +824,7 @@ export class CheckoutComponent implements OnInit {
     if (this.isSubmitting() || this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
     if (!this.authService.currentCustomer() && this.settingsService.settings().storeLayout?.guestCheckout === false) return;
     if(this.requiresPrescription&&!this.prescriptionToken){this.toast.error('ارفع الروشتة أولًا.');return;}
-    if (!this.hasPaymentMethod || (this.paymentMethod === 'CashOnDelivery' && this.settingsService.settings().paymentEnableCOD === false) || (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer)) { this.toast.error('وسيلة الدفع المختارة غير متاحة.'); return; }
+    if (!this.hasPaymentMethod || (this.paymentMethod === 'CashOnDelivery' && this.settingsService.settings().paymentEnableCOD === false) || (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) || (this.paymentMethod === 'OnlinePayment' && !this.storefrontGateway()?.isOnlinePaymentAvailable)) { this.toast.error('وسيلة الدفع المختارة غير متاحة.'); return; }
     this.isSubmitting.set(true);
 
     const isSched = this.prepTimingType() === 'Scheduled' && !!this.scheduledForDate();
@@ -848,10 +875,30 @@ export class CheckoutComponent implements OnInit {
     const purchasedQty = this.checkoutTotalItemsCount;
     const wasBuyNow = this.isBuyNowMode();
 
+    if (this.paymentMethod === 'OnlinePayment') {
+      const gw = this.storefrontGateway();
+      if (gw?.providerCode === 'Tap') {
+        this.tokenizeTapAndInitiate(request, purchasedIds, purchasedQty, wasBuyNow);
+      } else {
+        this.initiateGatewayOrder(request, undefined, purchasedIds, purchasedQty, wasBuyNow);
+      }
+      return;
+    }
+
     this.orderService.createOrder(request).subscribe({
-      next: (order: any) => {
+      next: (order: any) => this.handleOrderSuccess(order, purchasedIds, purchasedQty, wasBuyNow),
+      error: (err: any) => {
+        this.isSubmitting.set(false);
+        const errMsg = err?.error?.message || 'حدث خطأ أثناء تأكيد الطلب. يرجى المحاولة ثانية.';
+        this.toast.error(errMsg);
+      }
+    });
+  }
+
+  private handleOrderSuccess(order: any, purchasedIds: string[], purchasedQty: number, wasBuyNow: boolean) {
         this.isSubmitting.set(false);
         this.showOrderReview.set(false);
+        this.closeEmbeddedPayment();
 
         if (!this.authService.currentCustomer()) this.guestOrders.remember(order.publicTrackingToken);
         if(order.paymentStatus!=='Pending')this.pixels.track('Purchase',{orderId:String(order.id),ids:purchasedIds,value:order.estimatedTotal,quantity:purchasedQty});
@@ -882,12 +929,154 @@ export class CheckoutComponent implements OnInit {
         }
 
         this.router.navigate(['/account'], { queryParams: this.authService.currentCustomer() ? {} : { track: order.publicTrackingToken }, queryParamsHandling: 'merge' });
+  }
+
+  onSelectOnlinePayment() {
+    this.paymentMethod = 'OnlinePayment';
+    const gw = this.storefrontGateway();
+    if (gw?.providerCode === 'Tap' && gw.publicKey) {
+      setTimeout(() => this.renderTapCardForm(gw.publicKey!), 80);
+    }
+  }
+
+  private ensureTapSdkLoaded() {
+    if (this.tapSdkLoaded || typeof document === 'undefined') return;
+    const existing = document.getElementById('tap-card-sdk-script');
+    if (existing) {
+      this.tapSdkLoaded = true;
+      return;
+    }
+    const script = document.createElement('script');
+    script.id = 'tap-card-sdk-script';
+    script.src = 'https://tap-sdks.b-cdn.net/card/1.0.2/index.js';
+    script.async = true;
+    script.onload = () => {
+      this.tapSdkLoaded = true;
+      const gw = this.storefrontGateway();
+      if (this.paymentMethod === 'OnlinePayment' && gw?.providerCode === 'Tap' && gw.publicKey) {
+        this.renderTapCardForm(gw.publicKey);
+      }
+    };
+    document.head.appendChild(script);
+  }
+
+  private renderTapCardForm(publicKey: string) {
+    if (this.tapCardRendered || typeof window === 'undefined') return;
+    const w = window as any;
+    if (!w.CardSDK?.renderTapCard) {
+      this.ensureTapSdkLoaded();
+      return;
+    }
+    const container = document.getElementById('tap-card-container');
+    if (!container) return;
+    this.tapCardRendered = true;
+    w.CardSDK.renderTapCard('tap-card-container', {
+      publicKey,
+      transaction: {
+        amount: this.serverQuote()?.estimatedTotal || this.checkoutSubtotal || 1,
+        currency: 'SAR'
       },
-      error: (err: any) => {
-        this.isSubmitting.set(false);
-        const errMsg = err?.error?.message || 'حدث خطأ أثناء تأكيد الطلب. يرجى المحاولة ثانية.';
-        this.toast.error(errMsg);
+      acceptance: {
+        supportedBrands: ['MADA', 'VISA', 'MASTERCARD'],
+        supportedCards: 'ALL'
+      },
+      fields: { cardHolder: true },
+      addons: { displayPaymentBrands: true, loadCardScanner: false },
+      interface: {
+        locale: this.languageService.isRtl() ? 'ar' : 'en',
+        theme: 'light',
+        edges: 'curved',
+        direction: this.languageService.isRtl() ? 'rtl' : 'ltr'
       }
     });
+  }
+
+  private async tokenizeTapAndInitiate(request: CreateOrderRequest, purchasedIds: string[], purchasedQty: number, wasBuyNow: boolean) {
+    const w = window as any;
+    if (!w.CardSDK?.tokenize) {
+      this.isSubmitting.set(false);
+      this.toast.error('جاري تحميل نموذج البطاقة، يرجى المحاولة بعد لحظة.');
+      return;
+    }
+    try {
+      const tokenRes = await w.CardSDK.tokenize();
+      const tokenId = tokenRes?.id || tokenRes?.token?.id;
+      if (!tokenId) {
+        this.isSubmitting.set(false);
+        this.toast.error(tokenRes?.error?.message || 'يرجى التحقق من بيانات البطاقة.');
+        return;
+      }
+      this.initiateGatewayOrder(request, tokenId, purchasedIds, purchasedQty, wasBuyNow);
+    } catch (err: any) {
+      this.isSubmitting.set(false);
+      this.toast.error(err?.message || 'يرجى التحقق من بيانات البطاقة.');
+    }
+  }
+
+  private initiateGatewayOrder(
+    request: CreateOrderRequest,
+    clientToken: string | undefined,
+    purchasedIds: string[],
+    purchasedQty: number,
+    wasBuyNow: boolean
+  ) {
+    this.paymentGatewayService.initiateCheckout(request, clientToken).subscribe({
+      next: (res) => {
+        if (res.order) {
+          this.handleOrderSuccess(res.order, purchasedIds, purchasedQty, wasBuyNow);
+          return;
+        }
+        if (res.checkoutUrl) {
+          this.isSubmitting.set(false);
+          this.showOrderReview.set(false);
+          this.activePaymentSessionToken.set(res.sessionToken);
+          this.embeddedPaymentUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(res.checkoutUrl));
+          this.showPaymentEmbedModal.set(true);
+          this.startPaymentSessionPolling(res.sessionToken, purchasedIds, purchasedQty, wasBuyNow);
+        } else {
+          this.isSubmitting.set(false);
+          this.toast.error('تعذر فتح نافذة الدفع الإلكتروني.');
+        }
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        this.toast.error(err?.error?.message || 'تعذر بدء عملية الدفع الإلكتروني.');
+      }
+    });
+  }
+
+  private startPaymentSessionPolling(
+    sessionToken: string,
+    purchasedIds: string[] = [],
+    purchasedQty: number = 0,
+    wasBuyNow: boolean = false
+  ) {
+    if (this.paymentPollTimer) clearInterval(this.paymentPollTimer);
+    this.paymentPollTimer = setInterval(() => {
+      this.paymentGatewayService.getSessionStatus(sessionToken).subscribe({
+        next: (st) => {
+          if (st.status === 'Paid' && st.order) {
+            this.handleOrderSuccess(st.order, purchasedIds, purchasedQty, wasBuyNow);
+          } else if (st.status === 'Failed') {
+            this.closeEmbeddedPayment();
+            this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+          }
+        },
+        error: () => {}
+      });
+    }, 2500);
+  }
+
+  closeEmbeddedPayment() {
+    if (this.paymentPollTimer) {
+      clearInterval(this.paymentPollTimer);
+      this.paymentPollTimer = null;
+    }
+    this.showPaymentEmbedModal.set(false);
+    this.embeddedPaymentUrl.set(null);
+  }
+
+  ngOnDestroy() {
+    if (this.paymentPollTimer) clearInterval(this.paymentPollTimer);
   }
 }

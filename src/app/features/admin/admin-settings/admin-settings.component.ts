@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { PaymentGatewayAdminStatus, PaymentGatewayService } from '../../../core/services/payment-gateway.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StorefrontSettings } from '../../../core/models/models';
@@ -227,6 +228,7 @@ export class AdminSettingsComponent implements OnInit {
   }
   private readonly adminService = inject(AdminService);
   private readonly authService = inject(AuthService);
+  private readonly paymentGatewayService = inject(PaymentGatewayService);
   readonly settingsService = inject(SettingsService);
   private readonly toast = inject(NotificationService);
 
@@ -382,6 +384,9 @@ export class AdminSettingsComponent implements OnInit {
   }
 
   level1Unlocked = signal(false);
+  paymentGateways = signal<PaymentGatewayAdminStatus[]>([]);
+  savingGateway = signal(false);
+  gatewayDrafts: Record<string, { mode: 'Sandbox' | 'Live'; publicKey: string; secretKey: string; hmacSecret: string; integrationIds: string }> = {};
   activeTab = signal<'foundation' | 'discounts' | 'branding' | 'policies' | 'info' | 'packages' | 'performance' | 'layout' | 'menu' | 'cart' | 'checkout' | 'account' | 'integrations' | 'domain' | 'seo'>('info');
 
   get currentStoreDomain(): string {
@@ -613,6 +618,65 @@ export class AdminSettingsComponent implements OnInit {
     this.loadSettings();
     this.loadPackageStats();
     this.loadDomain();
+    this.loadPaymentGateways();
+  }
+
+  loadPaymentGateways() {
+    this.paymentGatewayService.getAdminGateways().subscribe({
+      next: (list) => {
+        this.paymentGateways.set(list || []);
+        for (const gw of list || []) {
+          this.gatewayDrafts[gw.providerCode] = {
+            mode: gw.mode || 'Sandbox',
+            publicKey: gw.publicKey || '',
+            secretKey: '',
+            hmacSecret: '',
+            integrationIds: gw.integrationIds || ''
+          };
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  saveGatewayConfig(providerCode: string) {
+    const d = this.gatewayDrafts[providerCode];
+    if (!d) return;
+    this.savingGateway.set(true);
+    this.paymentGatewayService.upsertConfig({
+      providerCode,
+      mode: d.mode,
+      publicKey: d.publicKey,
+      secretKey: d.secretKey || undefined,
+      hmacSecret: d.hmacSecret || undefined,
+      integrationIds: d.integrationIds || undefined
+    }).subscribe({
+      next: (updated) => {
+        this.savingGateway.set(false);
+        this.paymentGateways.update(list => list.map(g => g.providerCode === updated.providerCode ? updated : g));
+        if (this.gatewayDrafts[providerCode]) {
+          this.gatewayDrafts[providerCode].secretKey = '';
+          this.gatewayDrafts[providerCode].hmacSecret = '';
+        }
+        this.toast.success(`تم حفظ بيانات بوابة ${updated.displayNameAr} بنجاح.`);
+      },
+      error: (err) => {
+        this.savingGateway.set(false);
+        this.toast.error(err?.error?.message || 'تعذر حفظ إعدادات البوابة.');
+      }
+    });
+  }
+
+  toggleGatewayEnabled(gw: PaymentGatewayAdminStatus, isEnabled: boolean) {
+    this.paymentGatewayService.toggleGateway(gw.providerCode, isEnabled).subscribe({
+      next: (updated) => {
+        this.paymentGateways.update(list => list.map(g => g.providerCode === updated.providerCode ? updated : g));
+        this.toast.success(isEnabled ? 'تم تفعيل الدفع الإلكتروني عبر البوابة.' : 'تم تعطيل الدفع الإلكتروني عبر البوابة.');
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.message || 'تعذر تحديث حالة البوابة.');
+      }
+    });
   }
 
   private normalizeSettingsState(s: StorefrontSettings): StorefrontSettings {

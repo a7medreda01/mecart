@@ -273,7 +273,37 @@
               </div>
             </label>
           }
+
+          @if (storefrontGateway()?.isOnlinePaymentAvailable) {
+            <label class="payment-option-card" [class.active]="paymentMethod === 'OnlinePayment'">
+              <input type="radio" name="paymentMethodRadio" value="OnlinePayment" [ngModel]="paymentMethod" (ngModelChange)="onSelectOnlinePayment()" class="payment-radio" />
+              <div class="pay-icon-box">
+                <i class="bi bi-credit-card-2-front-fill fs-4"></i>
+              </div>
+              <div class="pay-info flex-1">
+                <strong class="d-block text-dark">
+                  {{ storefrontGateway()?.providerCode === 'Tap'
+                    ? languageService.text('الدفع بالبطاقة (مدى / فيزا / ماستركارد)', 'Card Payment (Mada / Visa / Mastercard)')
+                    : languageService.text('الدفع الإلكتروني بالبطاقة أو المحفظة (Paymob)', 'Online Payment (Cards & Wallets)') }}
+                </strong>
+                <small class="text-muted">{{ languageService.text('دفع فوري وآمن داخل نفس الصفحة', 'Instant & secure in-page payment') }}</small>
+              </div>
+              <div class="pay-check-circle">
+                <i class="bi" [class.bi-check-circle-fill]="paymentMethod === 'OnlinePayment'" [class.bi-circle]="paymentMethod !== 'OnlinePayment'"></i>
+              </div>
+            </label>
+          }
         </div>
+
+        @if (paymentMethod === 'OnlinePayment' && storefrontGateway()?.providerCode === 'Tap') {
+          <div class="tap-card-embed-wrap mt-3 p-3 rounded-3 border bg-white">
+            <div class="small fw-bold text-dark mb-2">
+              <i class="bi bi-shield-lock-fill text-success me-1"></i>
+              {{ languageService.text('أدخل بيانات البطاقة لإتمام الدفع:', 'Enter your card details to pay:') }}
+            </div>
+            <div id="tap-card-container"></div>
+          </div>
+        }
 
         @if (!hasPaymentMethod) { <p class="text-muted mt-3" role="status">{{ languageService.text('لا توجد وسيلة دفع متاحة حاليًا. يرجى التواصل مع المتجر.', 'No payment method is currently available. Please contact the store.') }}</p> }
         @if (paymentMethod === 'WalletTransfer' && canPayByTransfer) {
@@ -733,6 +763,29 @@
         </button>
       </footer>
     </section>
+  </div>
+}
+
+@if (showPaymentEmbedModal()) {
+  <div class="modal-backdrop animate-fade-in" (click)="closeEmbeddedPayment()">
+    <div class="payment-embed-modal" appStoreDialog [attr.aria-label]="languageService.text('إتمام الدفع الإلكتروني', 'Complete Online Payment')" (dialogDismiss)="closeEmbeddedPayment()" (click)="$event.stopPropagation()">
+      <div class="payment-embed-header">
+        <div>
+          <strong><i class="bi bi-shield-lock-fill text-success me-1"></i> {{ languageService.text('بوابة الدفع الآمن', 'Secure Payment Gateway') }}</strong>
+          <small class="d-block text-muted">{{ languageService.text('لن يتم إنشاء الطلب إلا بعد تأكيد نجاح الدفع', 'Your order will be created once payment succeeds') }}</small>
+        </div>
+        <button type="button" class="btn-close-embed" (click)="closeEmbeddedPayment()" [attr.aria-label]="languageService.text('إلغاء الدفع', 'Cancel payment')">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      @if (embeddedPaymentUrl()) {
+        <iframe [src]="embeddedPaymentUrl()!" class="payment-embed-iframe" allow="payment"></iframe>
+      }
+      <div class="payment-embed-footer">
+        <span class="coupon-spinner"></span>
+        <span>{{ languageService.text('في انتظار تأكيد الدفع من البنك...', 'Waiting for payment confirmation...') }}</span>
+      </div>
+    </div>
   </div>
 }
 

@@ -235,6 +235,7 @@
               </div>
             </div>
           </details>
+
         </fieldset>
 
         <div class="tab-save-footer mt-3 flex-between">
@@ -1452,9 +1453,93 @@
               </label>
               <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-white">
                 <input type="checkbox" [(ngModel)]="settings()!.paymentEnableWalletTransfer" />
-                <span class="ms-2">تفعيل الدفع أونلاين بالتحويل (فودافون كاش / إنستاباي)</span>
+                <span class="ms-2">التحويل اليدوي (فودافون كاش / إنستاباي)</span>
               </label>
             </div>
+
+            <!-- Online Payment Gateway (Paymob for EG / Tap for SA, based on Level 1 country) -->
+            @for (gw of paymentGateways(); track gw.providerCode) {
+              @let draft = gatewayDrafts[gw.providerCode];
+              <div class="gateway-settings-card mt-3 p-3 border rounded bg-white">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                  <div>
+                    <strong class="text-dark d-block">
+                      <i class="bi bi-shield-check text-primary me-1"></i>
+                      الدفع الإلكتروني المباشر عبر {{ gw.displayNameAr }}
+                    </strong>
+                    <small class="text-muted">
+                      @if (!gw.isConfigured) {
+                        أدخل مفاتيح البوابة ثم احفظها لتفعيل الدفع الإلكتروني.
+                      } @else {
+                        الوضع الحالي: <strong>{{ gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)' }}</strong> — يتم الدفع داخل صفحة إتمام الطلب مباشرةً.
+                      }
+                    </small>
+                  </div>
+                  <label class="checkbox-label flex-center mb-0">
+                    <input
+                      type="checkbox"
+                      [checked]="gw.isEnabled"
+                      [disabled]="!gw.isConfigured"
+                      (change)="toggleGatewayEnabled(gw, $any($event.target).checked)"
+                    />
+                    <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّل' : 'معطّل' }}</span>
+                  </label>
+                </div>
+
+                @if (draft) {
+                  <details class="gateway-keys-disclosure" [open]="!gw.isConfigured">
+                    <summary class="fw-bold small text-primary">
+                      <i class="bi bi-key-fill me-1"></i> بيانات ومفاتيح البوابة
+                      <span class="badge ms-2" [class.bg-success]="gw.isConfigured" [class.bg-secondary]="!gw.isConfigured">
+                        {{ gw.isConfigured ? 'جاهزة' : 'غير مكتملة' }}
+                      </span>
+                    </summary>
+
+                    <div class="mt-3">
+                      <div class="form-group mb-2">
+                        <label class="form-label fw-bold small">وضع التشغيل:</label>
+                        <select class="form-control form-control-sm fw-bold" [(ngModel)]="draft.mode">
+                          <option value="Sandbox">تجريبي (Sandbox / Test)</option>
+                          <option value="Live">فعلي (Live)</option>
+                        </select>
+                      </div>
+
+                      <div class="settings-form-grid">
+                        <div class="form-group">
+                          <label class="form-label fw-bold small">Public Key:</label>
+                          <input type="text" dir="ltr" class="form-control" autocomplete="off" [(ngModel)]="draft.publicKey" [placeholder]="gw.providerCode === 'Paymob' ? 'egy_pk_test_...' : 'pk_test_...'" />
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label fw-bold small">Secret Key: @if (gw.maskedSecretKey) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }</label>
+                          <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey" [placeholder]="gw.maskedSecretKey ? 'اتركه فارغاً للإبقاء على المفتاح الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : 'sk_test_...')" />
+                        </div>
+                        @if (gw.providerCode === 'Paymob') {
+                          <div class="form-group">
+                            <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                            <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret للتحقق من الـ Webhook'" />
+                          </div>
+                          <div class="form-group">
+                            <label class="form-label fw-bold small">Integration IDs:</label>
+                            <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 4851234, 4851235" />
+                            <small class="text-muted">أرقام وسائل الدفع المفعّلة في حساب Paymob (بطاقات، محافظ...) مفصولة بفاصلة</small>
+                          </div>
+                        }
+                      </div>
+
+                      <small class="text-muted d-block mt-1"><i class="bi bi-lock-fill me-1"></i> المفاتيح السرية تُحفظ مشفّرة ولا تُعرض مرة أخرى بعد الحفظ.</small>
+
+                      <div class="mt-2 d-flex justify-content-end">
+                        <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
+                          <i class="bi bi-floppy2-fill me-1"></i>
+                          {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                }
+              </div>
+            }
+
 
             <div class="form-group mt-3">
               <label for="online-payment-instructions">ملاحظة الدفع الأونلاين للعميل</label>
