@@ -386,6 +386,7 @@ export class AdminSettingsComponent implements OnInit {
 
   level1Unlocked = signal(false);
   paymentGateways = signal<PaymentGatewayAdminStatus[]>([]);
+  gatewayLoadError = signal<string | null>(null);
   savingGateway = signal(false);
   gatewayDrafts: Record<string, { mode: 'Sandbox' | 'Live'; publicKey: string; secretKey: string; hmacSecret: string; integrationIds: string }> = {};
   activeTab = signal<'foundation' | 'discounts' | 'branding' | 'policies' | 'info' | 'packages' | 'performance' | 'layout' | 'menu' | 'cart' | 'checkout' | 'account' | 'integrations' | 'domain' | 'seo'>('info');
@@ -615,7 +616,7 @@ export class AdminSettingsComponent implements OnInit {
   private readonly route=inject(ActivatedRoute);
   ngOnInit() {
     this.commerce.presets.subscribe(rows=>{this.activityPresets=rows;this.commerceCdr.markForCheck();});
-    const requestedTab=this.route.snapshot.queryParamMap.get('tab');if(['performance','layout','menu','cart','checkout','account','info','branding','discounts','policies','packages','integrations','domain','seo'].includes(requestedTab||''))this.activeTab.set(requestedTab as any);
+    const requestedTab=this.route.snapshot.queryParamMap.get('tab');if(['foundation','performance','layout','menu','cart','checkout','account','info','branding','discounts','policies','packages','integrations','domain','seo'].includes(requestedTab||''))this.activeTab.set(requestedTab as any);
     this.loadSettings();
     this.loadPackageStats();
     this.loadDomain();
@@ -623,10 +624,12 @@ export class AdminSettingsComponent implements OnInit {
   }
 
   loadPaymentGateways() {
+    this.gatewayLoadError.set(null);
     this.paymentGatewayService.getAdminGateways().subscribe({
       next: (list) => {
-        this.paymentGateways.set(list || []);
-        for (const gw of list || []) {
+        const items = (list && list.length > 0) ? list : this.buildFallbackGatewayList();
+        this.paymentGateways.set(items);
+        for (const gw of items) {
           this.gatewayDrafts[gw.providerCode] = {
             mode: gw.mode || 'Sandbox',
             publicKey: gw.publicKey || '',
@@ -636,8 +639,47 @@ export class AdminSettingsComponent implements OnInit {
           };
         }
       },
-      error: () => {}
+      error: (err) => {
+        const items = this.buildFallbackGatewayList();
+        this.paymentGateways.set(items);
+        for (const gw of items) {
+          this.gatewayDrafts[gw.providerCode] ??= {
+            mode: 'Sandbox',
+            publicKey: '',
+            secretKey: '',
+            hmacSecret: '',
+            integrationIds: ''
+          };
+        }
+        this.gatewayLoadError.set(err?.status === 404 ? 'جاري تحديث السيرفر — انتظر ثواني ثم اضغط حفظ أو إعادة تحميل.' : (err?.error?.message || 'تعذر تحميل حالة بوابة الدفع من الخادم حالياً.'));
+      }
     });
+  }
+
+  private buildFallbackGatewayList(): PaymentGatewayAdminStatus[] {
+    const country = (this.settings()?.countryCode || 'EG').trim().toUpperCase();
+    if (country === 'SA' || country === 'KSA') {
+      return [{
+        providerCode: 'Tap',
+        displayNameAr: 'Tap Payments (السعودية — مدى وبطاقات)',
+        displayNameEn: 'Tap Payments (KSA — Mada & Cards)',
+        supportedCountries: ['SA'],
+        mode: 'Sandbox',
+        isConfigured: false,
+        isEnabled: false,
+        hasHmacSecret: false
+      }];
+    }
+    return [{
+      providerCode: 'Paymob',
+      displayNameAr: 'Paymob (مصر — بطاقات ومحافظ)',
+      displayNameEn: 'Paymob (Egypt — Cards & Wallets)',
+      supportedCountries: ['EG'],
+      mode: 'Sandbox',
+      isConfigured: false,
+      isEnabled: false,
+      hasHmacSecret: false
+    }];
   }
 
   saveGatewayConfig(providerCode: string) {

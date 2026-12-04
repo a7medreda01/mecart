@@ -1402,7 +1402,7 @@
 }
 @if (activeTab() === 'checkout') {
         <!-- 1. CHECKOUT PAGE CUSTOMIZATION -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-credit-card-2-front text-primary me-2"></i> 1. خيارات التسليم وطرق الدفع والمحافظ الإلكترونية <small>التوصيل، الفرع، الدفع عند الاستلام والمحافظ</small></summary>
+        <details class="settings-card settings-disclosure" open><summary><i class="bi bi-credit-card-2-front text-primary me-2"></i> 1. خيارات التسليم وطرق الدفع وبوابات الدفع (Paymob / Tap) <small>التوصيل، الفرع، فودافون كاش، إنستاباي، وبوابة الدفع</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم في خيارات التسليم المتاحة، جدولة المواعيد، طرق الدفع وبيانات المحافظ الإلكترونية.</p>
           </div>
@@ -1458,6 +1458,12 @@
             </div>
 
             <!-- Online Payment Gateway (Paymob for EG / Tap for SA, based on Level 1 country) -->
+            @if (gatewayLoadError()) {
+              <div class="alert alert-warning py-2 px-3 mt-2 mb-0 small d-flex align-items-center justify-content-between gap-2">
+                <span><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ gatewayLoadError() }}</span>
+                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" (click)="loadPaymentGateways()">تحديث</button>
+              </div>
+            }
             @for (gw of paymentGateways(); track gw.providerCode) {
               @let draft = gatewayDrafts[gw.providerCode];
               <div class="gateway-settings-card mt-3 p-3 border rounded bg-white">
