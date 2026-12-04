@@ -80,20 +80,24 @@ import { SettingsService } from '../../core/services/settings.service';
         </div>
       </div>
     } @else {
-      <div class="storefront-wrapper" [style.background]="settingsService.settings().footerBgColor || 'var(--footer-bg, #081827)'">
-        <a class="store-skip-link" [href]="skipLinkHref">تخطي إلى المحتوى</a>
-        <app-header></app-header>
+      <div class="storefront-wrapper" [style.background]="isEmbeddedPaymentReturn ? 'var(--surface-color, #ffffff)' : (settingsService.settings().footerBgColor || 'var(--footer-bg, #081827)')">
+        @if (!isEmbeddedPaymentReturn) {
+          <a class="store-skip-link" [href]="skipLinkHref">تخطي إلى المحتوى</a>
+          <app-header></app-header>
+        }
         <main class="main-content" id="store-main" tabindex="-1">
           <router-outlet></router-outlet>
         </main>
-        <app-footer></app-footer>
-        <app-cart-drawer></app-cart-drawer>
-        <app-mobile-nav-drawer></app-mobile-nav-drawer>
-        <app-whatsapp-fab></app-whatsapp-fab>
-        @if (settingsService.settings().showMobileBottomNav !== false && settingsService.settings().storeLayout?.showMobileBottomNav !== false) {
-          <app-mobile-bottom-nav></app-mobile-bottom-nav>
+        @if (!isEmbeddedPaymentReturn) {
+          <app-footer></app-footer>
+          <app-cart-drawer></app-cart-drawer>
+          <app-mobile-nav-drawer></app-mobile-nav-drawer>
+          <app-whatsapp-fab></app-whatsapp-fab>
+          @if (settingsService.settings().showMobileBottomNav !== false && settingsService.settings().storeLayout?.showMobileBottomNav !== false) {
+            <app-mobile-bottom-nav></app-mobile-bottom-nav>
+          }
+          @if(pixels.configured()){@if(pixels.consent()===null){<aside class="marketing-consent" aria-label="تفضيلات التتبع"><p>نستخدم أدوات قياس من منصات التواصل لتحسين الإعلانات وقياس الزيارات والطلبات. هل توافق على تشغيلها؟</p><button type="button" (click)="pixels.choose('accepted')">أوافق</button><button type="button" (click)="pixels.choose('rejected')">لا أوافق</button></aside>}@else{<button type="button" class="marketing-preferences" (click)="pixels.preferences()">تفضيلات التتبع</button>}}
         }
-        @if(pixels.configured()){@if(pixels.consent()===null){<aside class="marketing-consent" aria-label="تفضيلات التتبع"><p>نستخدم أدوات قياس من منصات التواصل لتحسين الإعلانات وقياس الزيارات والطلبات. هل توافق على تشغيلها؟</p><button type="button" (click)="pixels.choose('accepted')">أوافق</button><button type="button" (click)="pixels.choose('rejected')">لا أوافق</button></aside>}@else{<button type="button" class="marketing-preferences" (click)="pixels.preferences()">تفضيلات التتبع</button>}}
       </div>
     }
   `,
@@ -279,4 +283,7 @@ export class StorefrontLayoutComponent {
   readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
   get skipLinkHref() { return this.router.url.split('#')[0] + '#store-main'; }
+  get isEmbeddedPaymentReturn(): boolean {
+    return typeof window !== 'undefined' && window.self !== window.top && window.location.search.includes('paymentSession=');
+  }
 }

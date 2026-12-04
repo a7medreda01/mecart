@@ -1,5 +1,5 @@
 import { ImageUrlPipe } from '../../shared/pipes/image-url.pipe';
-import { ChangeDetectorRef, OnDestroy } from '@angular/core';import { finalize, Subscription } from 'rxjs';
+import { ChangeDetectorRef, NgZone, OnDestroy } from '@angular/core';import { finalize, Subscription } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommerceService } from '../../core/services/commerce.service';
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
@@ -77,6 +77,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   // Form Fields
   private readonly commerceApi=inject(CommerceService);private readonly commerceCdr=inject(ChangeDetectorRef);
+  private readonly ngZone = inject(NgZone);
   private readonly paymentGatewayService = inject(PaymentGatewayService);
   private readonly sanitizer = inject(DomSanitizer);
   storefrontGateway = signal<StorefrontPaymentGatewayInfo | null>(null);
@@ -89,8 +90,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private tapSdkLoaded = false;
   private tapCardRendered = false;
   private verifyReturnCalledForSession: string | null = null;
+  private orderSuccessHandled = false;
   private lastPaymentMeta: { purchasedIds: string[]; purchasedQty: number; wasBuyNow: boolean } = { purchasedIds: [], purchasedQty: 0, wasBuyNow: false };
+  private paymentBroadcastChannel: BroadcastChannel | null = null;
   private readonly paymentMessageHandler = (event: MessageEvent) => this.onPaymentWindowMessage(event);
+  private readonly paymentStorageHandler = (event: StorageEvent) => this.onPaymentStorageEvent(event);
   prescriptionToken='';prescriptionBusy=false;
   get requiresPrescription(){return this.checkoutItems.some(i=>i.product.commerce?.prescriptionRequired);}
   get requiresDelivery(){return this.checkoutItems.some(i=>!['Booking','Digital','Subscription'].includes(i.product.commerce?.mode||'Physical'));}
@@ -208,25 +212,28 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       }
     });
 
-    const returnedSession = this.route.snapshot.queryParamMap.get('paymentSession');
+    const parsedReturn = this.parseSearchParams(typeof window !== 'undefined' ? window.location.search : '');
+    const returnedSession = (parsedReturn['paymentSession'] || this.route.snapshot.queryParamMap.get('paymentSession') || '').split('?')[0].trim();
     if (returnedSession) {
       this.isPaymentReturnMode.set(true);
-      const qParams: Record<string, string> = {};
-      for (const k of this.route.snapshot.queryParamMap.keys) {
-        const v = this.route.snapshot.queryParamMap.get(k);
-        if (v !== null) qParams[k] = v;
-      }
-      if (typeof window !== 'undefined' && window.self !== window.top) {
-        window.parent.postMessage({ type: 'MECART_PAYMENT_RETURN', sessionToken: returnedSession, queryParams: qParams }, window.location.origin);
-        return;
+      const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+      if (isInIframe) {
+        this.emitPaymentReturnToParent({ type: 'MECART_PAYMENT_RETURN', sessionToken: returnedSession, queryParams: parsedReturn });
       }
       this.activePaymentSessionToken.set(returnedSession);
-      this.verifyAndFinalizeReturn(returnedSession, qParams);
+      this.verifyAndFinalizeReturn(returnedSession, parsedReturn, isInIframe);
       return;
     }
 
     if (typeof window !== 'undefined') {
       window.addEventListener('message', this.paymentMessageHandler);
+      window.addEventListener('storage', this.paymentStorageHandler);
+      if ('BroadcastChannel' in window) {
+        try {
+          this.paymentBroadcastChannel = new BroadcastChannel('mecart_payment_return');
+          this.paymentBroadcastChannel.onmessage = (ev: MessageEvent) => this.handleReturnSignalData(ev.data);
+        } catch {}
+      }
     }
 
     if(!this.requiresDelivery)this.orderType='Pickup';
@@ -916,6 +923,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   private handleOrderSuccess(order: any, purchasedIds: string[], purchasedQty: number, wasBuyNow: boolean) {
+        if (this.orderSuccessHandled) return;
+        this.orderSuccessHandled = true;
         this.isSubmitting.set(false);
         this.showOrderReview.set(false);
         this.closeEmbeddedPayment();
@@ -1043,6 +1052,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     wasBuyNow: boolean
   ) {
     this.verifyReturnCalledForSession = null;
+    this.orderSuccessHandled = false;
     this.isVerifyingPayment.set(false);
     this.lastPaymentMeta = { purchasedIds, purchasedQty, wasBuyNow };
     this.paymentGatewayService.initiateCheckout(request, clientToken).subscribe({
@@ -1070,17 +1080,44 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
+  private parseSearchParams(search: string): Record<string, string> {
+    const out: Record<string, string> = {};
+    if (!search || search.length <= 1) return out;
+    const normalized = '?' + search.slice(1).replace(/\?/g, '&');
+    new URLSearchParams(normalized).forEach((v, k) => { out[k] = v; });
+    return out;
+  }
+
+  private emitPaymentReturnToParent(payload: any) {
+    if (typeof window === 'undefined') return;
+    try { window.top?.postMessage(payload, window.location.origin); } catch {}
+    try {
+      if (window.parent && window.parent !== window.top) {
+        window.parent.postMessage(payload, window.location.origin);
+      }
+    } catch {}
+    try {
+      const bc = new BroadcastChannel('mecart_payment_return');
+      bc.postMessage(payload);
+      bc.close();
+    } catch {}
+    try {
+      localStorage.setItem('mecart_payment_return_evt', JSON.stringify({ ...payload, ts: Date.now() }));
+    } catch {}
+  }
+
   onPaymentIframeLoad(event: Event) {
     try {
       const iframe = event.target as HTMLIFrameElement;
       const loc = iframe?.contentWindow?.location;
       if (loc && loc.origin === window.location.origin && loc.search.includes('paymentSession=')) {
-        const sp = new URLSearchParams(loc.search);
-        const token = sp.get('paymentSession');
+        const qParams = this.parseSearchParams(loc.search);
+        const token = (qParams['paymentSession'] || '').split('?')[0].trim();
         if (token) {
-          const qParams: Record<string, string> = {};
-          sp.forEach((v, k) => { qParams[k] = v; });
-          this.verifyAndFinalizeReturn(token, qParams);
+          this.ngZone.run(() => {
+            this.verifyAndFinalizeReturn(token, qParams, false);
+            this.commerceCdr.markForCheck();
+          });
         }
       }
     } catch {
@@ -1090,40 +1127,127 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   private onPaymentWindowMessage(event: MessageEvent) {
     if (typeof window === 'undefined' || event.origin !== window.location.origin) return;
-    const data = event.data;
-    if (data?.type === 'MECART_PAYMENT_RETURN' && data.sessionToken) {
-      this.verifyAndFinalizeReturn(data.sessionToken, data.queryParams || {});
-    }
+    this.handleReturnSignalData(event.data);
   }
 
-  private verifyAndFinalizeReturn(sessionToken: string, queryParams: Record<string, string>) {
+  private onPaymentStorageEvent(event: StorageEvent) {
+    if (event.key !== 'mecart_payment_return_evt' || !event.newValue) return;
+    try {
+      this.handleReturnSignalData(JSON.parse(event.newValue));
+    } catch {}
+  }
+
+  private handleReturnSignalData(data: any) {
+    if (!data || data.type !== 'MECART_PAYMENT_RETURN' || !data.sessionToken) return;
+    const sessionToken = String(data.sessionToken).split('?')[0].trim();
+    if (!sessionToken) return;
+    const activeToken = this.activePaymentSessionToken();
+    if (activeToken && activeToken !== sessionToken) return;
+
+    this.ngZone.run(() => {
+      const meta = this.lastPaymentMeta;
+      if (data.status === 'Paid' && data.order) {
+        this.handleOrderSuccess(data.order, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+        this.commerceCdr.markForCheck();
+        return;
+      }
+      if (data.status === 'Failed') {
+        this.closeEmbeddedPayment();
+        this.toast.error(data.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
+        this.commerceCdr.markForCheck();
+        return;
+      }
+      this.verifyAndFinalizeReturn(sessionToken, data.queryParams || {}, false);
+      this.commerceCdr.markForCheck();
+    });
+  }
+
+  private handleInsideIframePaid(order: any) {
+    const token = this.activePaymentSessionToken();
+    if (token) {
+      this.emitPaymentReturnToParent({ type: 'MECART_PAYMENT_RETURN', sessionToken: token, status: 'Paid', order });
+    }
+    setTimeout(() => {
+      if (typeof window === 'undefined') return;
+      if (!this.authService.currentCustomer() && order?.publicTrackingToken) {
+        this.guestOrders.remember(order.publicTrackingToken);
+      }
+      if (this.lastPaymentMeta.wasBuyNow || this.isBuyNowMode()) {
+        this.cartService.clearBuyNowItem();
+      } else {
+        this.cartService.clearCart();
+      }
+      const targetPath = this.authService.currentCustomer() || !order?.publicTrackingToken
+        ? '/account'
+        : `/account?track=${encodeURIComponent(order.publicTrackingToken)}`;
+      try {
+        (window.top || window).location.href = `${window.location.origin}${targetPath}`;
+      } catch {
+        this.router.navigateByUrl(targetPath);
+      }
+    }, 1200);
+  }
+
+  private verifyAndFinalizeReturn(sessionToken: string, queryParams: Record<string, string>, isInsideIframe: boolean = false) {
     if (this.verifyReturnCalledForSession === sessionToken) return;
     this.verifyReturnCalledForSession = sessionToken;
     this.isVerifyingPayment.set(true);
-    this.embeddedPaymentUrl.set(null);
+    if (!isInsideIframe) {
+      this.embeddedPaymentUrl.set(null);
+    }
 
     if (queryParams['success'] === 'false') {
-      this.closeEmbeddedPayment();
-      this.toast.error(this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.'));
+      if (isInsideIframe) {
+        this.emitPaymentReturnToParent({
+          type: 'MECART_PAYMENT_RETURN',
+          sessionToken,
+          queryParams,
+          status: 'Failed',
+          failureReason: this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.')
+        });
+      } else {
+        this.closeEmbeddedPayment();
+        this.toast.error(this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.'));
+      }
       return;
     }
 
     const meta = this.lastPaymentMeta;
     this.paymentGatewayService.verifySessionReturn(sessionToken, queryParams).subscribe({
-      next: (st) => {
+      next: (st) => this.ngZone.run(() => {
         if (st.status === 'Paid' && st.order) {
-          this.handleOrderSuccess(st.order, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+          if (isInsideIframe) {
+            this.handleInsideIframePaid(st.order);
+          } else {
+            this.handleOrderSuccess(st.order, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+          }
         } else if (st.status === 'Failed') {
-          this.closeEmbeddedPayment();
-          this.toast.error(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
+          if (isInsideIframe) {
+            this.emitPaymentReturnToParent({
+              type: 'MECART_PAYMENT_RETURN',
+              sessionToken,
+              queryParams,
+              status: 'Failed',
+              failureReason: st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.')
+            });
+          } else {
+            this.closeEmbeddedPayment();
+            this.toast.error(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
+          }
         } else {
-          this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+          this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, isInsideIframe);
         }
-      },
-      error: (err) => {
-        this.closeEmbeddedPayment();
-        this.toast.error(err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.'));
-      }
+        this.commerceCdr.markForCheck();
+      }),
+      error: (err) => this.ngZone.run(() => {
+        if (isInsideIframe) {
+          this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, true);
+        } else {
+          this.closeEmbeddedPayment();
+          this.toast.error(err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.'));
+        }
+        this.commerceCdr.markForCheck();
+      })
     });
   }
 
@@ -1131,22 +1255,45 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     sessionToken: string,
     purchasedIds: string[] = [],
     purchasedQty: number = 0,
-    wasBuyNow: boolean = false
+    wasBuyNow: boolean = false,
+    isInsideIframe: boolean = false
   ) {
     if (this.paymentPollTimer) clearInterval(this.paymentPollTimer);
     this.paymentPollTimer = setInterval(() => {
       this.paymentGatewayService.getSessionStatus(sessionToken).subscribe({
-        next: (st) => {
+        next: (st) => this.ngZone.run(() => {
           if (st.status === 'Paid' && st.order) {
-            this.handleOrderSuccess(st.order, purchasedIds, purchasedQty, wasBuyNow);
+            if (this.paymentPollTimer) {
+              clearInterval(this.paymentPollTimer);
+              this.paymentPollTimer = null;
+            }
+            if (isInsideIframe) {
+              this.handleInsideIframePaid(st.order);
+            } else {
+              this.handleOrderSuccess(st.order, purchasedIds, purchasedQty, wasBuyNow);
+            }
           } else if (st.status === 'Failed') {
-            this.closeEmbeddedPayment();
-            this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+            if (this.paymentPollTimer) {
+              clearInterval(this.paymentPollTimer);
+              this.paymentPollTimer = null;
+            }
+            if (isInsideIframe) {
+              this.emitPaymentReturnToParent({
+                type: 'MECART_PAYMENT_RETURN',
+                sessionToken,
+                status: 'Failed',
+                failureReason: st.failureReason
+              });
+            } else {
+              this.closeEmbeddedPayment();
+              this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+            }
           }
-        },
+          this.commerceCdr.markForCheck();
+        }),
         error: () => {}
       });
-    }, 2500);
+    }, 1800);
   }
 
   closeEmbeddedPayment() {
@@ -1163,6 +1310,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (this.paymentPollTimer) clearInterval(this.paymentPollTimer);
     if (typeof window !== 'undefined') {
       window.removeEventListener('message', this.paymentMessageHandler);
+      window.removeEventListener('storage', this.paymentStorageHandler);
+    }
+    if (this.paymentBroadcastChannel) {
+      try { this.paymentBroadcastChannel.close(); } catch {}
+      this.paymentBroadcastChannel = null;
     }
   }
 }
