@@ -42,8 +42,8 @@
     ></app-loading-state>
   } @else if (settings()) {
 
-    <!-- Level 1 Context Summary Bar (Visible in Level 2 tabs) -->
-    @if (activeTab() !== 'foundation') {
+    <!-- Level 1 Context Summary Bar (Visible for Platform/Support Admin only in Level 2 tabs) -->
+    @if (isPlatformAdmin && activeTab() !== 'foundation') {
       <div class="level1-context-bar">
         <div class="l1-ctx-pills">
           <span class="l1-ctx-label"><i class="bi bi-layers-fill"></i> ثوابت المتجر (Level 1):</span>

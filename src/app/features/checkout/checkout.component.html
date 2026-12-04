@@ -283,10 +283,10 @@
               <div class="pay-info flex-1">
                 <strong class="d-block text-dark">
                   {{ storefrontGateway()?.providerCode === 'Tap'
-                    ? languageService.text('الدفع بالبطاقة (مدى / فيزا / ماستركارد)', 'Card Payment (Mada / Visa / Mastercard)')
-                    : languageService.text('الدفع الإلكتروني بالبطاقة أو المحفظة (Paymob)', 'Online Payment (Cards & Wallets)') }}
+                    ? languageService.text('الدفع بالبطاقة (مدى / فيزا)', 'Card Payment (Mada / Visa)')
+                    : languageService.text('الدفع الإلكتروني (بطاقة / محفظة)', 'Online Payment (Card / Wallet)') }}
                 </strong>
-                <small class="text-muted">{{ languageService.text('دفع فوري وآمن داخل نفس الصفحة', 'Instant & secure in-page payment') }}</small>
+                <small class="text-muted">{{ languageService.text('دفع فوري وآمن', 'Fast & secure payment') }}</small>
               </div>
               <div class="pay-check-circle">
                 <i class="bi" [class.bi-check-circle-fill]="paymentMethod === 'OnlinePayment'" [class.bi-circle]="paymentMethod !== 'OnlinePayment'"></i>
