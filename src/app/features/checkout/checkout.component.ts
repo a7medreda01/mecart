@@ -80,12 +80,15 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly paymentGatewayService = inject(PaymentGatewayService);
   private readonly sanitizer = inject(DomSanitizer);
   storefrontGateway = signal<StorefrontPaymentGatewayInfo | null>(null);
+  isPaymentReturnMode = signal<boolean>(false);
+  isVerifyingPayment = signal<boolean>(false);
   showPaymentEmbedModal = signal<boolean>(false);
   embeddedPaymentUrl = signal<SafeResourceUrl | null>(null);
   activePaymentSessionToken = signal<string | null>(null);
   private paymentPollTimer: any = null;
   private tapSdkLoaded = false;
   private tapCardRendered = false;
+  private verifyReturnCalledForSession: string | null = null;
   private lastPaymentMeta: { purchasedIds: string[]; purchasedQty: number; wasBuyNow: boolean } = { purchasedIds: [], purchasedQty: 0, wasBuyNow: false };
   private readonly paymentMessageHandler = (event: MessageEvent) => this.onPaymentWindowMessage(event);
   prescriptionToken='';prescriptionBusy=false;
@@ -207,6 +210,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     const returnedSession = this.route.snapshot.queryParamMap.get('paymentSession');
     if (returnedSession) {
+      this.isPaymentReturnMode.set(true);
       const qParams: Record<string, string> = {};
       for (const k of this.route.snapshot.queryParamMap.keys) {
         const v = this.route.snapshot.queryParamMap.get(k);
@@ -944,7 +948,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           }
         }
 
-        this.router.navigate(['/account'], { queryParams: this.authService.currentCustomer() ? {} : { track: order.publicTrackingToken }, queryParamsHandling: 'merge' });
+        this.router.navigate(['/account'], {
+          queryParams: this.authService.currentCustomer() ? {} : { track: order.publicTrackingToken }
+        });
   }
 
   onSelectOnlinePayment() {
@@ -1036,6 +1042,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     purchasedQty: number,
     wasBuyNow: boolean
   ) {
+    this.verifyReturnCalledForSession = null;
+    this.isVerifyingPayment.set(false);
     this.lastPaymentMeta = { purchasedIds, purchasedQty, wasBuyNow };
     this.paymentGatewayService.initiateCheckout(request, clientToken).subscribe({
       next: (res) => {
@@ -1062,6 +1070,24 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
 
+  onPaymentIframeLoad(event: Event) {
+    try {
+      const iframe = event.target as HTMLIFrameElement;
+      const loc = iframe?.contentWindow?.location;
+      if (loc && loc.origin === window.location.origin && loc.search.includes('paymentSession=')) {
+        const sp = new URLSearchParams(loc.search);
+        const token = sp.get('paymentSession');
+        if (token) {
+          const qParams: Record<string, string> = {};
+          sp.forEach((v, k) => { qParams[k] = v; });
+          this.verifyAndFinalizeReturn(token, qParams);
+        }
+      }
+    } catch {
+      // Cross-origin while user is completing payment on gateway page
+    }
+  }
+
   private onPaymentWindowMessage(event: MessageEvent) {
     if (typeof window === 'undefined' || event.origin !== window.location.origin) return;
     const data = event.data;
@@ -1071,6 +1097,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   private verifyAndFinalizeReturn(sessionToken: string, queryParams: Record<string, string>) {
+    if (this.verifyReturnCalledForSession === sessionToken) return;
+    this.verifyReturnCalledForSession = sessionToken;
+    this.isVerifyingPayment.set(true);
+    this.embeddedPaymentUrl.set(null);
+
+    if (queryParams['success'] === 'false') {
+      this.closeEmbeddedPayment();
+      this.toast.error(this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.'));
+      return;
+    }
+
     const meta = this.lastPaymentMeta;
     this.paymentGatewayService.verifySessionReturn(sessionToken, queryParams).subscribe({
       next: (st) => {
@@ -1078,13 +1115,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           this.handleOrderSuccess(st.order, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
         } else if (st.status === 'Failed') {
           this.closeEmbeddedPayment();
-          this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+          this.toast.error(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
         } else {
           this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
         }
       },
-      error: () => {
-        this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow);
+      error: (err) => {
+        this.closeEmbeddedPayment();
+        this.toast.error(err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.'));
       }
     });
   }
@@ -1116,6 +1154,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       clearInterval(this.paymentPollTimer);
       this.paymentPollTimer = null;
     }
+    this.isVerifyingPayment.set(false);
     this.showPaymentEmbedModal.set(false);
     this.embeddedPaymentUrl.set(null);
   }

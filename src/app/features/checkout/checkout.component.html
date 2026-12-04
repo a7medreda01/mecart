@@ -1,4 +1,12 @@
-@if (settingsService.settings().storeLayout?.onlineOrdering === false) {
+@if (isPaymentReturnMode()) {
+  <section class="payment-return-screen container">
+    <div class="payment-return-card">
+      <span class="coupon-spinner"></span>
+      <h2>{{ languageService.text('جاري تأكيد عملية الدفع...', 'Confirming your payment...') }}</h2>
+      <p>{{ languageService.text('لحظات ويتم إنشاء طلبك وتوجيهك لصفحة الطلب.', 'Your order is being finalized, please wait...') }}</p>
+    </div>
+  </section>
+} @else if (settingsService.settings().storeLayout?.onlineOrdering === false) {
   <section class="checkout-empty container"><h1>{{ languageService.text('الطلب أونلاين متوقف حاليًا', 'Online ordering is currently paused') }}</h1><a routerLink="/menu">{{ languageService.text('تصفح المنتجات', 'Browse Products') }}</a></section>
 } @else if (checkoutItems.length === 0) {
   <section class="checkout-empty container">
@@ -779,7 +787,12 @@
         </button>
       </div>
       @if (embeddedPaymentUrl()) {
-        <iframe [src]="embeddedPaymentUrl()!" class="payment-embed-iframe" allow="payment"></iframe>
+        <iframe [src]="embeddedPaymentUrl()!" class="payment-embed-iframe" allow="payment" (load)="onPaymentIframeLoad($event)"></iframe>
+      } @else if (isVerifyingPayment()) {
+        <div class="payment-verifying-state">
+          <span class="coupon-spinner"></span>
+          <p class="mb-0 fw-bold">{{ languageService.text('جاري تأكيد الدفع وإنشاء طلبك...', 'Confirming payment & creating your order...') }}</p>
+        </div>
       }
       <div class="payment-embed-footer">
         <span class="coupon-spinner"></span>
