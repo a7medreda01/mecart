@@ -775,14 +775,14 @@
 }
 
 @if (showPaymentEmbedModal()) {
-  <div class="modal-backdrop animate-fade-in" (click)="closeEmbeddedPayment()">
-    <div class="payment-embed-modal" appStoreDialog [attr.aria-label]="languageService.text('إتمام الدفع الإلكتروني', 'Complete Online Payment')" (dialogDismiss)="closeEmbeddedPayment()" (click)="$event.stopPropagation()">
+  <div class="modal-backdrop animate-fade-in" (click)="closeEmbeddedPayment(true)">
+    <div class="payment-embed-modal" appStoreDialog [attr.aria-label]="languageService.text('إتمام الدفع الإلكتروني', 'Complete Online Payment')" (dialogDismiss)="closeEmbeddedPayment(true)" (click)="$event.stopPropagation()">
       <div class="payment-embed-header">
         <div>
           <strong><i class="bi bi-shield-lock-fill text-success me-1"></i> {{ languageService.text('بوابة الدفع الآمن', 'Secure Payment Gateway') }}</strong>
           <small class="d-block text-muted">{{ languageService.text('لن يتم إنشاء الطلب إلا بعد تأكيد نجاح الدفع', 'Your order will be created once payment succeeds') }}</small>
         </div>
-        <button type="button" class="btn-close-embed" (click)="closeEmbeddedPayment()" [attr.aria-label]="languageService.text('إلغاء الدفع', 'Cancel payment')">
+        <button type="button" class="btn-close-embed" (click)="closeEmbeddedPayment(true)" [attr.aria-label]="languageService.text('إلغاء الدفع', 'Cancel payment')">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>

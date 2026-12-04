@@ -1241,7 +1241,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       }),
       error: (err) => this.ngZone.run(() => {
         if (isInsideIframe) {
-          this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, true);
+          if (err?.status >= 400 && err?.status < 500) {
+            this.emitPaymentReturnToParent({
+              type: 'MECART_PAYMENT_RETURN',
+              sessionToken,
+              queryParams,
+              status: 'Failed',
+              failureReason: err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.')
+            });
+          } else {
+            this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, true);
+          }
         } else {
           this.closeEmbeddedPayment();
           this.toast.error(err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.'));
@@ -1296,11 +1306,16 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }, 1800);
   }
 
-  closeEmbeddedPayment() {
+  closeEmbeddedPayment(userCancelled: boolean = false) {
     if (this.paymentPollTimer) {
       clearInterval(this.paymentPollTimer);
       this.paymentPollTimer = null;
     }
+    const activeToken = this.activePaymentSessionToken();
+    if (userCancelled && activeToken) {
+      this.paymentGatewayService.cancelSession(activeToken).subscribe({ error: () => {} });
+    }
+    this.activePaymentSessionToken.set(null);
     this.isVerifyingPayment.set(false);
     this.showPaymentEmbedModal.set(false);
     this.embeddedPaymentUrl.set(null);
