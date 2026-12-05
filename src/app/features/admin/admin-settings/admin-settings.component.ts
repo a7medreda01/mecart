@@ -3,7 +3,7 @@ import { StoreLayoutEditorComponent } from './store-layout-editor.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { CommerceService } from '../../../core/services/commerce.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { CommonModule } from '@angular/common';
@@ -12,6 +12,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PaymentGatewayAdminStatus, PaymentGatewayService } from '../../../core/services/payment-gateway.service';
 import { SettingsService } from '../../../core/services/settings.service';
+import { SettingsStudioService, SettingsTabId } from '../../../core/services/settings-studio.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StorefrontSettings } from '../../../core/models/models';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
@@ -26,7 +27,7 @@ import { PhoneInputComponent } from '../../../shared/components/phone-input/phon
   templateUrl: './admin-settings.component.html',
   styleUrl: './admin-settings.component.scss'
 })
-export class AdminSettingsComponent implements OnInit {
+export class AdminSettingsComponent implements OnInit, OnDestroy {
   readonly homeThemeOptions = [
     { id: 'classic' as const, name: 'الشكل العادي', description: 'واجهة المتجر الحالية بتوازنها البسيط.', icon: 'bi bi-layout-text-window-reverse' },
     { id: 'cards' as const, name: 'شكل الكروت', description: 'أقسام ومنتجات داخل بطاقات بارزة.', icon: 'bi bi-grid-1x2' },
@@ -389,7 +390,10 @@ export class AdminSettingsComponent implements OnInit {
   gatewayLoadError = signal<string | null>(null);
   savingGateway = signal(false);
   gatewayDrafts: Record<string, { mode: 'Sandbox' | 'Live'; publicKey: string; secretKey: string; hmacSecret: string; integrationIds: string }> = {};
-  activeTab = signal<'foundation' | 'discounts' | 'branding' | 'policies' | 'info' | 'packages' | 'performance' | 'layout' | 'menu' | 'cart' | 'checkout' | 'account' | 'integrations' | 'domain' | 'seo'>('info');
+  readonly studio = inject(SettingsStudioService);
+  get activeTab() {
+    return this.studio.activeTab;
+  }
 
   get currentStoreDomain(): string {
     return this.customDomain() || (typeof window !== 'undefined' ? window.location.host : 'yourstore.com');
@@ -616,11 +620,27 @@ export class AdminSettingsComponent implements OnInit {
   private readonly route=inject(ActivatedRoute);
   ngOnInit() {
     this.commerce.presets.subscribe(rows=>{this.activityPresets=rows;this.commerceCdr.markForCheck();});
-    const requestedTab=this.route.snapshot.queryParamMap.get('tab');if(['foundation','performance','layout','menu','cart','checkout','account','info','branding','discounts','policies','packages','integrations','domain','seo'].includes(requestedTab||''))this.activeTab.set(requestedTab as any);
+    const validTabs: SettingsTabId[] = ['foundation','layout','menu','cart','checkout','branding','info','domain','seo','discounts','integrations','packages'];
+    const requestedTab = this.route.snapshot.queryParamMap.get('tab') as SettingsTabId | null;
+    if (requestedTab && validTabs.includes(requestedTab) && (requestedTab !== 'foundation' || this.isPlatformAdmin)) {
+      this.studio.selectTab(requestedTab);
+    } else if (this.studio.activeTab() === 'foundation' && !this.isPlatformAdmin) {
+      this.studio.selectTab('layout');
+    }
+    this.studio.registerHandlers({
+      onSave: () => this.saveSettings(this.studio.activeTab()),
+      onTabChange: (tab) => {
+        if (tab === 'packages') this.loadPackageStats();
+      }
+    });
     this.loadSettings();
     this.loadPackageStats();
     this.loadDomain();
     this.loadPaymentGateways();
+  }
+
+  ngOnDestroy() {
+    this.studio.clearHandlers();
   }
 
   loadPaymentGateways() {
@@ -907,9 +927,11 @@ export class AdminSettingsComponent implements OnInit {
     }
 
     this.isSaving.set(true);
+    this.studio.isSaving.set(true);
     this.adminService.updateSettings(payload).subscribe({
       next: updated => {
         this.isSaving.set(false);
+        this.studio.isSaving.set(false);
         const normalized = this.normalizeSettingsState(updated);
         this.settings.set(normalized);
         this.settingsService.settings.set(normalized);
@@ -920,6 +942,7 @@ export class AdminSettingsComponent implements OnInit {
       },
       error: (err) => {
         this.isSaving.set(false);
+        this.studio.isSaving.set(false);
         console.error('Save settings error:', err);
         this.toast.error(err.error?.message||'حدث خطأ أثناء حفظ الإعدادات في قاعدة البيانات.');
       }

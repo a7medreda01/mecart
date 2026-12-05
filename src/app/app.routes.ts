@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { StorefrontLayoutComponent } from './layout/storefront-layout/storefront-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
+import { SettingsLayoutComponent } from './layout/settings-layout/settings-layout.component';
 import { adminGuard, storeGuard } from './core/guards/admin.guard';
 import { isTenantSubdomain, isPlatformContext } from './core/services/store-context';
 import { platformAdminRoutes, platformRoutes } from './platform.routes';
@@ -65,6 +66,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/admin/admin-reset-password/admin-reset-password.component').then(m => m.AdminResetPasswordComponent)
   },
   {
+    path: 'admin/settings',
+    component: SettingsLayoutComponent,
+    canActivate: [adminGuard, storeGuard],
+    children: [
+      { path: '', loadComponent: () => import('./features/admin/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent) }
+    ]
+  },
+  {
     path: 'admin',
     component: AdminLayoutComponent,
     canActivate: [adminGuard],
@@ -73,7 +82,6 @@ export const routes: Routes = [
       { path: 'commerce', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-commerce/admin-commerce.component').then(m => m.AdminCommerceComponent) },
       { path: 'orders', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-orders/admin-orders.component').then(m => m.AdminOrdersComponent) },
       { path: 'catalog', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-catalog/admin-catalog.component').then(m => m.AdminCatalogComponent) },
-      { path: 'settings', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent) },
       { path: 'delivery-zones', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-delivery-zones/admin-delivery-zones.component').then(m => m.AdminDeliveryZonesComponent) },
       { path: 'reports', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-reports/admin-reports.component').then(m => m.AdminReportsComponent) },
       { path: 'analytics', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-analytics/admin-analytics.component').then(m => m.AdminAnalyticsComponent) },

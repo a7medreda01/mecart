@@ -1,36 +1,27 @@
 <div class="settings-page">
-  <div class="page-title-row flex-between">
-    <div>
-      <h1 class="page-heading">
-        <i class="bi bi-sliders2 text-primary me-2"></i>
-        <span>إعدادات المتجر</span>
-      </h1>
-      <p class="page-sub">إدارة العروض الترويجية، الخصومات، الهوية البصرية، سياسات العمل وبيانات التواصل</p>
+  <!-- Active Section Banner inside Settings Studio -->
+  <header class="section-studio-header">
+    <div class="section-header-main">
+      <div class="section-icon-badge">
+        <i class="bi" [ngClass]="studio.getActiveMeta().icon"></i>
+      </div>
+      <div>
+        <h1 class="section-heading">{{ studio.getActiveMeta().label }}</h1>
+        <p class="section-sub">{{ studio.getActiveMeta().description }}</p>
+      </div>
     </div>
-    <a class="btn btn-outline-primary btn-sm px-3 py-2 shadow-sm fw-bold d-inline-flex align-items-center justify-content-center gap-2 settings-guide-btn" href="/docs/store-seeding-guide-ar.txt" download="store-seeding-guide-ar.md">
-      <i class="bi bi-file-earmark-arrow-down"></i>
-      <span>إرشادات تجهيز البيانات</span>
-    </a>
-  </div>
-
-  <!-- Settings Navigation Tabs -->
-
-  <nav class="settings-tabs-bar settings-page-nav" aria-label="إعدادات صفحات المتجر">
-    @if (isPlatformAdmin) {
-      <button type="button" class="tab-btn tab-btn-l1" [class.active]="activeTab()==='foundation'" [attr.aria-current]="activeTab()==='foundation' ? 'true' : null" (click)="activeTab.set('foundation')"><i class="bi bi-shield-lock-fill"></i><span>الأساسيات (Level 1)</span></button>
+    @if (studio.canToolbarSave() && activeTab() !== 'domain' && activeTab() !== 'integrations' && activeTab() !== 'packages') {
+      <button type="button" class="btn-primary section-save-btn" (click)="saveSettings(activeTab())" [disabled]="isSaving() || (activeTab() === 'foundation' && !level1Unlocked())">
+        @if (isSaving()) {
+          <span class="spinner-border spinner-border-sm"></span>
+          <span>جاري الحفظ...</span>
+        } @else {
+          <i class="bi bi-check2-circle"></i>
+          <span>حفظ القسم</span>
+        }
+      </button>
     }
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='layout'" [attr.aria-current]="activeTab()==='layout' ? 'true' : null" (click)="activeTab.set('layout')"><i class="bi bi-house-door"></i><span>الرئيسية</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='menu'" [attr.aria-current]="activeTab()==='menu' ? 'true' : null" (click)="activeTab.set('menu')"><i class="bi bi-grid"></i><span>المنيو والمنتجات</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='cart'" [attr.aria-current]="activeTab()==='cart' ? 'true' : null" (click)="activeTab.set('cart')"><i class="bi bi-bag"></i><span>السلة</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='checkout'" [attr.aria-current]="activeTab()==='checkout' ? 'true' : null" (click)="activeTab.set('checkout')"><i class="bi bi-credit-card"></i><span>الطلبات والحساب والسياسات</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='branding'" [attr.aria-current]="activeTab()==='branding' ? 'true' : null" (click)="activeTab.set('branding')"><i class="bi bi-palette"></i><span>الهوية والتصميم</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='info'" [attr.aria-current]="activeTab()==='info' ? 'true' : null" (click)="activeTab.set('info')"><i class="bi bi-shop"></i><span>بيانات المتجر</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='domain'" [attr.aria-current]="activeTab()==='domain' ? 'true' : null" (click)="activeTab.set('domain')"><i class="bi bi-globe2" aria-hidden="true"></i><span>الدومين</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='seo'" [attr.aria-current]="activeTab()==='seo' ? 'true' : null" (click)="activeTab.set('seo')"><i class="bi bi-search" aria-hidden="true"></i><span>السيو والأرشفة</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='discounts'" [attr.aria-current]="activeTab()==='discounts' ? 'true' : null" (click)="activeTab.set('discounts')"><i class="bi bi-tags"></i><span>العروض والتوصيل</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='integrations'" [attr.aria-current]="activeTab()==='integrations' ? 'true' : null" (click)="activeTab.set('integrations')"><i class="bi bi-graph-up"></i><span>التكاملات والقياس</span></button>
-    <button type="button" class="tab-btn" [class.active]="activeTab()==='packages'" [attr.aria-current]="activeTab()==='packages' ? 'true' : null" (click)="activeTab.set('packages');loadPackageStats()"><i class="bi bi-box-seam"></i><span>النسخ والاستيراد</span></button>
-  </nav>
+  </header>
 
   @if (isLoading()) {
     <app-loading-state
@@ -456,7 +447,7 @@
       </div>
     }
 
-    @if(activeTab()==='integrations' || activeTab()==='performance') {
+    @if(activeTab()==='integrations') {
       <div class="tab-content animate-fade-in">
         <details class="settings-card settings-disclosure">
           <summary><i class="bi bi-graph-up-arrow text-primary me-2"></i> 1. Pixels السوشيال ميديا وأدوات القياس <small>Meta, TikTok, Snapchat</small></summary>

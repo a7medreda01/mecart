@@ -24,13 +24,21 @@
       } @else {
         @for (link of storeLinks(); track link.path) {
           @if (link.path !== 'users' || canManageUsers()) {
-            <a [routerLink]="'/admin/' + link.path" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
-              <i [class]="'bi bi-' + link.icon"></i>
-              <span>{{ link.label }}</span>
-              @if (link.path === 'orders' && orderAlert.pendingCount() > 0) {
-                <span class="sidebar-pending-badge">{{ orderAlert.pendingCount() > 99 ? '99+' : orderAlert.pendingCount() }}</span>
-              }
-            </a>
+            @if (link.path === 'settings') {
+              <a href="/admin/settings" target="_blank" rel="noopener noreferrer" (click)="closeSidebar()" class="nav-item">
+                <i [class]="'bi bi-' + link.icon"></i>
+                <span>{{ link.label }}</span>
+                <i class="bi bi-box-arrow-up-left nav-external"></i>
+              </a>
+            } @else {
+              <a [routerLink]="'/admin/' + link.path" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+                <i [class]="'bi bi-' + link.icon"></i>
+                <span>{{ link.label }}</span>
+                @if (link.path === 'orders' && orderAlert.pendingCount() > 0) {
+                  <span class="sidebar-pending-badge">{{ orderAlert.pendingCount() > 99 ? '99+' : orderAlert.pendingCount() }}</span>
+                }
+              </a>
+            }
           }
         }
       }
@@ -143,6 +151,18 @@
         </div>
 
         <span class="topbar-date">{{ todayDate | date:'d MMMM yyyy' }}</span>
+        @if (!isPlatform()) {
+          <a
+            href="/admin/settings"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-store-link"
+            title="فتح استوديو إعدادات المتجر في تبويب جديد"
+            aria-label="فتح إعدادات المتجر في تبويب جديد"
+          >
+            <i class="bi bi-sliders2"></i>
+          </a>
+        }
       </div>
     </header>
 
