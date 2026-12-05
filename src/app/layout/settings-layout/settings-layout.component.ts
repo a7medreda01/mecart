@@ -168,15 +168,15 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       position: sticky;
       top: 0;
       z-index: 1030;
-      height: 64px;
-      padding: 0 20px;
+      height: 58px;
+      padding: 0 18px;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid #e2e8f0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 12px;
     }
 
     .toolbar-start {
@@ -539,11 +539,11 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
     .studio-canvas {
       flex: 1;
       min-width: 0;
-      padding: 24px 28px 48px;
+      padding: 16px 20px 36px;
     }
 
     .studio-canvas-inner {
-      max-width: 1040px;
+      max-width: 980px;
       margin: 0 auto;
     }
 
@@ -564,8 +564,10 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
       .studio-sidebar {
         position: fixed;
-        top: 64px;
+        top: 58px;
         right: 0;
+        height: calc(100vh - 58px);
+        height: calc(100dvh - 58px);
         z-index: 1040;
         transform: translateX(100%);
         transition: transform 0.22s ease;
@@ -583,13 +585,13 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       .studio-backdrop {
         display: block;
         position: fixed;
-        inset: 64px 0 0;
+        inset: 58px 0 0;
         z-index: 1035;
         background: rgba(15, 23, 42, 0.35);
       }
 
       .studio-canvas {
-        padding: 16px 14px 36px;
+        padding: 12px 10px 28px;
       }
     }
 

@@ -8,56 +8,66 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1.1rem 1.35rem;
+  gap: 0.75rem;
+  flex-wrap: nowrap;
+  padding: 0.65rem 0.95rem;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  border-radius: 14px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
 }
 
 .section-header-main {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.65rem;
   min-width: 0;
+  flex: 1;
 }
 
 .section-icon-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: #eff6ff;
   color: #0a3d62;
   display: grid;
   place-items: center;
-  font-size: 1.25rem;
+  font-size: 1rem;
   flex-shrink: 0;
 }
 
 .section-heading {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 800;
   color: #0f172a;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section-sub {
-  margin: 0.15rem 0 0;
-  font-size: 0.85rem;
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
   color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section-save-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.55rem 1.15rem;
-  border-radius: 10px;
+  gap: 0.35rem;
+  padding: 0.42rem 0.85rem;
+  min-height: 34px;
+  border-radius: 9px;
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .settings-grid {
@@ -1754,6 +1764,262 @@
 
   .gateway-grid-full {
     grid-column: 1 / -1;
+  }
+}
+
+/* ============================================================
+   Unified, Self-Contained Settings Studio Design System
+   Ensures every tab has consistent compact cards, inputs,
+   checkbox rows, and responsive grids without Bootstrap leaks.
+   ============================================================ */
+.settings-page {
+  gap: 0.9rem !important;
+
+  .tab-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .settings-card,
+  details.settings-disclosure {
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03) !important;
+  }
+
+  details.settings-disclosure {
+    padding: 0 !important;
+    overflow: hidden;
+
+    > summary {
+      padding: 0.8rem 1rem !important;
+      font-size: 0.92rem !important;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 !important;
+      line-height: 1.45;
+    }
+
+    &[open] > summary {
+      border-bottom: 1px solid #f1f5f9 !important;
+      margin-bottom: 0.85rem !important;
+      background: #fafbfd;
+    }
+
+    > :not(summary) {
+      margin-inline: 1rem !important;
+    }
+
+    > :last-child {
+      margin-bottom: 1rem !important;
+    }
+  }
+
+  .settings-card:not(details) {
+    padding: 1rem 1.1rem !important;
+    gap: 0.85rem !important;
+  }
+
+  .tab-save-footer {
+    position: static !important;
+    padding: 0.7rem 0.95rem !important;
+    gap: 0.75rem !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    margin-top: 0.35rem !important;
+
+    .save-hint {
+      font-size: 0.78rem !important;
+      color: #64748b;
+    }
+
+    button {
+      min-height: 36px !important;
+      padding: 0.45rem 1.1rem !important;
+      font-size: 0.84rem !important;
+      border-radius: 9px !important;
+      box-shadow: none !important;
+    }
+  }
+
+  fieldset {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.8rem 0.95rem;
+    background: #f8fafc;
+    margin: 0;
+
+    legend {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0f172a;
+      padding: 0 0.4rem;
+      width: auto;
+      float: none;
+      margin-bottom: 0.25rem;
+    }
+  }
+
+  label,
+  .form-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 0.3rem;
+  }
+
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),
+  select,
+  textarea,
+  .form-control,
+  .form-select {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 36px !important;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #0f172a;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+      outline: none;
+      border-color: #0a3d62;
+      box-shadow: 0 0 0 2.5px rgba(10, 61, 98, 0.1);
+    }
+  }
+
+  textarea.form-control {
+    min-height: 76px !important;
+  }
+
+  input[type=color] {
+    width: 44px;
+    height: 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 2px;
+    background: #ffffff;
+    cursor: pointer;
+  }
+
+  input[type=checkbox],
+  input[type=radio] {
+    width: 17px !important;
+    height: 17px !important;
+    min-height: 17px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    accent-color: var(--primary-color, #0a3d62);
+    cursor: pointer;
+  }
+
+  /* Fix every inline checkbox/radio label so checkbox NEVER floats centered above text */
+  .checkbox-label,
+  label.form-group:has(> input[type=checkbox]),
+  label:has(> input[type=checkbox]),
+  label:has(> input[type=radio]) {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 0.55rem !important;
+    text-align: start !important;
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+
+  /* Unify all option & toggle cards cleanly */
+  .feature-toggle-card,
+  .discount-rule-box,
+  .compression-settings-box {
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    background: #f8fafc !important;
+    padding: 0.8rem 0.95rem !important;
+  }
+
+  /* Self-contained 12-col grid helpers for coupons, dimensions, menu cards */
+  .row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    align-items: end;
+  }
+
+  .col-6 { grid-column: span 6; }
+  .col-12 { grid-column: span 12; }
+  .col-md-1 { grid-column: span 1; }
+  .col-md-2 { grid-column: span 2; }
+  .col-md-3 { grid-column: span 3; }
+  .col-md-4 { grid-column: span 4; }
+  .col-md-6 { grid-column: span 6; }
+  .col-md-12 { grid-column: span 12; }
+
+  .d-flex { display: flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .align-items-center { align-items: center; }
+  .justify-content-between { justify-content: space-between; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-3 { gap: 0.75rem; }
+  .w-100 { width: 100%; }
+  .mb-0 { margin-bottom: 0; }
+  .mb-1 { margin-bottom: 0.25rem; }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .mb-3 { margin-bottom: 0.75rem; }
+  .mt-1 { margin-top: 0.25rem; }
+  .mt-2 { margin-top: 0.5rem; }
+  .mt-3 { margin-top: 0.75rem; }
+  .mt-4 { margin-top: 1rem; }
+  .p-2 { padding: 0.5rem; }
+  .p-3 { padding: 0.75rem; }
+  .pt-2 { padding-top: 0.5rem; }
+  .border { border: 1px solid #e2e8f0; }
+  .border-top { border-top: 1px solid #e2e8f0; }
+  .rounded-3 { border-radius: 12px; }
+  .bg-white { background: #ffffff; }
+  .bg-light { background: #f8fafc; }
+  .small { font-size: 0.78rem; }
+  .fw-bold { font-weight: 700; }
+  .text-muted { color: #64748b; }
+
+  @media (max-width: 767px) {
+    details.settings-disclosure {
+      > summary {
+        padding: 0.7rem 0.85rem !important;
+        font-size: 0.88rem !important;
+      }
+
+      &[open] > summary {
+        margin-bottom: 0.7rem !important;
+      }
+
+      > :not(summary) {
+        margin-inline: 0.75rem !important;
+      }
+
+      > :last-child {
+        margin-bottom: 0.85rem !important;
+      }
+    }
+
+    .col-md-1,
+    .col-md-2,
+    .col-md-3,
+    .col-md-4 {
+      grid-column: span 6;
+    }
+
+    .col-md-6 {
+      grid-column: span 12;
+    }
   }
 }
 
