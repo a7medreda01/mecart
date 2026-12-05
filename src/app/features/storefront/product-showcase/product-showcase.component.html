@@ -276,24 +276,27 @@
           />
         </div>
 
-        <!-- 3-COLUMN INFO HIGHLIGHTS STRIP (Prep Time, Availability, Category/Delivery) -->
+        <!-- 3-COLUMN INFO HIGHLIGHTS STRIP (Icon + Value only) -->
         @if (infoHighlights().length) {
           <div class="highlights-strip">
             @for (h of infoHighlights(); track $index) {
-              <div class="highlight-cell">
+              <div class="highlight-cell" [title]="h.label">
                 <div class="highlight-top">
                   <i class="bi" [ngClass]="h.icon"></i>
                   <span>{{ h.value }}</span>
                 </div>
-                <div class="highlight-label">{{ h.label }}</div>
               </div>
             }
           </div>
         }
+      </div>
+    </article>
 
-        <!-- STICKY BOTTOM ACTION BAR -->
-        @if (settingsService.settings().storeLayout?.onlineOrdering !== false && p.commerce?.mode !== 'Vehicle') {
-          <div class="showcase-action-bar">
+    <!-- STICKY BOTTOM ACTION BAR (Pinned to viewport bottom on mobile) -->
+    @if (settingsService.settings().storeLayout?.onlineOrdering !== false && p.commerce?.mode !== 'Vehicle') {
+      <div class="showcase-action-bar" [class.has-buy-now]="settingsService.settings().enableBuyNow">
+        @if (settingsService.settings().enableBuyNow) {
+          <div class="action-top-meta">
             @if (!isWeighedProduct || orderMode === 'pieces') {
               <div class="qty-stepper">
                 <button
@@ -317,10 +320,16 @@
                 </button>
               </div>
             }
+            <div class="action-total-summary">
+              <small>{{ languageService.text('الإجمالي:', 'Total:') }}</small>
+              <strong>{{ calculatedEstimatedTotal }} {{ currencySymbol }}</strong>
+            </div>
+          </div>
 
+          <div class="action-buttons-row">
             <button
               type="button"
-              class="btn-showcase-cart"
+              class="btn-showcase-cart btn-showcase-cart--outline"
               [class.is-success]="isSuccess()"
               [disabled]="!p.isAvailable || isAdding"
               (click)="onAddToCart(false)"
@@ -331,18 +340,71 @@
               } @else if (isSuccess()) {
                 <i class="bi bi-check2-circle"></i>
                 <span>{{ languageService.text('تمت الإضافة', 'Added!') }}</span>
-              } @else if (!p.isAvailable) {
-                <span>{{ languageService.text('غير متوفر حالياً', 'Out of Stock') }}</span>
               } @else {
                 <i class="bi bi-cart3"></i>
-                <span>{{ languageService.text('أضف إلى السلة', 'Add to Cart') }}</span>
-                <span class="cart-total-pill">{{ calculatedEstimatedTotal }} {{ currencySymbol }}</span>
+                <span>{{ languageService.text('أضف للسلة', 'Add to Cart') }}</span>
               }
             </button>
+
+            <button
+              type="button"
+              class="btn-showcase-buy-now"
+              [disabled]="!p.isAvailable || isAdding"
+              (click)="onAddToCart(true)"
+            >
+              <i class="bi bi-lightning-charge-fill"></i>
+              <span>{{ languageService.text('شراء الآن', 'Buy Now') }}</span>
+            </button>
           </div>
+        } @else {
+          @if (!isWeighedProduct || orderMode === 'pieces') {
+            <div class="qty-stepper">
+              <button
+                type="button"
+                class="qty-circle-btn"
+                (click)="changePieces(1)"
+                [disabled]="!p.isAvailable"
+                [attr.aria-label]="languageService.text('زيادة', 'Increase')"
+              >
+                <i class="bi bi-plus-lg"></i>
+              </button>
+              <span class="qty-num" [class.is-bump]="qtyBump()">{{ piecesCount }}</span>
+              <button
+                type="button"
+                class="qty-circle-btn"
+                (click)="changePieces(-1)"
+                [disabled]="piecesCount <= 1 || !p.isAvailable"
+                [attr.aria-label]="languageService.text('إنقاص', 'Decrease')"
+              >
+                <i class="bi bi-dash-lg"></i>
+              </button>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn-showcase-cart"
+            [class.is-success]="isSuccess()"
+            [disabled]="!p.isAvailable || isAdding"
+            (click)="onAddToCart(false)"
+          >
+            @if (isAdding) {
+              <i class="bi bi-hourglass-split"></i>
+              <span>{{ languageService.text('جاري الإضافة...', 'Adding...') }}</span>
+            } @else if (isSuccess()) {
+              <i class="bi bi-check2-circle"></i>
+              <span>{{ languageService.text('تمت الإضافة', 'Added!') }}</span>
+            } @else if (!p.isAvailable) {
+              <span>{{ languageService.text('غير متوفر حالياً', 'Out of Stock') }}</span>
+            } @else {
+              <i class="bi bi-cart3"></i>
+              <span>{{ languageService.text('أضف إلى السلة', 'Add to Cart') }}</span>
+              <span class="cart-total-pill">{{ calculatedEstimatedTotal }} {{ currencySymbol }}</span>
+            }
+          </button>
         }
       </div>
-    </article>
+    }
 
     <!-- Fullscreen Image Viewer -->
     @if (showImageViewer()) {

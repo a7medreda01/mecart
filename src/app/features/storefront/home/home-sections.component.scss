@@ -168,8 +168,8 @@ p {
     padding: 0 26px;
     border: none;
     border-radius: var(--radius-search, 999px);
-    background: var(--primary-color);
-    color: #ffffff;
+    background: var(--btn-primary-bg, var(--primary-color));
+    color: var(--btn-primary-text, #ffffff);
     font-weight: 600;
     font-size: 0.95rem;
     font-family: inherit;
