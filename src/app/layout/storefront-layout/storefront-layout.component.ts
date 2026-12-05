@@ -1,7 +1,8 @@
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterModule, Router } from '@angular/router';
+import { RouterOutlet, RouterModule, Router, NavigationEnd } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { HeaderComponent } from '../../shared/components/header/header.component';
 import { FooterComponent } from '../../shared/components/footer/footer.component';
 import { CartDrawerComponent } from '../../shared/components/cart-drawer/cart-drawer.component';
@@ -278,16 +279,29 @@ import { SettingsService } from '../../core/services/settings.service';
     }
   `]
 })
-export class StorefrontLayoutComponent {
+export class StorefrontLayoutComponent implements OnDestroy {
   readonly pixels=inject(MarketingPixelsService);
   readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
-  get skipLinkHref() { return this.router.url.split('#')[0] + '#store-main'; }
+  private readonly currentUrl = signal<string>(this.router.url || '');
+  private readonly navSub: Subscription;
+
+  constructor() {
+    this.navSub = this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(e => this.currentUrl.set(e.urlAfterRedirects || e.url));
+  }
+
+  ngOnDestroy(): void {
+    this.navSub.unsubscribe();
+  }
+
+  get skipLinkHref() { return this.currentUrl().split('#')[0] + '#store-main'; }
   get isEmbeddedPaymentReturn(): boolean {
     return typeof window !== 'undefined' && window.self !== window.top && window.location.search.includes('paymentSession=');
   }
   get isShowcaseProductView(): boolean {
-    const cleanUrl = (this.router.url || '').split('?')[0].split('#')[0];
+    const cleanUrl = (this.currentUrl() || '').split('?')[0].split('#')[0];
     return cleanUrl.startsWith('/product/') && this.settingsService.settings()?.productDetailViewMode === 'showcase';
   }
   get hideStoreChrome(): boolean {

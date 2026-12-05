@@ -103,7 +103,7 @@ import { LanguageService } from '../../../core/services/language.service';
         transition: max-height .3s cubic-bezier(0.22, 1, 0.36, 1), opacity .22s ease, transform .28s cubic-bezier(0.22, 1, 0.36, 1);
       }
       .store-bottom-nav.compact {
-        max-width: 214px;
+        max-width: 260px;
         min-height: 46px;
         padding: 3px 6px;
         background: linear-gradient(
