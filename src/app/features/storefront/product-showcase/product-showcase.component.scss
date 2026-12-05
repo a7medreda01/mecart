@@ -9,8 +9,15 @@
 
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--sc-bg);
+  background: var(--sc-surface);
+  display: flex;
+  flex-direction: column;
   padding-bottom: 0;
+
+  @media (min-width: 960px) {
+    background: var(--sc-bg);
+    display: block;
+  }
 }
 
 .showcase-shell {
@@ -19,6 +26,9 @@
   margin: 0 auto;
   background: var(--sc-surface);
   position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 @media (min-width: 960px) {
@@ -270,10 +280,11 @@
 .showcase-sheet {
   position: relative;
   z-index: 4;
+  flex: 1;
   margin-top: -26px;
   background: var(--sc-surface);
   border-radius: 26px 26px 0 0;
-  padding: 20px 18px 120px;
+  padding: 20px 18px 128px;
   display: flex;
   flex-direction: column;
   gap: 14px;
