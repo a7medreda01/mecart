@@ -1,4 +1,11 @@
-<div class="showcase-page" [class.is-rtl]="languageService.isRtl()" [class.is-closing]="isClosing()">
+<div
+  class="showcase-page"
+  [class.is-rtl]="languageService.isRtl()"
+  [class.is-closing]="isClosing()"
+  [class.is-pulling]="isPullingDown()"
+  [style.transform]="isPullingDown() ? 'translateY(' + pullOffsetY() + 'px) scale(' + (1 - pullOffsetY() / 2200) + ')' : null"
+  [style.opacity]="isPullingDown() ? (1 - pullOffsetY() / 420) : null"
+>
   @if (isLoading()) {
     <div class="showcase-shell showcase-skeleton">
       <div class="skeleton-hero"></div>
@@ -32,7 +39,8 @@
 
     <article class="showcase-shell">
       <!-- HERO MEDIA SECTION -->
-      <div class="showcase-hero" (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()">
+      <div class="showcase-hero" (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()" (touchcancel)="onTouchEnd()">
+        <div class="hero-drag-handle" aria-hidden="true"></div>
         <img
           [src]="activeImageUrl() | imageUrl"
           [alt]="productTitle"

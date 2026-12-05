@@ -56,10 +56,30 @@
   height: 360px;
   background: #e2e8f0;
   overflow: hidden;
+  touch-action: pan-x;
 
   @media (min-width: 960px) {
     height: 100%;
     min-height: 540px;
+    touch-action: auto;
+  }
+}
+
+.hero-drag-handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  z-index: 4;
+  pointer-events: none;
+
+  @media (min-width: 960px) {
+    display: none;
   }
 }
 
@@ -1148,17 +1168,19 @@
 
 .showcase-page {
   animation: scFadeIn 0.28s ease-out both;
-  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+
+  &.is-pulling {
+    animation: none;
+    transition: none;
+    will-change: transform, opacity;
+  }
 
   &.is-closing {
-    opacity: 0;
-    transform: translateY(22px) scale(0.985);
+    opacity: 0 !important;
+    transform: translateY(72px) scale(0.97) !important;
+    transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.22s ease !important;
     pointer-events: none;
-
-    .showcase-sheet {
-      transform: translateY(20px);
-      transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1);
-    }
   }
 }
 

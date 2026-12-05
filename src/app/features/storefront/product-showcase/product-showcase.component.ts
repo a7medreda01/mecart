@@ -65,6 +65,8 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   readonly isLoading = signal<boolean>(true);
   readonly isClosing = signal<boolean>(false);
   readonly isClosingViewer = signal<boolean>(false);
+  readonly isPullingDown = signal<boolean>(false);
+  readonly pullOffsetY = signal<number>(0);
   readonly isSuccess = signal<boolean>(false);
   readonly isAddingCart = signal<boolean>(false);
   readonly isAddingBuyNow = signal<boolean>(false);
@@ -89,6 +91,8 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
 
   private touchStartX = 0;
   private touchCurrentX = 0;
+  private touchStartY = 0;
+  private pullEligible = false;
 
   readonly galleryImages = computed<string[]>(() => {
     const p = this.product();
@@ -402,17 +406,44 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   }
 
   onTouchStart(e: TouchEvent): void {
-    if (e.touches.length === 1) {
+    if (e.touches.length === 1 && !this.isClosing()) {
       this.touchStartX = e.touches[0].clientX;
       this.touchCurrentX = this.touchStartX;
+      this.touchStartY = e.touches[0].clientY;
+      this.pullEligible = typeof window === 'undefined' || window.scrollY <= 8;
     }
   }
 
   onTouchMove(e: TouchEvent): void {
-    if (e.touches.length === 1) this.touchCurrentX = e.touches[0].clientX;
+    if (e.touches.length !== 1 || this.isClosing()) return;
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    this.touchCurrentX = x;
+
+    const dx = Math.abs(x - this.touchStartX);
+    const dy = y - this.touchStartY;
+
+    if (this.pullEligible && dy > 10 && dy > dx * 1.15) {
+      if (e.cancelable) e.preventDefault();
+      this.isPullingDown.set(true);
+      this.pullOffsetY.set(Math.min(220, Math.round(dy * 0.72)));
+    } else if (this.isPullingDown() && dy <= 0) {
+      this.pullOffsetY.set(0);
+    }
   }
 
   onTouchEnd(): void {
+    if (this.isPullingDown()) {
+      const pulled = this.pullOffsetY();
+      this.isPullingDown.set(false);
+      if (pulled >= 85) {
+        this.goBack();
+        return;
+      }
+      this.pullOffsetY.set(0);
+      return;
+    }
+
     const delta = this.touchCurrentX - this.touchStartX;
     if (Math.abs(delta) > 35 && this.galleryImages().length > 1) {
       if (delta < -35) this.nextImage();
