@@ -652,9 +652,11 @@ export class AdminCatalogComponent implements OnInit {
     if (this.productForm.activeIngredient?.trim()) specs['activeIngredient'] = this.productForm.activeIngredient.trim();
     if (this.productForm.dosageForm?.trim()) specs['dosageForm'] = this.productForm.dosageForm.trim();
     if (this.productForm.requiresPrescription) specs['requiresPrescription'] = 'نعم - يلزم وصفة طبية';
-    if (this.productForm.oemNumber?.trim()) specs['oemNumber'] = this.productForm.oemNumber.trim();
-    if (this.productForm.compatibleVehicles?.trim()) specs['compatibleVehicles'] = this.productForm.compatibleVehicles.trim();
-    if (this.productForm.partCondition?.trim()) specs['partCondition'] = this.productForm.partCondition.trim();
+    if (this.productForm.domain === 'AutoParts') {
+      if (this.productForm.oemNumber?.trim()) specs['oemNumber'] = this.productForm.oemNumber.trim();
+      if (this.productForm.compatibleVehicles?.trim()) specs['compatibleVehicles'] = this.productForm.compatibleVehicles.trim();
+      if (this.productForm.partCondition?.trim()) specs['partCondition'] = this.productForm.partCondition.trim();
+    }
     if (this.productForm.warrantyYears?.trim()) specs['warrantyYears'] = this.productForm.warrantyYears.trim();
     if (this.productForm.warrantyYearsEn?.trim()) specs['warrantyYearsEn'] = this.productForm.warrantyYearsEn.trim();
     if (this.productForm.powerVoltage?.trim()) specs['powerVoltage'] = this.productForm.powerVoltage.trim();

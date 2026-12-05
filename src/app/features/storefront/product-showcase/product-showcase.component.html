@@ -214,15 +214,23 @@
               @for (item of specItems(); track $index) {
                 <div class="spec-check-item">
                   <i class="bi bi-check-circle-fill"></i>
-                  <span>
-                    {{ item.label }}
+                  <div class="spec-text">
+                    <span class="spec-label">{{ item.label }}</span>
                     @if (item.value) {
-                      <small>: {{ item.value }}</small>
+                      <span class="spec-value">{{ item.value }}</span>
                     }
-                  </span>
+                  </div>
                 </div>
               }
             </div>
+          </div>
+        }
+
+        <!-- Allergy Notice -->
+        @if (p.allergyNotice?.trim()) {
+          <div class="allergy-banner">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ p.allergyNotice }}</span>
           </div>
         }
 

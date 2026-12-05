@@ -112,36 +112,32 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   });
 
   readonly specItems = computed<ShowcaseSpecItem[]>(() => {
-    const raw = this.product()?.specificationsJson?.trim();
-    if (!raw) return [];
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed
-          .map(item => {
-            if (typeof item === 'string') return { label: item };
-            if (item && typeof item === 'object') {
-              return {
-                label: String(item.label || item.name || item.key || ''),
-                value: item.value ? String(item.value) : undefined
-              };
-            }
-            return { label: '' };
-          })
-          .filter(x => x.label.trim().length > 0);
-      }
-      if (parsed && typeof parsed === 'object') {
-        return Object.entries(parsed)
-          .map(([k, v]) => ({ label: k, value: v != null ? String(v) : undefined }))
-          .filter(x => x.label.trim().length > 0);
-      }
-    } catch {
+    const p = this.product();
+    if (!p?.specificationsJson?.trim()) return [];
+
+    const parsed = this.languageService.parseProductSpecs({
+      specificationsJson: p.specificationsJson
+    });
+
+    const isAutoParts = p.domain === 'AutoParts';
+    const conditionLabel = this.languageService.text('حالة القطعة', 'Condition');
+
+    if (parsed.length > 0) {
+      return parsed
+        .filter(item => isAutoParts || item.label !== conditionLabel)
+        .map(item => ({ label: item.label, value: item.value }));
+    }
+
+    // Fallback for plain text / comma-separated ingredient lists
+    const raw = p.specificationsJson.trim();
+    if (!raw.startsWith('{') && !raw.startsWith('[')) {
       return raw
         .split(/[\n,،]+/)
         .map(s => s.trim())
         .filter(Boolean)
         .map(label => ({ label }));
     }
+
     return [];
   });
 

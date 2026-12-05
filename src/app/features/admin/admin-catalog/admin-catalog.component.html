@@ -906,44 +906,48 @@
                         </div>
                       </div>
 
-                      <div class="row g-2 mb-2 align-items-end">
+                      <div class="variant-fields-grid" [class.mode-size]="vMode === 'size'" [class.mode-color]="vMode === 'color'" [class.mode-both]="vMode === 'both'">
                         @if (vMode === 'size' || vMode === 'both') {
-                          <div [class]="vMode === 'size' ? 'col-12 col-md-4' : 'col-12 col-md-3'">
+                          <div class="vf-cell vf-span-full-mobile">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                               <label class="form-label small fw-bold mb-0">المقاس / الأبعاد *</label>
                               @if (showEnglishInputs) {
                                 <button type="button" class="variant-en-toggle" [class.active]="v.showSizeEn || v.sizeEn" (click)="v.showSizeEn = !v.showSizeEn" title="إضافة المقاس بالإنجليزية">EN</button>
                               }
                             </div>
-                            <input class="form-control form-control-sm" [(ngModel)]="v.size" placeholder="مثال: XL، 42، 160×200 سم..." maxlength="40">
-                            @if (showEnglishInputs && (v.showSizeEn || v.sizeEn)) {
-                              <input class="form-control form-control-sm mt-1" dir="ltr" [(ngModel)]="v.sizeEn" placeholder="Size (EN) e.g. 160×200 cm, XL" maxlength="40">
-                            }
+                            <div class="vf-dual-inputs" [class.has-en]="showEnglishInputs && (v.showSizeEn || v.sizeEn)">
+                              <input class="form-control form-control-sm" [(ngModel)]="v.size" placeholder="مثال: XL، 42، صغير..." maxlength="40">
+                              @if (showEnglishInputs && (v.showSizeEn || v.sizeEn)) {
+                                <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="v.sizeEn" placeholder="EN (e.g. S, XL)" maxlength="40">
+                              }
+                            </div>
                           </div>
                         }
                         @if (vMode === 'color' || vMode === 'both') {
-                          <div class="col-8 col-md-3">
+                          <div class="vf-cell vf-color-name">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                               <label class="form-label small fw-bold mb-0">اسم اللون *</label>
                               @if (showEnglishInputs) {
                                 <button type="button" class="variant-en-toggle" [class.active]="v.showColorEn || v.colorEn" (click)="v.showColorEn = !v.showColorEn" title="إضافة اسم اللون بالإنجليزية">EN</button>
                               }
                             </div>
-                            <input class="form-control form-control-sm" [(ngModel)]="v.color" (change)="syncVariantColor(v)" placeholder="مثال: أسود، أبيض، بيج..." maxlength="80">
-                            @if (showEnglishInputs && (v.showColorEn || v.colorEn)) {
-                              <input class="form-control form-control-sm mt-1" dir="ltr" [(ngModel)]="v.colorEn" placeholder="Color (EN) e.g. Black, Beige" maxlength="80">
-                            }
+                            <div class="vf-dual-inputs" [class.has-en]="showEnglishInputs && (v.showColorEn || v.colorEn)">
+                              <input class="form-control form-control-sm" [(ngModel)]="v.color" (change)="syncVariantColor(v)" placeholder="مثال: أسود، أبيض..." maxlength="80">
+                              @if (showEnglishInputs && (v.showColorEn || v.colorEn)) {
+                                <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="v.colorEn" placeholder="EN (e.g. Black)" maxlength="80">
+                              }
+                            </div>
                           </div>
-                          <div class="col-4 col-md-2">
+                          <div class="vf-cell vf-color-hex">
                             <label class="form-label small fw-bold mb-1">درجة اللون</label>
                             <input type="color" class="form-control form-control-color form-control-sm w-100" style="height: 36px;" [ngModel]="v.colorHex || '#171717'" (ngModelChange)="v.colorHex = $event; updateVariantColor(v)">
                           </div>
                         }
-                        <div class="col-6 col-md-2">
+                        <div class="vf-cell">
                           <label class="form-label small fw-bold mb-1">سعر مخصص</label>
                           <input type="number" class="form-control form-control-sm" [(ngModel)]="v.price" placeholder="نفس السعر" min="0">
                         </div>
-                        <div class="col-6 col-md-2">
+                        <div class="vf-cell">
                           <label class="form-label small fw-bold mb-1">المخزون</label>
                           <input type="number" class="form-control form-control-sm" [(ngModel)]="v.stockQuantity" placeholder="غير محدود" min="0" step="1">
                         </div>

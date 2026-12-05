@@ -2178,4 +2178,72 @@
   }
 }
 
+/* Clean aligned grid for product variant editor rows */
+.variant-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+  margin-bottom: 10px;
+
+  .vf-cell {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vf-span-full-mobile {
+    grid-column: 1 / -1;
+  }
+
+  .vf-dual-inputs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+
+    &.has-en {
+      grid-template-columns: 1.35fr 0.65fr;
+    }
+  }
+
+  &.mode-color,
+  &.mode-both {
+    .vf-color-name {
+      grid-column: 1 / 2;
+    }
+    .vf-color-hex {
+      grid-column: 2 / 3;
+    }
+  }
+
+  @media (min-width: 768px) {
+    &.mode-size {
+      grid-template-columns: 1.6fr 1fr 1fr;
+
+      .vf-span-full-mobile {
+        grid-column: auto;
+      }
+    }
+
+    &.mode-color {
+      grid-template-columns: 1.5fr 86px 1fr 1fr;
+
+      .vf-color-name,
+      .vf-color-hex {
+        grid-column: auto;
+      }
+    }
+
+    &.mode-both {
+      grid-template-columns: 1.2fr 1.2fr 82px 0.9fr 0.9fr;
+
+      .vf-span-full-mobile,
+      .vf-color-name,
+      .vf-color-hex {
+        grid-column: auto;
+      }
+    }
+  }
+}
+
 

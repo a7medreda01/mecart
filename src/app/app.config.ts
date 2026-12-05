@@ -1,5 +1,6 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection, LOCALE_ID } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { StorefrontRouteReuseStrategy } from './core/strategies/storefront-route-reuse.strategy';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { tenantInterceptor } from './core/services/tenant.interceptor';
 import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
@@ -17,8 +18,12 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withComponentInputBinding(),
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' })
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })
     ),
+    {
+      provide: RouteReuseStrategy,
+      useClass: StorefrontRouteReuseStrategy
+    },
     {
       provide: DATE_PIPE_DEFAULT_OPTIONS,
       useValue: { timezone: '+0300' } // Cairo, Egypt (UTC+3)
