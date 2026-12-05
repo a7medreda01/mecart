@@ -134,7 +134,9 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
         .map(item => ({
           label: item.label,
           value: item.value,
-          icon: item.icon || this.resolveSpecIcon(item.label, item.value)
+          icon: (!item.icon || item.icon === 'bi-info-circle' || item.icon === 'bi-tag')
+            ? this.resolveSpecIcon(item.label, item.value)
+            : item.icon
         }));
     }
 
@@ -435,11 +437,12 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   onTouchEnd(): void {
     if (this.isPullingDown()) {
       const pulled = this.pullOffsetY();
-      this.isPullingDown.set(false);
       if (pulled >= 48) {
+        this.isPullingDown.set(false);
         this.goBack();
         return;
       }
+      this.isPullingDown.set(false);
       this.pullOffsetY.set(0);
       return;
     }
@@ -681,7 +684,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.isClosing.set(true);
     setTimeout(() => {
       this.performNavigateBack();
-    }, 160);
+    }, 240);
   }
 
   private performNavigateBack(): void {

@@ -3,8 +3,8 @@
   [class.is-rtl]="languageService.isRtl()"
   [class.is-closing]="isClosing()"
   [class.is-pulling]="isPullingDown()"
-  [style.transform]="isPullingDown() ? 'translateY(' + pullOffsetY() + 'px) scale(' + (1 - pullOffsetY() / 2200) + ')' : null"
-  [style.opacity]="isPullingDown() ? (1 - pullOffsetY() / 420) : null"
+  [style.transform]="isClosing() ? 'translate3d(0, 100%, 0)' : (isPullingDown() ? 'translate3d(0, ' + pullOffsetY() + 'px, 0)' : null)"
+  [style.opacity]="isClosing() ? '0' : (isPullingDown() ? (1 - pullOffsetY() / 460) : null)"
 >
   @if (isLoading()) {
     <div class="showcase-shell showcase-skeleton">
@@ -214,7 +214,7 @@
           }
         }
 
-        <!-- Specifications / Ingredients (Smooth Centered Cards like Reference UI) -->
+        <!-- Specifications / Ingredients (Compact Horizontal Cards) -->
         @if (specItems().length) {
           <div class="sheet-section specs-card-wrapper">
             <div class="section-label specs-header-label">
@@ -225,10 +225,12 @@
               @for (item of specItems(); track $index) {
                 <div class="spec-mini-card">
                   <i class="bi" [ngClass]="item.icon"></i>
-                  <span class="spec-label">{{ item.label }}</span>
-                  @if (item.value) {
-                    <span class="spec-value">{{ item.value }}</span>
-                  }
+                  <div class="spec-mini-text">
+                    <span class="spec-label">{{ item.label }}</span>
+                    @if (item.value) {
+                      <span class="spec-value">{{ item.value }}</span>
+                    }
+                  </div>
                 </div>
               }
             </div>
