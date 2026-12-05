@@ -224,14 +224,6 @@
           </div>
         }
 
-        <!-- Allergy Notice -->
-        @if (p.allergyNotice?.trim()) {
-          <div class="allergy-banner">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            <span>{{ p.allergyNotice }}</span>
-          </div>
-        }
-
         <!-- Modifier Groups (Add-ons) -->
         @for (grp of p.modifierGroups || []; track grp.id) {
           @if (grp.options.length) {

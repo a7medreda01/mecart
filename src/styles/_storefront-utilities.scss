@@ -23,6 +23,10 @@ html.navbar-rounded .storefront-wrapper {
   .main-content:not(:has(app-section-hero-slider)) {
     padding-top: calc(env(safe-area-inset-top, 0px) + 74px);
   }
+
+  &.is-showcase-mode .main-content:not(:has(app-section-hero-slider)) {
+    padding-top: 0;
+  }
 }
 
 html.navbar-rounded.header-unpinned .storefront-wrapper {

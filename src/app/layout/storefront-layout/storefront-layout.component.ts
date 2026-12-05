@@ -80,18 +80,18 @@ import { SettingsService } from '../../core/services/settings.service';
         </div>
       </div>
     } @else {
-      <div class="storefront-wrapper" [style.background]="isEmbeddedPaymentReturn ? 'var(--surface-color, #ffffff)' : (settingsService.settings().footerBgColor || 'var(--footer-bg, #081827)')">
-        @if (!isEmbeddedPaymentReturn) {
+      <div class="storefront-wrapper" [class.is-showcase-mode]="isShowcaseProductView" [style.background]="hideStoreChrome ? 'var(--surface-color, #ffffff)' : (settingsService.settings().footerBgColor || 'var(--footer-bg, #081827)')">
+        @if (!hideStoreChrome) {
           <a class="store-skip-link" [href]="skipLinkHref">تخطي إلى المحتوى</a>
           <app-header></app-header>
         }
         <main class="main-content" id="store-main" tabindex="-1">
           <router-outlet></router-outlet>
         </main>
-        @if (!isEmbeddedPaymentReturn) {
+        <app-cart-drawer></app-cart-drawer>
+        <app-mobile-nav-drawer></app-mobile-nav-drawer>
+        @if (!hideStoreChrome) {
           <app-footer></app-footer>
-          <app-cart-drawer></app-cart-drawer>
-          <app-mobile-nav-drawer></app-mobile-nav-drawer>
           <app-whatsapp-fab></app-whatsapp-fab>
           @if (settingsService.settings().showMobileBottomNav !== false && settingsService.settings().storeLayout?.showMobileBottomNav !== false) {
             <app-mobile-bottom-nav></app-mobile-bottom-nav>
@@ -285,5 +285,12 @@ export class StorefrontLayoutComponent {
   get skipLinkHref() { return this.router.url.split('#')[0] + '#store-main'; }
   get isEmbeddedPaymentReturn(): boolean {
     return typeof window !== 'undefined' && window.self !== window.top && window.location.search.includes('paymentSession=');
+  }
+  get isShowcaseProductView(): boolean {
+    const cleanUrl = (this.router.url || '').split('?')[0].split('#')[0];
+    return cleanUrl.startsWith('/product/') && this.settingsService.settings()?.productDetailViewMode === 'showcase';
+  }
+  get hideStoreChrome(): boolean {
+    return this.isEmbeddedPaymentReturn || this.isShowcaseProductView;
   }
 }

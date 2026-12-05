@@ -8,8 +8,9 @@
   --sc-border: rgba(15, 23, 42, 0.08);
 
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--sc-bg);
-  padding-bottom: 5.5rem;
+  padding-bottom: 0;
 }
 
 .showcase-shell {
@@ -78,7 +79,7 @@
 
 .hero-top-actions {
   position: absolute;
-  top: 16px;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
   inset-inline: 16px;
   display: flex;
   align-items: center;
@@ -221,7 +222,7 @@
   margin-top: -26px;
   background: var(--sc-surface);
   border-radius: 26px 26px 0 0;
-  padding: 20px 18px 96px;
+  padding: 20px 18px 88px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -601,24 +602,24 @@
 }
 
 .highlight-top {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  font-size: 0.8rem;
+  gap: 4px;
+  font-size: 0.78rem;
   font-weight: 800;
   color: var(--sc-text);
   max-width: 100%;
 
   span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.25;
+    word-break: break-word;
   }
 
   i {
     color: var(--sc-accent);
-    font-size: 0.92rem;
+    font-size: 1rem;
     flex-shrink: 0;
   }
 }
