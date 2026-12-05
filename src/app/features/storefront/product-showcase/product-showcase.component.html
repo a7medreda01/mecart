@@ -80,23 +80,25 @@
             }
           </div>
         }
+
+        <!-- Floating Category / Status Pills on Bottom of Hero Image -->
+        @if (p.categoryNameAr || discountPercent > 0 || !p.isAvailable) {
+          <div class="hero-bottom-badges">
+            @if (p.categoryNameAr) {
+              <span class="hero-badge-category">{{ p.categoryNameAr }}</span>
+            }
+            @if (discountPercent > 0) {
+              <span class="hero-badge-discount">-{{ discountPercent }}%</span>
+            }
+            @if (!p.isAvailable) {
+              <span class="hero-badge-unavailable">{{ languageService.text('غير متوفر', 'Unavailable') }}</span>
+            }
+          </div>
+        }
       </div>
 
       <!-- FLOATING WHITE DETAIL SHEET -->
       <div class="showcase-sheet">
-        <!-- Category + Discount Badges -->
-        <div class="sheet-badges">
-          @if (p.categoryNameAr) {
-            <span class="badge-category">{{ p.categoryNameAr }}</span>
-          }
-          @if (discountPercent > 0) {
-            <span class="badge-discount">-{{ discountPercent }}%</span>
-          }
-          @if (!p.isAvailable) {
-            <span class="badge-unavailable">{{ languageService.text('غير متوفر', 'Unavailable') }}</span>
-          }
-        </div>
-
         <!-- Title & Price Header -->
         <div class="sheet-header">
           <h1 class="sheet-title">{{ productTitle }}</h1>

@@ -129,7 +129,7 @@
 
 .hero-dots {
   position: absolute;
-  bottom: 38px;
+  bottom: 42px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -137,8 +137,59 @@
   z-index: 3;
 
   @media (min-width: 960px) {
-    bottom: 18px;
+    bottom: 54px;
   }
+}
+
+.hero-bottom-badges {
+  position: absolute;
+  bottom: 38px;
+  inset-inline-start: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  z-index: 3;
+  animation: scItemReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+
+  @media (min-width: 960px) {
+    bottom: 16px;
+  }
+}
+
+.hero-badge-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.hero-badge-discount {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.hero-badge-unavailable {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(185, 28, 28, 0.9);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 
 .hero-dot {
