@@ -461,7 +461,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     }
   }
 
-  setProductDetailViewMode(mode: 'modal' | 'page'): void {
+  setProductDetailViewMode(mode: 'modal' | 'page' | 'showcase'): void {
     const current = this.settings();
     if (current) {
       this.settings.update(s => s ? { ...s, productDetailViewMode: mode } : s);

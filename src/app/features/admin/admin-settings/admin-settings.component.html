@@ -1351,7 +1351,7 @@
         </details>
 
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-window-stack text-primary me-2"></i> 2. طريقة فتح وعرض تفاصيل المنتج <small>{{ (settings()?.productDetailViewMode || 'modal') === 'page' ? 'صفحة مستقلة' : 'نافذة منبثقة Modal' }}</small></summary>
+          <summary><i class="bi bi-window-stack text-primary me-2"></i> 2. طريقة فتح وعرض تفاصيل المنتج <small>{{ settings()?.productDetailViewMode === 'showcase' ? 'صفحة عرض حديثة' : settings()?.productDetailViewMode === 'page' ? 'صفحة مستقلة' : 'نافذة منبثقة Modal' }}</small></summary>
           <!-- Product Details Display Mode -->
           <div class="product-view-mode-card p-3 border rounded-3 bg-white mt-2 mb-2">
             <div class="fw-bold text-dark mb-1">
@@ -1383,6 +1383,19 @@
                     (change)="setProductDetailViewMode('page')" />
                 </div>
                 <small class="text-muted d-block">ينتقل العميل إلى صفحة كاملة خاصة بالصنف برابط مخصص (/product/:id) ومثالية لمشاركة المنتجات عبر السوشيال ميديا والسيو.</small>
+              </label>
+
+              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
+                [class.border-primary]="settings()?.productDetailViewMode === 'showcase'"
+                [class.bg-light]="settings()?.productDetailViewMode === 'showcase'"
+                (click)="setProductDetailViewMode('showcase')">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="fw-bold"><i class="bi bi-phone text-danger me-1"></i> صفحة عرض حديثة (ثيم التطبيق Showcase)</span>
+                  <input type="radio" name="productDetailViewModeRadio" value="showcase"
+                    [checked]="settings()?.productDetailViewMode === 'showcase'"
+                    (change)="setProductDetailViewMode('showcase')" />
+                </div>
+                <small class="text-muted d-block">صفحة مستقلة (/product/:id) بتصميم عصري شبيه بالتطبيقات: صورة علوية كاملة مع بطاقة تفاصيل عائمة، مدة التحضير، وزر سلة ثابت.</small>
               </label>
             </div>
           </div>

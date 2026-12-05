@@ -2,7 +2,7 @@ import { isPlatformContext } from './store-context';
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { StorefrontSettings } from '../models/models';
-import { tap, catchError, of, map } from 'rxjs';
+import { tap, catchError, of, map, Observable, shareReplay, finalize } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -55,10 +55,30 @@ export class SettingsService {
   settings = signal<StorefrontSettings>(this.defaultSettings);
   isLoading = signal<boolean>(false);
   isLoaded = signal<boolean>(false);
+  private inFlightSettings$: Observable<StorefrontSettings> | null = null;
   isStoreUnavailable = signal<boolean>(false);
   storeUnavailableReason = signal<'suspended' | 'not_found' | null>(null);
   storeUnavailableMessage = signal<string>('');
   storeUnavailableName = signal<string>('');
+
+  ensureLoaded(): Observable<StorefrontSettings> {
+    if (this.isLoaded()) {
+      return of(this.settings());
+    }
+    if (!this.inFlightSettings$) {
+      this.inFlightSettings$ = this.loadSettings().pipe(
+        map(() => this.settings()),
+        finalize(() => { this.inFlightSettings$ = null; }),
+        shareReplay(1)
+      );
+    }
+    return this.inFlightSettings$;
+  }
+
+  isPageProductMode(): boolean {
+    const mode = this.settings()?.productDetailViewMode;
+    return mode === 'page' || mode === 'showcase';
+  }
 
   setStoreUnavailable(reason: 'suspended' | 'not_found', message?: string, storeName?: string) {
     this.isStoreUnavailable.set(true);

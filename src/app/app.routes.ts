@@ -1,10 +1,19 @@
-import { Routes } from '@angular/router';
+import { Routes, CanMatchFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { map } from 'rxjs';
 import { StorefrontLayoutComponent } from './layout/storefront-layout/storefront-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { SettingsLayoutComponent } from './layout/settings-layout/settings-layout.component';
 import { adminGuard, storeGuard } from './core/guards/admin.guard';
 import { isTenantSubdomain, isPlatformContext } from './core/services/store-context';
+import { SettingsService } from './core/services/settings.service';
 import { platformAdminRoutes, platformRoutes } from './platform.routes';
+
+const isShowcaseProductMode: CanMatchFn = () => {
+  return inject(SettingsService).ensureLoaded().pipe(
+    map(s => s?.productDetailViewMode === 'showcase')
+  );
+};
 
 export const routes: Routes = [
   ...platformRoutes,
@@ -33,6 +42,11 @@ export const routes: Routes = [
       {
         path: 'wishlist',
         loadComponent: () => import('./features/storefront/wishlist/wishlist.component').then(m => m.WishlistComponent)
+      },
+      {
+        path: 'product/:id',
+        canMatch: [isShowcaseProductMode],
+        loadComponent: () => import('./features/storefront/product-showcase/product-showcase.component').then(m => m.ProductShowcaseComponent)
       },
       {
         path: 'product/:id',

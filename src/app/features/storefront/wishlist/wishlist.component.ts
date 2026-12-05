@@ -302,7 +302,7 @@ export class WishlistComponent implements OnInit {
 
   openProductDetail(product: Product): void {
     if (!product) return;
-    if (this.settingsService.settings()?.productDetailViewMode === 'page') {
+    if (this.settingsService.isPageProductMode()) {
       this.router.navigate(['/product', product.id]);
       return;
     }

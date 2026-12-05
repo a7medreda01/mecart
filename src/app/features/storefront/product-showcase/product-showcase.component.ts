@@ -1,0 +1,661 @@
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Subscription } from 'rxjs';
+import {
+  ModifierGroup,
+  ModifierOption,
+  PreparationOption,
+  Product,
+  ProductVariant
+} from '../../../core/models/models';
+import { CatalogService } from '../../../core/services/catalog.service';
+import { CartService } from '../../../core/services/cart.service';
+import { SettingsService } from '../../../core/services/settings.service';
+import { LanguageService } from '../../../core/services/language.service';
+import { WishlistService } from '../../../core/services/wishlist.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { MarketingPixelsService } from '../../../core/services/marketing-pixels.service';
+import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
+import { VariantPickerComponent } from '../../../shared/components/variant-picker/variant-picker.component';
+import { ProductCommerceComponent } from '../../../shared/components/product-commerce/product-commerce.component';
+import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
+
+export interface ShowcaseSpecItem {
+  label: string;
+  value?: string;
+}
+
+export interface ShowcaseHighlightItem {
+  icon: string;
+  value: string;
+  label: string;
+}
+
+@Component({
+  selector: 'app-product-showcase',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterModule,
+    ImageUrlPipe,
+    VariantPickerComponent,
+    ProductCommerceComponent,
+    ProductCardComponent
+  ],
+  templateUrl: './product-showcase.component.html',
+  styleUrl: './product-showcase.component.scss'
+})
+export class ProductShowcaseComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly catalogService = inject(CatalogService);
+  private readonly cartService = inject(CartService);
+  private readonly toast = inject(NotificationService);
+  private readonly pixels = inject(MarketingPixelsService);
+  readonly settingsService = inject(SettingsService);
+  readonly languageService = inject(LanguageService);
+  readonly wishlistService = inject(WishlistService);
+
+  private routeSub?: Subscription;
+  private productSub?: Subscription;
+  private relatedSub?: Subscription;
+
+  readonly product = signal<Product | null>(null);
+  readonly relatedProducts = signal<Product[]>([]);
+  readonly isLoading = signal<boolean>(true);
+  readonly isClosing = signal<boolean>(false);
+  readonly isClosingViewer = signal<boolean>(false);
+  readonly isSuccess = signal<boolean>(false);
+  readonly isCopied = signal<boolean>(false);
+  readonly showImageViewer = signal<boolean>(false);
+  readonly activeImageIndex = signal<number>(0);
+  readonly showFullDescription = signal<boolean>(false);
+  readonly qtyBump = signal<boolean>(false);
+
+  // Interactive selection state
+  selectedVariant: ProductVariant | null = null;
+  variantImages: string[] = [];
+  booking: any = null;
+  orderMode: 'pieces' | 'weight' = 'pieces';
+  piecesCount = 1;
+  customWeightGrams = 500;
+  selectedPrepOption: PreparationOption | null = null;
+  selectedModifiersByGroup: Record<number, ModifierOption | null> = {};
+  multiSelectedModifiers: ModifierOption[] = [];
+  modifierQuantities: Record<number, number> = {};
+  specialInstructions = '';
+  isAdding = false;
+
+  private touchStartX = 0;
+  private touchCurrentX = 0;
+
+  readonly galleryImages = computed<string[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    const urls: string[] = [];
+    if (this.selectedVariant?.images?.length) {
+      urls.push(...this.selectedVariant.images);
+    } else if (this.variantImages.length) {
+      urls.push(...this.variantImages);
+    }
+    if (p.imageUrl && !urls.includes(p.imageUrl)) urls.push(p.imageUrl);
+    if (p.secondaryImageUrl && !urls.includes(p.secondaryImageUrl)) urls.push(p.secondaryImageUrl);
+    for (const img of p.images || []) {
+      if (img.imageUrl && !urls.includes(img.imageUrl)) urls.push(img.imageUrl);
+    }
+    return urls;
+  });
+
+  readonly activeImageUrl = computed<string>(() => {
+    const imgs = this.galleryImages();
+    const idx = this.activeImageIndex();
+    return imgs[idx] || imgs[0] || '/assets/images/branding/product-placeholder.svg';
+  });
+
+  readonly specItems = computed<ShowcaseSpecItem[]>(() => {
+    const raw = this.product()?.specificationsJson?.trim();
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map(item => {
+            if (typeof item === 'string') return { label: item };
+            if (item && typeof item === 'object') {
+              return {
+                label: String(item.label || item.name || item.key || ''),
+                value: item.value ? String(item.value) : undefined
+              };
+            }
+            return { label: '' };
+          })
+          .filter(x => x.label.trim().length > 0);
+      }
+      if (parsed && typeof parsed === 'object') {
+        return Object.entries(parsed)
+          .map(([k, v]) => ({ label: k, value: v != null ? String(v) : undefined }))
+          .filter(x => x.label.trim().length > 0);
+      }
+    } catch {
+      return raw
+        .split(/[\n,،]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(label => ({ label }));
+    }
+    return [];
+  });
+
+  readonly infoHighlights = computed<ShowcaseHighlightItem[]>(() => {
+    const p = this.product();
+    if (!p) return [];
+    const items: ShowcaseHighlightItem[] = [];
+
+    // 1. Preparation time (explicit user requirement)
+    const prepMins = Number(p.preparationTimeMinutes) || 0;
+    items.push({
+      icon: 'bi-clock',
+      value: prepMins > 0
+        ? this.languageService.text(`${prepMins} دقيقة`, `${prepMins} mins`)
+        : this.languageService.text('تجهيز فوري', 'Ready now'),
+      label: this.languageService.text('مدة التحضير', 'Prep Time')
+    });
+
+    // 2. Availability / Stock
+    const stockText = !p.isAvailable
+      ? this.languageService.text('غير متوفر', 'Unavailable')
+      : p.stockQuantity != null && p.stockQuantity > 0 && p.stockQuantity <= 10
+        ? this.languageService.text(`متبقي ${p.stockQuantity}`, `${p.stockQuantity} left`)
+        : this.languageService.text('متوفر الآن', 'In Stock');
+    items.push({
+      icon: p.isAvailable ? 'bi-check2-circle' : 'bi-x-circle',
+      value: stockText,
+      label: this.languageService.text('التوفر', 'Availability')
+    });
+
+    // 3. Brand or Category / Delivery Fee
+    const s = this.settingsService.settings();
+    if (p.brand?.trim()) {
+      items.push({
+        icon: 'bi-award',
+        value: p.brand.trim(),
+        label: this.languageService.text('العلامة', 'Brand')
+      });
+    } else if (s.isFreeDeliveryEnabled) {
+      items.push({
+        icon: 'bi-truck',
+        value: this.languageService.text('توصيل مجاني', 'Free Delivery'),
+        label: s.freeDeliveryMinOrderAmount
+          ? this.languageService.text(`فوق ${s.freeDeliveryMinOrderAmount} ${this.currencySymbol}`, `Over ${s.freeDeliveryMinOrderAmount} ${this.currencySymbol}`)
+          : this.languageService.text('التوصيل', 'Delivery')
+      });
+    } else if (p.categoryNameAr?.trim()) {
+      items.push({
+        icon: 'bi-grid',
+        value: p.categoryNameAr.trim(),
+        label: this.languageService.text('القسم', 'Category')
+      });
+    }
+
+    return items;
+  });
+
+  ngOnInit(): void {
+    this.routeSub = this.route.paramMap.subscribe(params => {
+      const id = Number(params.get('id'));
+      if (id && !isNaN(id)) {
+        this.loadProduct(id);
+      } else {
+        this.isLoading.set(false);
+        this.product.set(null);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.productSub?.unsubscribe();
+    this.relatedSub?.unsubscribe();
+  }
+
+  get currencySymbol(): string {
+    return this.languageService.currencySymbol;
+  }
+
+  get isWeighedProduct(): boolean {
+    const p = this.product();
+    if (!p) return false;
+    return p.pricingType === 'ByWeight' || (p.pricingType as any) === 1 || (p.pricingType as any) === 'WeightedByKilo';
+  }
+
+  get productTitle(): string {
+    const p = this.product();
+    if (!p) return '';
+    return this.languageService.text(p.nameAr, p.nameEn || p.nameAr);
+  }
+
+  get productDescription(): string {
+    const p = this.product();
+    if (!p) return '';
+    return this.languageService.text(p.description || '', p.descriptionEn || p.description || '');
+  }
+
+  get storeLocationText(): string {
+    const s = this.settingsService.settings();
+    const parts = [
+      this.languageService.text(s.address || '', s.addressEn || s.address || ''),
+      this.languageService.text(s.city || '', s.cityEn || s.city || '')
+    ].filter(Boolean);
+    return parts.join(' - ');
+  }
+
+  get variantPrice(): number {
+    const p = this.product();
+    if (!p) return 0;
+    return (this.selectedVariant?.price ?? null) ?? p.pricePerUnit ?? p.variantStartingPrice ?? 0;
+  }
+
+  get effectiveUnitPrice(): number {
+    const p = this.product();
+    if (!p) return 0;
+    return this.isWeighedProduct ? (p.pricePerKg || p.pricePerUnit || 0) : this.variantPrice;
+  }
+
+  get discountPercent(): number {
+    const orig = this.product()?.originalPrice || 0;
+    const curr = this.effectiveUnitPrice;
+    if (orig <= curr || orig <= 0) return 0;
+    return Math.round(((orig - curr) / orig) * 100);
+  }
+
+  get calculatedEstimatedWeightGrams(): number {
+    const p = this.product();
+    if (!p || !this.isWeighedProduct) return 0;
+    if (this.orderMode === 'weight') return this.customWeightGrams;
+    return this.piecesCount * (p.averageUnitWeightGrams || 500);
+  }
+
+  get calculatedEstimatedTotal(): number {
+    const p = this.product();
+    if (!p) return 0;
+
+    let total = 0;
+    if (this.isWeighedProduct) {
+      const pricePerKg = p.pricePerKg || p.pricePerUnit || 0;
+      const weightGrams = this.orderMode === 'weight'
+        ? this.customWeightGrams
+        : this.piecesCount * (p.averageUnitWeightGrams || 500);
+      total = (weightGrams / 1000) * pricePerKg;
+    } else {
+      total = this.piecesCount * this.variantPrice * (this.booking?.blocks || 1);
+    }
+
+    const units = this.isWeighedProduct && this.orderMode === 'weight'
+      ? Math.max(1, Math.round(this.customWeightGrams / (p.averageUnitWeightGrams || 500)))
+      : this.piecesCount;
+
+    if (this.selectedPrepOption) {
+      total = this.selectedPrepOption.pricingType === 'FinalPrice'
+        ? this.selectedPrepOption.price * units
+        : total + this.selectedPrepOption.price * units;
+    }
+
+    for (const key of Object.keys(this.selectedModifiersByGroup)) {
+      const opt = this.selectedModifiersByGroup[Number(key)];
+      if (opt?.price) total += opt.price * this.getModifierQty(opt) * units;
+    }
+
+    for (const opt of this.multiSelectedModifiers) {
+      if (opt.price) total += opt.price * this.getModifierQty(opt) * units;
+    }
+
+    return Math.round(total * 100) / 100;
+  }
+
+  private loadProduct(id: number): void {
+    this.isLoading.set(true);
+    this.activeImageIndex.set(0);
+    this.selectedVariant = null;
+    this.booking = null;
+    this.piecesCount = 1;
+    this.selectedPrepOption = null;
+    this.selectedModifiersByGroup = {};
+    this.multiSelectedModifiers = [];
+    this.modifierQuantities = {};
+    this.specialInstructions = '';
+    this.showFullDescription.set(false);
+
+    this.productSub?.unsubscribe();
+    this.relatedSub?.unsubscribe();
+
+    this.productSub = this.catalogService.getProductById(id).subscribe({
+      next: p => {
+        this.product.set(p);
+        this.isLoading.set(false);
+        if (p) {
+          this.initProductState(p);
+          this.loadRelated(p);
+          this.pixels.track('ViewContent', { ids: [String(p.id)], value: this.variantPrice });
+        }
+      },
+      error: () => {
+        this.product.set(null);
+        this.isLoading.set(false);
+        this.toast.error(this.languageService.text('لم نتمكن من العثور على الصنف المطلوب', 'Product not found'));
+      }
+    });
+  }
+
+  private initProductState(p: Product): void {
+    if (this.isWeighedProduct) {
+      this.orderMode = !p.allowOrderByPieces && p.allowOrderByWeight ? 'weight' : 'pieces';
+      this.customWeightGrams = p.averageUnitWeightGrams || 500;
+    }
+
+    if (p.preparationGroups?.length && p.preparationGroups[0].options?.length) {
+      this.selectedPrepOption = p.preparationGroups[0].options[0];
+    }
+
+    for (const grp of p.modifierGroups || []) {
+      for (const opt of grp.options || []) {
+        if (opt.allowQuantity) {
+          this.modifierQuantities[opt.id] = this.getModifierDefaultQty(opt);
+        }
+      }
+    }
+  }
+
+  private loadRelated(p: Product): void {
+    if (!p.categoryId) return;
+    this.relatedSub = this.catalogService.getProducts({ categoryId: p.categoryId, pageSize: 6 }).subscribe({
+      next: res => {
+        this.relatedProducts.set((res.items || []).filter(item => item.id !== p.id).slice(0, 4));
+      },
+      error: () => this.relatedProducts.set([])
+    });
+  }
+
+  onVariantSelected(v: ProductVariant | null): void {
+    this.selectedVariant = v;
+    if (v?.images?.length) {
+      this.activeImageIndex.set(0);
+    }
+  }
+
+  setImageIndex(idx: number): void {
+    if (idx >= 0 && idx < this.galleryImages().length) {
+      this.activeImageIndex.set(idx);
+    }
+  }
+
+  nextImage(): void {
+    const len = this.galleryImages().length;
+    if (len > 1) this.activeImageIndex.set((this.activeImageIndex() + 1) % len);
+  }
+
+  prevImage(): void {
+    const len = this.galleryImages().length;
+    if (len > 1) this.activeImageIndex.set((this.activeImageIndex() - 1 + len) % len);
+  }
+
+  onTouchStart(e: TouchEvent): void {
+    if (e.touches.length === 1) {
+      this.touchStartX = e.touches[0].clientX;
+      this.touchCurrentX = this.touchStartX;
+    }
+  }
+
+  onTouchMove(e: TouchEvent): void {
+    if (e.touches.length === 1) this.touchCurrentX = e.touches[0].clientX;
+  }
+
+  onTouchEnd(): void {
+    const delta = this.touchCurrentX - this.touchStartX;
+    if (Math.abs(delta) > 35 && this.galleryImages().length > 1) {
+      if (delta < -35) this.nextImage();
+      else this.prevImage();
+    }
+  }
+
+  changePieces(delta: number): void {
+    const c = this.product()?.commerce;
+    if (delta > 0 && (c?.mode === 'Subscription' || (c?.mode === 'Digital' && c.digitalDelivery !== 'Code'))) return;
+    const next = this.piecesCount + delta;
+    if (next >= 1) {
+      this.piecesCount = next;
+      this.qtyBump.set(true);
+      setTimeout(() => this.qtyBump.set(false), 180);
+    }
+  }
+
+  changeWeight(delta: number): void {
+    const next = this.customWeightGrams + delta;
+    if (next >= 250) this.customWeightGrams = next;
+  }
+
+  selectPrep(opt: PreparationOption): void {
+    this.selectedPrepOption = opt;
+  }
+
+  modifierSelected(group: ModifierGroup, opt: ModifierOption): boolean {
+    return this.selectedModifiersByGroup[group.id]?.id === opt.id
+      || this.multiSelectedModifiers.some(m => m.id === opt.id);
+  }
+
+  toggleModifier(group: ModifierGroup, opt: ModifierOption): void {
+    if (!opt.isAvailable) return;
+    if (group.maxSelection === 1) {
+      if (this.selectedModifiersByGroup[group.id]?.id === opt.id) {
+        this.selectedModifiersByGroup[group.id] = null;
+      } else {
+        if (opt.allowQuantity && this.modifierQuantities[opt.id] === undefined) {
+          this.modifierQuantities[opt.id] = this.getModifierDefaultQty(opt);
+        }
+        this.selectedModifiersByGroup[group.id] = opt;
+      }
+      return;
+    }
+
+    const idx = this.multiSelectedModifiers.findIndex(m => m.id === opt.id);
+    if (idx >= 0) {
+      this.multiSelectedModifiers.splice(idx, 1);
+      return;
+    }
+    const count = this.multiSelectedModifiers.filter(m => group.options.some(o => o.id === m.id)).length;
+    if (count >= group.maxSelection) {
+      this.toast.info(this.languageService.text(`الحد الأقصى لهذه المجموعة ${group.maxSelection}`, `Maximum ${group.maxSelection} selections`));
+      return;
+    }
+    if (opt.allowQuantity && this.modifierQuantities[opt.id] === undefined) {
+      this.modifierQuantities[opt.id] = this.getModifierDefaultQty(opt);
+    }
+    this.multiSelectedModifiers.push(opt);
+  }
+
+  getModifierDefaultQty(opt: ModifierOption): number {
+    const min = Math.max(1, Number(opt.minQuantity) || 1);
+    const max = Math.max(min, Number(opt.maxQuantity) || 100);
+    const def = Number(opt.defaultQuantity) || min;
+    return Math.min(max, Math.max(min, Math.round(def)));
+  }
+
+  getModifierQty(opt: ModifierOption): number {
+    if (!opt?.allowQuantity) return 1;
+    const min = Math.max(1, Number(opt.minQuantity) || 1);
+    const max = Math.max(min, Number(opt.maxQuantity) || 100);
+    const current = this.modifierQuantities[opt.id] ?? this.getModifierDefaultQty(opt);
+    return Math.min(max, Math.max(min, Math.round(current)));
+  }
+
+  changeModifierQty(opt: ModifierOption, delta: number, event?: Event): void {
+    event?.stopPropagation();
+    const min = Math.max(1, Number(opt.minQuantity) || 1);
+    const max = Math.max(min, Number(opt.maxQuantity) || 100);
+    this.modifierQuantities[opt.id] = Math.min(max, Math.max(min, this.getModifierQty(opt) + delta));
+  }
+
+  toggleWishlist(): void {
+    const p = this.product();
+    if (!p) return;
+    const res = this.wishlistService.toggle(p.id);
+    if (res === 'added') {
+      this.toast.success(this.languageService.text('تمت إضافة الصنف للمفضلة ❤️', 'Added to wishlist ❤️'));
+    } else {
+      this.toast.info(this.languageService.text('تمت إزالة الصنف من المفضلة', 'Removed from wishlist'));
+    }
+  }
+
+  onShareProduct(): void {
+    const p = this.product();
+    if (!p) return;
+    const url = window.location.href;
+    if (navigator.share) {
+      navigator.share({ title: this.productTitle, url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url).then(() => {
+        this.isCopied.set(true);
+        this.toast.success(this.languageService.text('تم نسخ رابط الصنف', 'Link copied'));
+        setTimeout(() => this.isCopied.set(false), 2000);
+      });
+    }
+  }
+
+  async onAddToCart(buyNow = false): Promise<void> {
+    const p = this.product();
+    if (this.isAdding || this.isSuccess() || !p?.isAvailable) return;
+    if (buyNow && !this.settingsService.settings().enableBuyNow) return;
+    if (this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+
+    if (p.commerce?.mode === 'Vehicle') {
+      this.toast.info(this.languageService.text('استخدم نموذج طلب المعاينة أو العرض.', 'Use the inquiry form.'));
+      return;
+    }
+    if (p.commerce?.mode === 'Booking' && !this.booking) {
+      this.toast.error(this.languageService.text('اختر موعدًا متاحًا أولاً.', 'Please select a slot first.'));
+      return;
+    }
+    if (p.variants?.length && !this.selectedVariant) {
+      const hasColors = p.variants.some(v => !!v.color?.trim());
+      const hasSizes = p.variants.some(v => !!v.size?.trim());
+      this.toast.error(
+        hasColors && hasSizes
+          ? this.languageService.text('اختر اللون والمقاس أولاً.', 'Select color & size first.')
+          : hasSizes
+            ? this.languageService.text('اختر المقاس أولاً.', 'Select size first.')
+            : this.languageService.text('اختر اللون أولاً.', 'Select color first.')
+      );
+      return;
+    }
+
+    for (const group of p.modifierGroups || []) {
+      const count = group.options.filter(o => this.modifierSelected(group, o)).length;
+      const min = group.isRequired ? Math.max(1, group.minSelection) : group.minSelection;
+      if (count < min || count > group.maxSelection) {
+        this.toast.error(this.languageService.text(`راجع اختيارات ${group.nameAr}`, `Check ${group.nameEn || group.nameAr} options`));
+        return;
+      }
+    }
+
+    if (p.preparationGroups?.some(g => g.isRequired && !g.options.some(o => o.id === this.selectedPrepOption?.id))) {
+      this.toast.error(this.languageService.text('اختر طريقة التجهيز المطلوبة', 'Select required option'));
+      return;
+    }
+
+    const rawMods: ModifierOption[] = [...this.multiSelectedModifiers];
+    for (const key of Object.keys(this.selectedModifiersByGroup)) {
+      const opt = this.selectedModifiersByGroup[Number(key)];
+      if (opt && !rawMods.some(m => m.id === opt.id)) rawMods.push(opt);
+    }
+    const mods: ModifierOption[] = rawMods.map(opt => ({
+      ...opt,
+      selectedQuantity: this.getModifierQty(opt)
+    }));
+
+    const qty = this.isWeighedProduct && this.orderMode === 'weight'
+      ? Math.max(1, Math.round(this.customWeightGrams / (p.averageUnitWeightGrams || 500)))
+      : this.piecesCount;
+    const customGrams = this.isWeighedProduct ? this.calculatedEstimatedWeightGrams : undefined;
+
+    this.isAdding = true;
+    let added = false;
+    try {
+      const args = [
+        p,
+        qty,
+        this.selectedPrepOption ?? undefined,
+        mods,
+        customGrams,
+        this.specialInstructions,
+        this.isWeighedProduct ? this.orderMode : 'pieces',
+        undefined,
+        this.selectedVariant ?? undefined,
+        this.booking ?? undefined
+      ] as const;
+
+      added = buyNow
+        ? await this.cartService.setBuyNowItem(...args)
+        : await this.cartService.addItem(...args);
+    } catch {
+      this.toast.error(this.languageService.text('تعذر إضافة المنتج. حاول مرة أخرى.', 'Could not add product.'));
+      return;
+    } finally {
+      this.isAdding = false;
+    }
+
+    if (!added) return;
+
+    if (buyNow) {
+      await this.router.navigate(['/checkout'], { queryParams: { mode: 'buyNow' }, queryParamsHandling: 'merge' });
+      return;
+    }
+
+    this.isSuccess.set(true);
+    this.toast.success(this.languageService.text(`تمت إضافة "${p.nameAr}" إلى السلة 🛒`, `Added "${p.nameEn || p.nameAr}" to cart 🛒`));
+    setTimeout(() => this.isSuccess.set(false), 1200);
+  }
+
+  openRelatedProduct(p: Product): void {
+    this.router.navigate(['/product', p.id]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  closeImageViewer(): void {
+    if (this.isClosingViewer()) return;
+    this.isClosingViewer.set(true);
+    setTimeout(() => {
+      this.showImageViewer.set(false);
+      this.isClosingViewer.set(false);
+    }, 180);
+  }
+
+  goBack(): void {
+    if (this.isClosing()) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      this.performNavigateBack();
+      return;
+    }
+    this.isClosing.set(true);
+    setTimeout(() => {
+      this.performNavigateBack();
+    }, 220);
+  }
+
+  private performNavigateBack(): void {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      this.router.navigate(['/menu']);
+    }
+  }
+
+  onImageError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (!img.src.endsWith('/assets/images/branding/product-placeholder.svg')) {
+      img.src = '/assets/images/branding/product-placeholder.svg';
+    }
+  }
+}

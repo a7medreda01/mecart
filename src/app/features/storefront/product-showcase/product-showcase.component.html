@@ -1,0 +1,399 @@
+<div class="showcase-page" [class.is-rtl]="languageService.isRtl()" [class.is-closing]="isClosing()">
+  @if (isLoading()) {
+    <div class="showcase-shell showcase-skeleton">
+      <div class="skeleton-hero"></div>
+      <div class="skeleton-sheet">
+        <div class="sk-pill"></div>
+        <div class="sk-title-row">
+          <div class="sk-title"></div>
+          <div class="sk-price"></div>
+        </div>
+        <div class="sk-line"></div>
+        <div class="sk-line short"></div>
+        <div class="sk-pills">
+          <div class="sk-chip"></div>
+          <div class="sk-chip"></div>
+          <div class="sk-chip"></div>
+        </div>
+        <div class="sk-footer"></div>
+      </div>
+    </div>
+  } @else if (!product()) {
+    <div class="showcase-empty">
+      <i class="bi bi-box-seam"></i>
+      <h2>{{ languageService.text('لم يتم العثور على المنتج', 'Product not found') }}</h2>
+      <p>{{ languageService.text('قد يكون الصنف غير متاح حالياً أو تم حذفه.', 'This item may be unavailable or removed.') }}</p>
+      <button type="button" class="btn-back-menu" routerLink="/menu">
+        {{ languageService.text('العودة للمتجر', 'Back to Store') }}
+      </button>
+    </div>
+  } @else {
+    @let p = product()!;
+
+    <article class="showcase-shell">
+      <!-- HERO MEDIA SECTION -->
+      <div class="showcase-hero" (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()">
+        <img
+          [src]="activeImageUrl() | imageUrl"
+          [alt]="productTitle"
+          class="showcase-hero-img"
+          (click)="showImageViewer.set(true)"
+          (error)="onImageError($event)"
+        />
+        <div class="hero-gradient-top"></div>
+        <div class="hero-gradient-bottom"></div>
+
+        <!-- Floating Top Action Bar -->
+        <div class="hero-top-actions">
+          <button type="button" class="hero-circle-btn" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')">
+            <i class="bi" [ngClass]="languageService.isRtl() ? 'bi-arrow-right' : 'bi-arrow-left'"></i>
+          </button>
+
+          <div class="hero-right-actions">
+            <button type="button" class="hero-circle-btn hero-circle-btn--ghost" (click)="onShareProduct()" [attr.aria-label]="languageService.text('مشاركة', 'Share')">
+              <i class="bi" [ngClass]="isCopied() ? 'bi-check2' : 'bi-share'"></i>
+            </button>
+            @if (settingsService.settings().enableWishlist !== false) {
+              <button
+                type="button"
+                class="hero-circle-btn"
+                [class.is-liked]="wishlistService.isInWishlist(p.id)"
+                (click)="toggleWishlist()"
+                [attr.aria-label]="languageService.text('المفضلة', 'Wishlist')"
+              >
+                <i class="bi" [ngClass]="wishlistService.isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Gallery Dots -->
+        @if (galleryImages().length > 1) {
+          <div class="hero-dots">
+            @for (img of galleryImages(); track $index) {
+              <button
+                type="button"
+                class="hero-dot"
+                [class.active]="activeImageIndex() === $index"
+                (click)="setImageIndex($index)"
+                [attr.aria-label]="'Image ' + ($index + 1)"
+              ></button>
+            }
+          </div>
+        }
+
+        <!-- Store Location Overlay Bar -->
+        @if (storeLocationText || settingsService.settings().locationUrl) {
+          <div class="hero-location-bar">
+            <div class="loc-text">
+              <i class="bi bi-geo-alt-fill"></i>
+              <span>{{ storeLocationText || settingsService.settings().restaurantName }}</span>
+            </div>
+            @if (settingsService.settings().locationUrl) {
+              <a
+                class="loc-link-pill"
+                [href]="settingsService.settings().locationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{{ languageService.text('عرض الموقع', 'View Location') }}</span>
+                <i class="bi" [ngClass]="languageService.isRtl() ? 'bi-arrow-left' : 'bi-arrow-right'"></i>
+              </a>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- FLOATING WHITE DETAIL SHEET -->
+      <div class="showcase-sheet">
+        <!-- Category + Discount Badges -->
+        <div class="sheet-badges">
+          @if (p.categoryNameAr) {
+            <span class="badge-category">{{ p.categoryNameAr }}</span>
+          }
+          @if (discountPercent > 0) {
+            <span class="badge-discount">-{{ discountPercent }}%</span>
+          }
+          @if (!p.isAvailable) {
+            <span class="badge-unavailable">{{ languageService.text('غير متوفر', 'Unavailable') }}</span>
+          }
+        </div>
+
+        <!-- Title & Price Header -->
+        <div class="sheet-header">
+          <h1 class="sheet-title">{{ productTitle }}</h1>
+          <div class="sheet-price-box">
+            @if (p.originalPrice && p.originalPrice > effectiveUnitPrice) {
+              <span class="price-old">{{ p.originalPrice }} {{ currencySymbol }}</span>
+            }
+            <span class="price-now">
+              {{ effectiveUnitPrice }}<small>{{ currencySymbol }}</small>
+              @if (isWeighedProduct) {
+                <span class="price-unit">/{{ languageService.text('كجم', 'kg') }}</span>
+              }
+            </span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        @if (productDescription) {
+          <p class="sheet-desc" [class.is-expanded]="showFullDescription()">
+            {{ productDescription }}
+          </p>
+          @if (productDescription.length > 140) {
+            <button type="button" class="btn-read-more" (click)="showFullDescription.set(!showFullDescription())">
+              {{ showFullDescription()
+                ? languageService.text('عرض أقل', 'Show less')
+                : languageService.text('قراءة المزيد', 'Read more') }}
+            </button>
+          }
+        }
+
+        <!-- Product Commerce (Booking / Subscription / Digital / Vehicle) -->
+        @if ((p.commerce?.mode && p.commerce?.mode !== 'Physical') || p.commerce?.prescriptionRequired) {
+          <div class="sheet-section">
+            <app-product-commerce
+              [product]="p"
+              [quantity]="piecesCount"
+              (booking)="booking = $event"
+            ></app-product-commerce>
+          </div>
+        }
+
+        <!-- Variants Picker (Colors / Sizes) -->
+        @if (p.variants?.length) {
+          <div class="sheet-section">
+            <app-variant-picker
+              [variants]="p.variants || []"
+              (selected)="onVariantSelected($event)"
+              (colorImages)="variantImages = $event; activeImageIndex.set(0)"
+            ></app-variant-picker>
+          </div>
+        }
+
+        <!-- Weighed Item Selector -->
+        @if (isWeighedProduct) {
+          <div class="sheet-section">
+            <div class="section-label">{{ languageService.text('طريقة الطلب', 'Order By') }}</div>
+            <div class="pills-row">
+              @if (p.allowOrderByPieces) {
+                <button type="button" class="pill-choice" [class.active]="orderMode === 'pieces'" (click)="orderMode = 'pieces'">
+                  {{ languageService.text('بالقطعة', 'By Piece') }}
+                </button>
+              }
+              @if (p.allowOrderByWeight) {
+                <button type="button" class="pill-choice" [class.active]="orderMode === 'weight'" (click)="orderMode = 'weight'">
+                  {{ languageService.text('بالوزن (جرام)', 'By Weight (g)') }}
+                </button>
+              }
+            </div>
+            @if (orderMode === 'weight') {
+              <div class="weight-stepper">
+                <button type="button" (click)="changeWeight(-250)">-250</button>
+                <span>{{ customWeightGrams }} {{ languageService.text('جم', 'g') }}</span>
+                <button type="button" (click)="changeWeight(250)">+250</button>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Preparation / Size Pills -->
+        @for (grp of p.preparationGroups || []; track grp.id) {
+          @if (grp.options.length) {
+            <div class="sheet-section">
+              <div class="section-label">
+                {{ languageService.text(grp.nameAr, grp.nameEn || grp.nameAr) }}:
+              </div>
+              <div class="pills-row">
+                @for (opt of grp.options; track opt.id) {
+                  <button
+                    type="button"
+                    class="pill-choice"
+                    [class.active]="selectedPrepOption?.id === opt.id"
+                    [disabled]="!opt.isAvailable"
+                    (click)="selectPrep(opt)"
+                  >
+                    <span>{{ languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) }}</span>
+                    @if (opt.price > 0) {
+                      <small class="pill-price">
+                        {{ opt.pricingType === 'FinalPrice' ? '' : '+' }}{{ opt.price }} {{ currencySymbol }}
+                      </small>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Specifications / Ingredients (2-Column Checklist like Reference UI) -->
+        @if (specItems().length) {
+          <div class="sheet-section">
+            <div class="section-label">{{ languageService.text('المكونات والمواصفات:', 'Ingredients & Specs:') }}</div>
+            <div class="specs-two-col">
+              @for (item of specItems(); track $index) {
+                <div class="spec-check-item">
+                  <i class="bi bi-check-circle-fill"></i>
+                  <span>
+                    {{ item.label }}
+                    @if (item.value) {
+                      <small>: {{ item.value }}</small>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Allergy Notice -->
+        @if (p.allergyNotice?.trim()) {
+          <div class="allergy-banner">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ p.allergyNotice }}</span>
+          </div>
+        }
+
+        <!-- Modifier Groups (Add-ons) -->
+        @for (grp of p.modifierGroups || []; track grp.id) {
+          @if (grp.options.length) {
+            <div class="sheet-section">
+              <div class="section-label">
+                {{ languageService.text(grp.nameAr, grp.nameEn || grp.nameAr) }}
+                @if (grp.isRequired) {
+                  <span class="req-tag">{{ languageService.text('مطلوب', 'Required') }}</span>
+                }
+              </div>
+              <div class="modifiers-grid">
+                @for (opt of grp.options; track opt.id) {
+                  <div
+                    class="modifier-chip"
+                    [class.selected]="modifierSelected(grp, opt)"
+                    [class.disabled]="!opt.isAvailable"
+                    (click)="toggleModifier(grp, opt)"
+                  >
+                    <div class="mod-main">
+                      <i class="bi" [ngClass]="modifierSelected(grp, opt) ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                      <span class="mod-name">{{ languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) }}</span>
+                    </div>
+                    <div class="mod-meta">
+                      @if (opt.price > 0) {
+                        <span class="mod-price">+{{ opt.price }} {{ currencySymbol }}</span>
+                      }
+                      @if (opt.allowQuantity && modifierSelected(grp, opt)) {
+                        <div class="mod-qty" (click)="$event.stopPropagation()">
+                          <button type="button" (click)="changeModifierQty(opt, -1, $event)">-</button>
+                          <span>{{ getModifierQty(opt) }}</span>
+                          <button type="button" (click)="changeModifierQty(opt, 1, $event)">+</button>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Special Instructions -->
+        <div class="sheet-section">
+          <div class="section-label">{{ languageService.text('ملاحظات خاصة (اختياري)', 'Special Instructions (Optional)') }}</div>
+          <input
+            type="text"
+            class="notes-input"
+            [(ngModel)]="specialInstructions"
+            [placeholder]="languageService.text('أضف أي ملاحظات للتحضير...', 'Add any preparation notes...')"
+          />
+        </div>
+
+        <!-- 3-COLUMN INFO HIGHLIGHTS STRIP (Prep Time, Availability, Category/Delivery) -->
+        @if (infoHighlights().length) {
+          <div class="highlights-strip">
+            @for (h of infoHighlights(); track $index) {
+              <div class="highlight-cell">
+                <div class="highlight-top">
+                  <i class="bi" [ngClass]="h.icon"></i>
+                  <span>{{ h.value }}</span>
+                </div>
+                <div class="highlight-label">{{ h.label }}</div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- STICKY BOTTOM ACTION BAR -->
+        @if (settingsService.settings().storeLayout?.onlineOrdering !== false && p.commerce?.mode !== 'Vehicle') {
+          <div class="showcase-action-bar">
+            @if (!isWeighedProduct || orderMode === 'pieces') {
+              <div class="qty-stepper">
+                <button
+                  type="button"
+                  class="qty-circle-btn"
+                  (click)="changePieces(1)"
+                  [disabled]="!p.isAvailable"
+                  [attr.aria-label]="languageService.text('زيادة', 'Increase')"
+                >
+                  <i class="bi bi-plus-lg"></i>
+                </button>
+                <span class="qty-num" [class.is-bump]="qtyBump()">{{ piecesCount }}</span>
+                <button
+                  type="button"
+                  class="qty-circle-btn"
+                  (click)="changePieces(-1)"
+                  [disabled]="piecesCount <= 1 || !p.isAvailable"
+                  [attr.aria-label]="languageService.text('إنقاص', 'Decrease')"
+                >
+                  <i class="bi bi-dash-lg"></i>
+                </button>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="btn-showcase-cart"
+              [class.is-success]="isSuccess()"
+              [disabled]="!p.isAvailable || isAdding"
+              (click)="onAddToCart(false)"
+            >
+              @if (isAdding) {
+                <i class="bi bi-hourglass-split"></i>
+                <span>{{ languageService.text('جاري الإضافة...', 'Adding...') }}</span>
+              } @else if (isSuccess()) {
+                <i class="bi bi-check2-circle"></i>
+                <span>{{ languageService.text('تمت الإضافة', 'Added!') }}</span>
+              } @else if (!p.isAvailable) {
+                <span>{{ languageService.text('غير متوفر حالياً', 'Out of Stock') }}</span>
+              } @else {
+                <i class="bi bi-cart3"></i>
+                <span>{{ languageService.text('أضف إلى السلة', 'Add to Cart') }}</span>
+                <span class="cart-total-pill">{{ calculatedEstimatedTotal }} {{ currencySymbol }}</span>
+              }
+            </button>
+          </div>
+        }
+      </div>
+    </article>
+
+    <!-- Related Products -->
+    @if (relatedProducts().length) {
+      <section class="showcase-related">
+        <h3>{{ languageService.text('منتجات مشابهة', 'You may also like') }}</h3>
+        <div class="related-grid">
+          @for (item of relatedProducts(); track item.id) {
+            <app-product-card [product]="item" (selectProduct)="openRelatedProduct($event)"></app-product-card>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Fullscreen Image Viewer -->
+    @if (showImageViewer()) {
+      <div class="image-viewer-overlay" [class.is-closing]="isClosingViewer()" (click)="closeImageViewer()">
+        <button type="button" class="viewer-close" (click)="closeImageViewer()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+        <img [src]="activeImageUrl() | imageUrl" [alt]="productTitle" (click)="$event.stopPropagation()" />
+      </div>
+    }
+  }
+</div>

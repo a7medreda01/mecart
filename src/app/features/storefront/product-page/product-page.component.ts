@@ -686,7 +686,7 @@ export class ProductPageComponent implements OnInit, OnDestroy {
   }
 
   openRelatedProduct(product: Product): void {
-    if (this.settingsService.settings()?.productDetailViewMode === 'page') {
+    if (this.settingsService.isPageProductMode()) {
       this.router.navigate(['/product', product.id]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {

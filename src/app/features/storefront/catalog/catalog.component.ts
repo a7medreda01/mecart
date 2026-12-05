@@ -327,7 +327,7 @@ export class CatalogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   openProductModal(product: Product) {
     if (!product) return;
-    if (this.settingsService.settings()?.productDetailViewMode === 'page') {
+    if (this.settingsService.isPageProductMode()) {
       this.router.navigate(['/product', product.id]);
       return;
     }

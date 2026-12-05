@@ -185,7 +185,7 @@ export class ProductCardComponent {
   }
 
   onSelect() {
-    if (this.settingsService.settings()?.productDetailViewMode === 'page') {
+    if (this.settingsService.isPageProductMode()) {
       this.router.navigate(['/product', this.product.id]);
     } else {
       this.selectProduct.emit(this.product);

@@ -149,7 +149,7 @@ export class HomeSectionsComponent {
 
   open(product: Product) {
     if (!product) return;
-    if (this.settings.settings()?.productDetailViewMode === 'page') {
+    if (this.settings.isPageProductMode()) {
       this.router.navigate(['/product', product.id]);
       return;
     }

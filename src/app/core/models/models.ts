@@ -171,8 +171,8 @@ export interface StorefrontSettings {
   showWhatsAppInMobileNav?: boolean;
   showCallInMobileNav?: boolean;
 
-  // Product Detail View Mode ('modal' | 'page')
-  productDetailViewMode?: 'modal' | 'page';
+  // Product Detail View Mode ('modal' | 'page' | 'showcase')
+  productDetailViewMode?: 'modal' | 'page' | 'showcase';
 
   // Checkout
   checkoutEnableDelivery?: boolean;
