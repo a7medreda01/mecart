@@ -1823,26 +1823,51 @@
   }
 
   .tab-save-footer {
-    position: static !important;
-    padding: 0.7rem 0.95rem !important;
-    gap: 0.75rem !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 12px !important;
-    background: #ffffff !important;
-    box-shadow: none !important;
-    margin-top: 0.35rem !important;
+    display: none !important;
+  }
 
-    .save-hint {
-      font-size: 0.78rem !important;
-      color: #64748b;
-    }
+  input[type="url"],
+  input[dir="ltr"] {
+    direction: ltr;
+    text-align: left;
+  }
 
-    button {
-      min-height: 36px !important;
-      padding: 0.45rem 1.1rem !important;
-      font-size: 0.84rem !important;
-      border-radius: 9px !important;
-      box-shadow: none !important;
+  .settings-disclosure,
+  .settings-form-grid,
+  .form-group,
+  .form-control {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Minimize verbose helper paragraphs/captions across settings forms */
+  .section-desc,
+  .card-subtitle,
+  .form-group > small.text-muted,
+  .form-group > p.text-muted,
+  .discount-rule-box small.text-muted,
+  .discount-rule-box p.text-muted,
+  .compression-settings-box p.section-desc,
+  .compression-settings-box .text-muted {
+    display: none !important;
+  }
+
+  .settings-grid > .form-group:has(> input[type=color]) {
+    grid-column: 1 / -1;
+    width: 100%;
+    padding: 0.8rem 0.95rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+
+    p {
+      margin: 0;
+      font-size: 0.78rem;
     }
   }
 

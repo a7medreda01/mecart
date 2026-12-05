@@ -24,7 +24,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
             <i class="bi bi-list"></i>
           </button>
 
-          <div class="studio-brand">
+          <div class="studio-brand" [title]="storeName()">
             <div class="studio-logo-mark">
               @if (storeLogo()) {
                 <img [src]="storeLogo()" [alt]="storeName()" />
@@ -34,12 +34,9 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
             </div>
             <div class="studio-brand-text">
               <div class="brand-line">
-                <strong>{{ storeName() }}</strong>
-                <span class="studio-badge">استوديو الإعدادات</span>
+                <span class="studio-badge">الإعدادات</span>
               </div>
               <small class="active-crumb">
-                <span>{{ studio.getActiveMeta().group }}</span>
-                <i class="bi bi-chevron-left"></i>
                 <span class="crumb-current">{{ studio.getActiveMeta().label }}</span>
               </small>
             </div>
@@ -72,7 +69,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
                 <span>جاري الحفظ...</span>
               } @else {
                 <i class="bi bi-check2-circle"></i>
-                <span>حفظ التغييرات</span>
+                <span>حفظ</span>
               }
             </button>
           }

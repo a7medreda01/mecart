@@ -5,10 +5,7 @@
       <div class="section-icon-badge">
         <i class="bi" [ngClass]="studio.getActiveMeta().icon"></i>
       </div>
-      <div>
-        <h1 class="section-heading">{{ studio.getActiveMeta().label }}</h1>
-        <p class="section-sub">{{ studio.getActiveMeta().description }}</p>
-      </div>
+      <h1 class="section-heading">{{ studio.getActiveMeta().label }}</h1>
     </div>
     @if (studio.canToolbarSave() && activeTab() !== 'domain' && activeTab() !== 'integrations' && activeTab() !== 'packages') {
       <button type="button" class="btn-primary section-save-btn" (click)="saveSettings(activeTab())" [disabled]="isSaving() || (activeTab() === 'foundation' && !level1Unlocked())">
@@ -17,7 +14,7 @@
           <span>جاري الحفظ...</span>
         } @else {
           <i class="bi bi-check2-circle"></i>
-          <span>حفظ القسم</span>
+          <span>حفظ</span>
         }
       </button>
     }
@@ -2313,37 +2310,36 @@
 
         <!-- 3. Social Media & Location Links -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-share-fill text-primary me-2"></i> 3. حسابات التواصل الاجتماعي وموقع المتجر <small>فيسبوك، إنستغرام، تيك توك، الخريطة</small></summary>
-          <p class="card-subtitle text-muted small mb-2">روابط المنصات والحسابات الاجتماعية وموقع المتجر على خرائط جوجل</p>
+          <summary><i class="bi bi-share-fill text-primary me-2"></i> 3. حسابات التواصل الاجتماعي وموقع المتجر</summary>
 
           <div class="settings-form-grid">
             <div class="form-group">
-              <label for="setFb" class="form-label fw-bold"><i class="bi bi-facebook text-primary me-1"></i> فيسبوك (Facebook):</label>
-              <input id="setFb" type="url" class="form-control" placeholder="https://facebook.com/..." [(ngModel)]="settings()!.facebookUrl" />
+              <label for="setFb" class="form-label fw-bold"><i class="bi bi-facebook text-primary me-1"></i> فيسبوك</label>
+              <input id="setFb" type="url" dir="ltr" class="form-control" placeholder="https://facebook.com/..." [(ngModel)]="settings()!.facebookUrl" />
             </div>
             <div class="form-group">
-              <label for="setInsta" class="form-label fw-bold"><i class="bi bi-instagram text-danger me-1"></i> إنستغرام (Instagram):</label>
-              <input id="setInsta" type="url" class="form-control" placeholder="https://instagram.com/..." [(ngModel)]="settings()!.instagramUrl" />
+              <label for="setInsta" class="form-label fw-bold"><i class="bi bi-instagram text-danger me-1"></i> إنستغرام</label>
+              <input id="setInsta" type="url" dir="ltr" class="form-control" placeholder="https://instagram.com/..." [(ngModel)]="settings()!.instagramUrl" />
             </div>
             <div class="form-group">
-              <label for="setTiktok" class="form-label fw-bold"><i class="bi bi-tiktok text-dark me-1"></i> تيك توك (TikTok):</label>
-              <input id="setTiktok" type="url" class="form-control" placeholder="https://tiktok.com/@..." [(ngModel)]="settings()!.tikTokUrl" />
+              <label for="setTiktok" class="form-label fw-bold"><i class="bi bi-tiktok text-dark me-1"></i> تيك توك</label>
+              <input id="setTiktok" type="url" dir="ltr" class="form-control" placeholder="https://tiktok.com/@..." [(ngModel)]="settings()!.tikTokUrl" />
             </div>
             <div class="form-group">
-              <label for="setYt" class="form-label fw-bold"><i class="bi bi-youtube text-danger me-1"></i> يوتيوب (YouTube):</label>
-              <input id="setYt" type="url" class="form-control" placeholder="https://youtube.com/@..." [(ngModel)]="settings()!.youTubeUrl" />
+              <label for="setYt" class="form-label fw-bold"><i class="bi bi-youtube text-danger me-1"></i> يوتيوب</label>
+              <input id="setYt" type="url" dir="ltr" class="form-control" placeholder="https://youtube.com/@..." [(ngModel)]="settings()!.youTubeUrl" />
             </div>
             <div class="form-group">
-              <label for="setTw" class="form-label fw-bold"><i class="bi bi-twitter-x text-dark me-1"></i> منصة إكس / تويتر (X):</label>
-              <input id="setTw" type="url" class="form-control" placeholder="https://x.com/..." [(ngModel)]="settings()!.twitterUrl" />
+              <label for="setTw" class="form-label fw-bold"><i class="bi bi-twitter-x text-dark me-1"></i> إكس (تويتر)</label>
+              <input id="setTw" type="url" dir="ltr" class="form-control" placeholder="https://x.com/..." [(ngModel)]="settings()!.twitterUrl" />
             </div>
             <div class="form-group">
-              <label for="setSnap" class="form-label fw-bold"><i class="bi bi-snapchat text-warning me-1"></i> سناب شات (Snapchat):</label>
-              <input id="setSnap" type="url" class="form-control" placeholder="https://snapchat.com/add/..." [(ngModel)]="settings()!.snapchatUrl" />
+              <label for="setSnap" class="form-label fw-bold"><i class="bi bi-snapchat text-warning me-1"></i> سناب شات</label>
+              <input id="setSnap" type="url" dir="ltr" class="form-control" placeholder="https://snapchat.com/add/..." [(ngModel)]="settings()!.snapchatUrl" />
             </div>
             <div class="form-group col-span-full">
-              <label for="setLoc" class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-danger me-1"></i> رابط الموقع على خرائط جوجل (Google Maps Location):</label>
-              <input id="setLoc" type="url" class="form-control" placeholder="https://maps.google.com/?q=..." [(ngModel)]="settings()!.locationUrl" />
+              <label for="setLoc" class="form-label fw-bold"><i class="bi bi-geo-alt-fill text-danger me-1"></i> موقع المتجر (خرائط جوجل)</label>
+              <input id="setLoc" type="url" dir="ltr" class="form-control" placeholder="https://maps.google.com/?q=..." [(ngModel)]="settings()!.locationUrl" />
             </div>
           </div>
         </details>
