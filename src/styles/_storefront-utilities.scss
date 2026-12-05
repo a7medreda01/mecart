@@ -5,7 +5,8 @@
   --store-border: var(--border-color, #e3e8ee);
   --store-nav-space: 88px;
   isolation: isolate;
-  app-header { display: block; position: sticky; top: 0; z-index: 1100; background: transparent; }
+  position: relative;
+  app-header { display: block; position: var(--header-position, sticky); top: 0; z-index: 1100; background: transparent; }
   .main-content { min-width: 0; }
 }
 
@@ -21,6 +22,26 @@ html.navbar-rounded .storefront-wrapper {
 
   .main-content:not(:has(app-section-hero-slider)) {
     padding-top: calc(env(safe-area-inset-top, 0px) + 74px);
+  }
+}
+
+html.navbar-rounded.header-unpinned .storefront-wrapper {
+  app-header {
+    position: relative;
+    top: 0;
+    inset-inline: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0;
+  }
+
+  &:has(.main-content app-section-hero-slider) app-header {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    inset-inline: 12px;
+    padding: 0;
+  }
+
+  .main-content:not(:has(app-section-hero-slider)) {
+    padding-top: 8px;
   }
 }
 

@@ -41,22 +41,21 @@
           (error)="onImageError($event)"
         />
         <div class="hero-gradient-top"></div>
-        <div class="hero-gradient-bottom"></div>
 
         <!-- Floating Top Action Bar -->
         <div class="hero-top-actions">
-          <button type="button" class="hero-circle-btn" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')">
+          <button type="button" class="hero-icon-btn" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')">
             <i class="bi" [ngClass]="languageService.isRtl() ? 'bi-arrow-right' : 'bi-arrow-left'"></i>
           </button>
 
           <div class="hero-right-actions">
-            <button type="button" class="hero-circle-btn hero-circle-btn--ghost" (click)="onShareProduct()" [attr.aria-label]="languageService.text('مشاركة', 'Share')">
+            <button type="button" class="hero-icon-btn" (click)="onShareProduct()" [attr.aria-label]="languageService.text('مشاركة', 'Share')">
               <i class="bi" [ngClass]="isCopied() ? 'bi-check2' : 'bi-share'"></i>
             </button>
             @if (settingsService.settings().enableWishlist !== false) {
               <button
                 type="button"
-                class="hero-circle-btn"
+                class="hero-icon-btn"
                 [class.is-liked]="wishlistService.isInWishlist(p.id)"
                 (click)="toggleWishlist()"
                 [attr.aria-label]="languageService.text('المفضلة', 'Wishlist')"
@@ -78,27 +77,6 @@
                 (click)="setImageIndex($index)"
                 [attr.aria-label]="'Image ' + ($index + 1)"
               ></button>
-            }
-          </div>
-        }
-
-        <!-- Store Location Overlay Bar -->
-        @if (storeLocationText || settingsService.settings().locationUrl) {
-          <div class="hero-location-bar">
-            <div class="loc-text">
-              <i class="bi bi-geo-alt-fill"></i>
-              <span>{{ storeLocationText || settingsService.settings().restaurantName }}</span>
-            </div>
-            @if (settingsService.settings().locationUrl) {
-              <a
-                class="loc-link-pill"
-                [href]="settingsService.settings().locationUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>{{ languageService.text('عرض الموقع', 'View Location') }}</span>
-                <i class="bi" [ngClass]="languageService.isRtl() ? 'bi-arrow-left' : 'bi-arrow-right'"></i>
-              </a>
             }
           </div>
         }
@@ -373,18 +351,6 @@
         }
       </div>
     </article>
-
-    <!-- Related Products -->
-    @if (relatedProducts().length) {
-      <section class="showcase-related">
-        <h3>{{ languageService.text('منتجات مشابهة', 'You may also like') }}</h3>
-        <div class="related-grid">
-          @for (item of relatedProducts(); track item.id) {
-            <app-product-card [product]="item" (selectProduct)="openRelatedProduct($event)"></app-product-card>
-          }
-        </div>
-      </section>
-    }
 
     <!-- Fullscreen Image Viewer -->
     @if (showImageViewer()) {

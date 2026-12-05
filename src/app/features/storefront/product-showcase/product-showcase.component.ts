@@ -20,7 +20,6 @@ import { MarketingPixelsService } from '../../../core/services/marketing-pixels.
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { VariantPickerComponent } from '../../../shared/components/variant-picker/variant-picker.component';
 import { ProductCommerceComponent } from '../../../shared/components/product-commerce/product-commerce.component';
-import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
 
 export interface ShowcaseSpecItem {
   label: string;
@@ -42,8 +41,7 @@ export interface ShowcaseHighlightItem {
     RouterModule,
     ImageUrlPipe,
     VariantPickerComponent,
-    ProductCommerceComponent,
-    ProductCardComponent
+    ProductCommerceComponent
   ],
   templateUrl: './product-showcase.component.html',
   styleUrl: './product-showcase.component.scss'
@@ -61,10 +59,8 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
 
   private routeSub?: Subscription;
   private productSub?: Subscription;
-  private relatedSub?: Subscription;
 
   readonly product = signal<Product | null>(null);
-  readonly relatedProducts = signal<Product[]>([]);
   readonly isLoading = signal<boolean>(true);
   readonly isClosing = signal<boolean>(false);
   readonly isClosingViewer = signal<boolean>(false);
@@ -218,7 +214,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.routeSub?.unsubscribe();
     this.productSub?.unsubscribe();
-    this.relatedSub?.unsubscribe();
   }
 
   get currencySymbol(): string {
@@ -329,7 +324,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.showFullDescription.set(false);
 
     this.productSub?.unsubscribe();
-    this.relatedSub?.unsubscribe();
 
     this.productSub = this.catalogService.getProductById(id).subscribe({
       next: p => {
@@ -337,7 +331,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
         this.isLoading.set(false);
         if (p) {
           this.initProductState(p);
-          this.loadRelated(p);
           this.pixels.track('ViewContent', { ids: [String(p.id)], value: this.variantPrice });
         }
       },
@@ -366,16 +359,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
         }
       }
     }
-  }
-
-  private loadRelated(p: Product): void {
-    if (!p.categoryId) return;
-    this.relatedSub = this.catalogService.getProducts({ categoryId: p.categoryId, pageSize: 6 }).subscribe({
-      next: res => {
-        this.relatedProducts.set((res.items || []).filter(item => item.id !== p.id).slice(0, 4));
-      },
-      error: () => this.relatedProducts.set([])
-    });
   }
 
   onVariantSelected(v: ProductVariant | null): void {
@@ -615,11 +598,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.isSuccess.set(true);
     this.toast.success(this.languageService.text(`تمت إضافة "${p.nameAr}" إلى السلة 🛒`, `Added "${p.nameEn || p.nameAr}" to cart 🛒`));
     setTimeout(() => this.isSuccess.set(false), 1200);
-  }
-
-  openRelatedProduct(p: Product): void {
-    this.router.navigate(['/product', p.id]);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   closeImageViewer(): void {
