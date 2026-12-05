@@ -145,6 +145,7 @@
           <div class="sheet-section">
             <app-variant-picker
               [variants]="p.variants || []"
+              [domain]="p.domain"
               (selected)="onVariantSelected($event)"
               (colorImages)="variantImages = $event; activeImageIndex.set(0)"
             ></app-variant-picker>
@@ -206,20 +207,21 @@
           }
         }
 
-        <!-- Specifications / Ingredients (2-Column Checklist like Reference UI) -->
+        <!-- Specifications / Ingredients (Smooth Centered Cards like Reference UI) -->
         @if (specItems().length) {
-          <div class="sheet-section">
-            <div class="section-label">{{ languageService.text('المكونات والمواصفات:', 'Ingredients & Specs:') }}</div>
-            <div class="specs-two-col">
+          <div class="sheet-section specs-card-wrapper">
+            <div class="section-label specs-header-label">
+              <i class="bi bi-info-circle-fill"></i>
+              <span>{{ languageService.text('المواصفات', 'Specifications') }}</span>
+            </div>
+            <div class="specs-cards-grid">
               @for (item of specItems(); track $index) {
-                <div class="spec-check-item">
-                  <i class="bi bi-check-circle-fill"></i>
-                  <div class="spec-text">
-                    <span class="spec-label">{{ item.label }}</span>
-                    @if (item.value) {
-                      <span class="spec-value">{{ item.value }}</span>
-                    }
-                  </div>
+                <div class="spec-mini-card">
+                  <i class="bi" [ngClass]="item.icon"></i>
+                  <span class="spec-label">{{ item.label }}</span>
+                  @if (item.value) {
+                    <span class="spec-value">{{ item.value }}</span>
+                  }
                 </div>
               }
             </div>
@@ -227,10 +229,10 @@
         }
 
         <!-- Allergy Notice -->
-        @if (p.allergyNotice?.trim()) {
+        @if (languageService.getAllergyNotice(p); as allergyText) {
           <div class="allergy-banner">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            <span>{{ p.allergyNotice }}</span>
+            <span>{{ allergyText }}</span>
           </div>
         }
 
@@ -341,10 +343,10 @@
               type="button"
               class="btn-showcase-cart btn-showcase-cart--outline"
               [class.is-success]="isSuccess()"
-              [disabled]="!p.isAvailable || isAdding"
+              [disabled]="!p.isAvailable || isAddingCart()"
               (click)="onAddToCart(false)"
             >
-              @if (isAdding) {
+              @if (isAddingCart()) {
                 <i class="bi bi-hourglass-split"></i>
                 <span>{{ languageService.text('جاري الإضافة...', 'Adding...') }}</span>
               } @else if (isSuccess()) {
@@ -359,11 +361,16 @@
             <button
               type="button"
               class="btn-showcase-buy-now"
-              [disabled]="!p.isAvailable || isAdding"
+              [disabled]="!p.isAvailable || isAddingBuyNow()"
               (click)="onAddToCart(true)"
             >
-              <i class="bi bi-lightning-charge-fill"></i>
-              <span>{{ languageService.text('شراء الآن', 'Buy Now') }}</span>
+              @if (isAddingBuyNow()) {
+                <i class="bi bi-hourglass-split"></i>
+                <span>{{ languageService.text('جاري التحويل...', 'Redirecting...') }}</span>
+              } @else {
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span>{{ languageService.text('شراء الآن', 'Buy Now') }}</span>
+              }
             </button>
           </div>
         } @else {
@@ -395,10 +402,10 @@
             type="button"
             class="btn-showcase-cart"
             [class.is-success]="isSuccess()"
-            [disabled]="!p.isAvailable || isAdding"
+            [disabled]="!p.isAvailable || isAddingCart()"
             (click)="onAddToCart(false)"
           >
-            @if (isAdding) {
+            @if (isAddingCart()) {
               <i class="bi bi-hourglass-split"></i>
               <span>{{ languageService.text('جاري الإضافة...', 'Adding...') }}</span>
             } @else if (isSuccess()) {

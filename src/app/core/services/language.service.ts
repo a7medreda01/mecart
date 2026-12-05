@@ -191,6 +191,21 @@ export class LanguageService {
     return grams >= 1000 ? `${grams / 1000} كجم` : `${grams} جم`;
   }
 
+  getAllergyNotice(p?: { allergyNotice?: string; specificationsJson?: string } | null): string {
+    if (!p) return '';
+    if (this.currentLang() === 'en' && p.specificationsJson) {
+      try {
+        const specs = JSON.parse(p.specificationsJson);
+        if (specs?.allergyNoticeEn?.trim()) {
+          return String(specs.allergyNoticeEn).trim();
+        }
+      } catch {
+        // ignore invalid JSON
+      }
+    }
+    return (p.allergyNotice || '').trim();
+  }
+
   getVariantColor(v?: { color?: string; colorEn?: string } | null): string {
     if (!v) return '';
     return this.currentLang() === 'en' && v.colorEn?.trim() ? v.colorEn.trim() : (v.color || '').trim();
@@ -239,7 +254,7 @@ export class LanguageService {
           flavor: { ar: 'النكهة', en: 'Flavor', icon: 'bi-stars' },
           flavor_ar: { ar: 'النكهة', en: 'Flavor', icon: 'bi-stars' }
         };
-        const skippedKeys = new Set(['unitSizeEn', 'originCountryEn', 'warrantyYearsEn', '__customEn', 'category']);
+        const skippedKeys = new Set(['unitSizeEn', 'originCountryEn', 'warrantyYearsEn', 'allergyNoticeEn', '__customEn', 'category']);
         const customEn = (specs['__customEn'] && typeof specs['__customEn'] === 'object') ? specs['__customEn'] : {};
         const commonCustomLabelsEn: Record<string, string> = {
           'المقاس': 'Size / Dimensions',

@@ -24,6 +24,7 @@ import { ProductCommerceComponent } from '../../../shared/components/product-com
 export interface ShowcaseSpecItem {
   label: string;
   value?: string;
+  icon: string;
 }
 
 export interface ShowcaseHighlightItem {
@@ -65,6 +66,8 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   readonly isClosing = signal<boolean>(false);
   readonly isClosingViewer = signal<boolean>(false);
   readonly isSuccess = signal<boolean>(false);
+  readonly isAddingCart = signal<boolean>(false);
+  readonly isAddingBuyNow = signal<boolean>(false);
   readonly isCopied = signal<boolean>(false);
   readonly showImageViewer = signal<boolean>(false);
   readonly activeImageIndex = signal<number>(0);
@@ -83,7 +86,6 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   multiSelectedModifiers: ModifierOption[] = [];
   modifierQuantities: Record<number, number> = {};
   specialInstructions = '';
-  isAdding = false;
 
   private touchStartX = 0;
   private touchCurrentX = 0;
@@ -125,7 +127,11 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     if (parsed.length > 0) {
       return parsed
         .filter(item => isAutoParts || item.label !== conditionLabel)
-        .map(item => ({ label: item.label, value: item.value }));
+        .map(item => ({
+          label: item.label,
+          value: item.value,
+          icon: item.icon || this.resolveSpecIcon(item.label, item.value)
+        }));
     }
 
     // Fallback for plain text / comma-separated ingredient lists
@@ -135,11 +141,26 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
         .split(/[\n,،]+/)
         .map(s => s.trim())
         .filter(Boolean)
-        .map(label => ({ label }));
+        .map(label => ({ label, icon: this.resolveSpecIcon(label) }));
     }
 
     return [];
   });
+
+  private resolveSpecIcon(label: string, value?: string): string {
+    const text = `${label} ${value || ''}`.toLowerCase();
+    if (/حرار|سبايسي|شط|spic|temp|heat/.test(text)) return 'bi-thermometer-half';
+    if (/يكفي|يُكفي|أفراد|فرد|شخص|أشخاص|serv|person|people|individual/.test(text)) return 'bi-people-fill';
+    if (/سعر|كالور|calor|kcal/.test(text)) return 'bi-fire';
+    if (/وزن|جرام|كجم|كيلو|weight|gram|kg/.test(text)) return 'bi-speedometer2';
+    if (/وقت|مدة|تحضير|دقيق|time|prep|min/.test(text)) return 'bi-clock-fill';
+    if (/نكه|طعم|flavor|taste/.test(text)) return 'bi-stars';
+    if (/مكون|حشو|خام|ingred|material/.test(text)) return 'bi-list-check';
+    if (/حجم|مقاس|أبعاد|سعة|size|dim/.test(text)) return 'bi-rulers';
+    if (/بلد|منشأ|صنع|origin|country/.test(text)) return 'bi-geo-alt-fill';
+    if (/ضمان|warrant/.test(text)) return 'bi-shield-check';
+    return 'bi-patch-check-fill';
+  }
 
   readonly infoHighlights = computed<ShowcaseHighlightItem[]>(() => {
     const p = this.product();
@@ -504,8 +525,12 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
 
   async onAddToCart(buyNow = false): Promise<void> {
     const p = this.product();
-    if (this.isAdding || this.isSuccess() || !p?.isAvailable) return;
-    if (buyNow && !this.settingsService.settings().enableBuyNow) return;
+    if (!p?.isAvailable) return;
+    if (buyNow) {
+      if (this.isAddingBuyNow() || !this.settingsService.settings().enableBuyNow) return;
+    } else {
+      if (this.isAddingCart() || this.isSuccess()) return;
+    }
     if (this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
 
     if (p.commerce?.mode === 'Vehicle') {
@@ -558,7 +583,11 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
       : this.piecesCount;
     const customGrams = this.isWeighedProduct ? this.calculatedEstimatedWeightGrams : undefined;
 
-    this.isAdding = true;
+    if (buyNow) {
+      this.isAddingBuyNow.set(true);
+    } else {
+      this.isAddingCart.set(true);
+    }
     let added = false;
     try {
       const args = [
@@ -581,7 +610,11 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
       this.toast.error(this.languageService.text('تعذر إضافة المنتج. حاول مرة أخرى.', 'Could not add product.'));
       return;
     } finally {
-      this.isAdding = false;
+      if (buyNow) {
+        this.isAddingBuyNow.set(false);
+      } else {
+        this.isAddingCart.set(false);
+      }
     }
 
     if (!added) return;
@@ -593,7 +626,9 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
 
     this.isSuccess.set(true);
     this.toast.success(this.languageService.text(`تمت إضافة "${p.nameAr}" إلى السلة 🛒`, `Added "${p.nameEn || p.nameAr}" to cart 🛒`));
-    setTimeout(() => this.isSuccess.set(false), 1200);
+    setTimeout(() => {
+      this.goBack();
+    }, 480);
   }
 
   closeImageViewer(): void {

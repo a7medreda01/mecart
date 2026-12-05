@@ -182,6 +182,7 @@ export class AdminCatalogComponent implements OnInit {
     allowOrderByWeight: false,
     preparationTimeMinutes: 0,
     allergyNotice: '',
+    allergyNoticeEn: '',
     displayOrder: 0,
     isAvailable: true,
     stockQuantity: 100 as number | null,
@@ -478,6 +479,7 @@ export class AdminCatalogComponent implements OnInit {
       allowOrderByWeight: false,
       preparationTimeMinutes: 0,
       allergyNotice: '',
+      allergyNoticeEn: '',
       displayOrder: 0,
       isAvailable: true,
       stockQuantity: 100,
@@ -587,6 +589,7 @@ export class AdminCatalogComponent implements OnInit {
       allowOrderByWeight: prod.allowOrderByWeight,
       preparationTimeMinutes: prod.preparationTimeMinutes,
       allergyNotice: prod.allergyNotice || '',
+      allergyNoticeEn: '',
       displayOrder: prod.displayOrder,
       isAvailable: prod.isAvailable,
       stockQuantity: prod.stockQuantity ?? 100,
@@ -660,6 +663,7 @@ export class AdminCatalogComponent implements OnInit {
     if (this.productForm.warrantyYears?.trim()) specs['warrantyYears'] = this.productForm.warrantyYears.trim();
     if (this.productForm.warrantyYearsEn?.trim()) specs['warrantyYearsEn'] = this.productForm.warrantyYearsEn.trim();
     if (this.productForm.powerVoltage?.trim()) specs['powerVoltage'] = this.productForm.powerVoltage.trim();
+    if (this.productForm.allergyNoticeEn?.trim()) specs['allergyNoticeEn'] = this.productForm.allergyNoticeEn.trim();
 
     const customEn: Record<string, { keyEn?: string; valueEn?: string }> = {};
     if (this.productForm.customSpecs && this.productForm.customSpecs.length > 0) {
@@ -699,6 +703,7 @@ export class AdminCatalogComponent implements OnInit {
     this.productForm.warrantyYears = '';
     this.productForm.warrantyYearsEn = '';
     this.productForm.powerVoltage = '';
+    this.productForm.allergyNoticeEn = '';
     this.productForm.customSpecs = [];
     this.specEnExpanded = {};
 
@@ -721,11 +726,12 @@ export class AdminCatalogComponent implements OnInit {
         if (obj['warrantyYears']) this.productForm.warrantyYears = obj['warrantyYears'];
         if (obj['warrantyYearsEn']) { this.productForm.warrantyYearsEn = obj['warrantyYearsEn']; this.specEnExpanded['warrantyYears'] = true; }
         if (obj['powerVoltage']) this.productForm.powerVoltage = obj['powerVoltage'];
+        if (obj['allergyNoticeEn']) { this.productForm.allergyNoticeEn = obj['allergyNoticeEn']; this.specEnExpanded['allergyNotice'] = true; }
 
         const standardKeys = new Set([
           'unitSize', 'unitSizeEn', 'originCountry', 'originCountryEn', 'storageType', 'activeIngredient',
           'dosageForm', 'requiresPrescription', 'oemNumber', 'compatibleVehicles',
-          'partCondition', 'warrantyYears', 'warrantyYearsEn', 'powerVoltage', 'category', '__customEn'
+          'partCondition', 'warrantyYears', 'warrantyYearsEn', 'powerVoltage', 'allergyNoticeEn', 'category', '__customEn'
         ]);
         const customEn = (obj['__customEn'] && typeof obj['__customEn'] === 'object') ? obj['__customEn'] : {};
 

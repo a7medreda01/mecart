@@ -152,7 +152,7 @@
         [attr.aria-label]="languageService.text('سلة الطلبات، ' + cartService.totalItemsCount() + ' منتج', 'Shopping cart, ' + cartService.totalItemsCount() + ' items')"
       >
         <div class="cart-icon-wrapper">
-          <i class="bi bi-cart3 cart-icon"></i>
+          <i class="bi bi-bag cart-icon"></i>
           @if (cartService.totalItemsCount() > 0 && settingsService.settings().showCartBadge !== false) {
             <span class="cart-badge">{{ cartService.totalItemsCount() }}</span>
           }

@@ -423,7 +423,7 @@
   .categories-scroll {
     display: flex;
     align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
     overflow-x: auto;
     padding: 6px 4px 12px 4px;
     scroll-snap-type: x proximity;
@@ -936,8 +936,8 @@
 .search-filter-section .search-capsule .search-input { min-height: 52px; padding-inline-start: 42px; padding-inline-end: 44px; }
 .search-filter-section .btn-filter-dark { width: 52px; height: 52px; box-shadow: none; border-radius: 14px; }
 .categories-row-section, .popular-section { margin-top: 24px; }
-.categories-row-section .categories-scroll { gap: 12px; padding-block: 7px; }
-.categories-row-section .category-item { width: 92px; min-width: 92px; max-width: 92px; background: transparent; border: 0; padding: 0; }
+.categories-row-section .categories-scroll { gap: 8px; padding-block: 7px; }
+.categories-row-section .category-item { width: 86px; min-width: 86px; max-width: 86px; background: transparent; border: 0; padding: 0; }
 .categories-row-section .category-item .category-label { font-size: 13px; line-height: 1.5; height: auto; }
 .categories-row-section .categories-header-mini { gap: 12px; margin-bottom: 8px; }
 .categories-row-section .categories-header-mini .categories-see-all, .popular-section .see-all-btn, .categories-visual-section .see-all-btn { color: var(--primary-color); font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; }

@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductVariant } from '../../../core/models/models';
 import { LanguageService } from '../../../core/services/language.service';
+import { SettingsService } from '../../../core/services/settings.service';
 
 @Component({
   selector: 'app-variant-picker',
@@ -21,8 +22,8 @@ import { LanguageService } from '../../../core/services/language.service';
           </div>
         }
         @if(hasSizes && (!hasColors || selectedColor || sizeOnlyVariants.length > 0)){
-          <h3>{{ languageService.text('المقاس', 'Size') }}</h3>
-          <div class="choices" [class.attention-row]="attention && hasSizes && (!hasColors || selectedColor) && !selectedId" [attr.aria-label]="languageService.text('المقاس', 'Size')">
+          <h3>{{ sizeLabel }}</h3>
+          <div class="choices" [class.attention-row]="attention && hasSizes && (!hasColors || selectedColor) && !selectedId" [attr.aria-label]="sizeLabel">
             @for(v of visibleSizes;track v.id){
               <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="choose(v)">
                 {{ languageService.getVariantSize(v) }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
@@ -57,12 +58,19 @@ import { LanguageService } from '../../../core/services/language.service';
 })
 export class VariantPickerComponent {
   readonly languageService = inject(LanguageService);
+  private readonly settingsService = inject(SettingsService);
   @Input() variants: ProductVariant[] = [];
+  @Input() domain?: string;
   @Input() attention = false;
   @Output() selected = new EventEmitter<ProductVariant|null>();
   @Output() colorImages = new EventEmitter<string[]>();
   selectedColor = '';
   selectedId = '';
+
+  get sizeLabel(): string {
+    const activeDomain = this.domain || this.settingsService.settings()?.defaultDomain;
+    return this.languageService.text(activeDomain === 'Restaurant' ? 'الحجم' : 'المقاس', 'Size');
+  }
 
   colorLabel(name: string): string {
     const match = this.variants.find(v => (v.color || '').trim() === name);
