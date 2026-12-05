@@ -167,25 +167,30 @@
 
         <!-- Weighed Item Selector -->
         @if (isWeighedProduct) {
-          <div class="sheet-section">
-            <div class="section-label">{{ languageService.text('طريقة الطلب', 'Order By') }}</div>
-            <div class="pills-row">
-              @if (p.allowOrderByPieces) {
-                <button type="button" class="pill-choice" [class.active]="orderMode === 'pieces'" (click)="orderMode = 'pieces'">
-                  {{ languageService.text('بالقطعة', 'By Piece') }}
-                </button>
-              }
-              @if (p.allowOrderByWeight) {
-                <button type="button" class="pill-choice" [class.active]="orderMode === 'weight'" (click)="orderMode = 'weight'">
-                  {{ languageService.text('بالوزن (جرام)', 'By Weight (g)') }}
-                </button>
-              }
+          <div class="sheet-section order-mode-box">
+            <div class="order-mode-inline">
+              <div class="section-label mb-0">{{ languageService.text('طريقة الطلب', 'Order By') }}</div>
+              <div class="pills-row">
+                @if (p.allowOrderByPieces) {
+                  <button type="button" class="pill-choice pill-choice--sm" [class.active]="orderMode === 'pieces'" (click)="orderMode = 'pieces'">
+                    {{ languageService.text('بالقطعة', 'By Piece') }}
+                  </button>
+                }
+                @if (p.allowOrderByWeight) {
+                  <button type="button" class="pill-choice pill-choice--sm" [class.active]="orderMode === 'weight'" (click)="orderMode = 'weight'">
+                    {{ languageService.text('بالوزن (جرام)', 'By Weight (g)') }}
+                  </button>
+                }
+              </div>
             </div>
             @if (orderMode === 'weight') {
-              <div class="weight-stepper">
-                <button type="button" (click)="changeWeight(-250)">-250</button>
-                <span>{{ customWeightGrams }} {{ languageService.text('جم', 'g') }}</span>
-                <button type="button" (click)="changeWeight(250)">+250</button>
+              <div class="weight-stepper-bar">
+                <span class="weight-bar-label">{{ languageService.text('الوزن المطلوب', 'Weight') }}</span>
+                <div class="weight-stepper">
+                  <button type="button" class="w-step-btn" (click)="changeWeight(250)">+250</button>
+                  <span class="w-step-val">{{ customWeightGrams }} <small>{{ languageService.text('جم', 'g') }}</small></span>
+                  <button type="button" class="w-step-btn" [disabled]="customWeightGrams <= 250" (click)="changeWeight(-250)">-250</button>
+                </div>
               </div>
             }
           </div>

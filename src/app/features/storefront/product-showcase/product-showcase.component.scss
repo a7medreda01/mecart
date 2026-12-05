@@ -33,17 +33,18 @@
 
 @media (min-width: 960px) {
   .showcase-page {
-    padding: 2rem 1.5rem 4rem;
+    padding: 2rem 1.5rem 3.5rem;
   }
 
   .showcase-shell {
-    max-width: 1040px;
+    max-width: 1080px;
     display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    border-radius: 28px;
+    grid-template-columns: 1.05fr 1.15fr;
+    border-radius: 26px 26px 0 0;
     overflow: hidden;
     box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
     border: 1px solid var(--sc-border);
+    border-bottom: none;
   }
 }
 
@@ -63,7 +64,8 @@
   @media (min-width: 960px) {
     position: relative;
     height: 100%;
-    min-height: 540px;
+    min-height: 500px;
+    max-height: 680px;
     touch-action: auto;
   }
 }
@@ -154,6 +156,17 @@
     i {
       animation: scHeartBeat 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+  }
+
+  @media (min-width: 960px) {
+    width: 40px;
+    height: 40px;
+    background: rgba(15, 23, 42, 0.44);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 1.08rem;
+    filter: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
   }
 }
 
@@ -313,7 +326,9 @@
   @media (min-width: 960px) {
     margin-top: 0;
     border-radius: 0;
-    padding: 28px 30px;
+    box-shadow: none;
+    padding: 32px 34px;
+    gap: 18px;
   }
 }
 
@@ -487,36 +502,91 @@
     cursor: not-allowed;
   }
 
+  &.pill-choice--sm {
+    padding: 5px 13px;
+    font-size: 0.78rem;
+  }
+
   .pill-price {
     font-size: 0.74rem;
     opacity: 0.9;
   }
 }
 
+.order-mode-box {
+  gap: 10px;
+}
+
+.order-mode-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.weight-stepper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.weight-bar-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--sc-muted);
+}
+
 .weight-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--sc-border);
-  background: #f8fafc;
-  align-self: flex-start;
+  gap: 8px;
 
-  button {
-    border: none;
+  .w-step-btn {
+    border: 1px solid rgba(15, 23, 42, 0.08);
     background: #ffffff;
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-weight: 700;
-    font-size: 0.82rem;
+    color: var(--sc-text);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-weight: 800;
+    font-size: 0.78rem;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: transform 0.14s ease, background-color 0.15s ease, color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--sc-accent);
+      color: var(--sc-accent-text);
+      border-color: var(--sc-accent);
+    }
+
+    &:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
   }
 
-  span {
-    font-weight: 800;
-    font-size: 0.88rem;
+  .w-step-val {
+    min-width: 60px;
+    text-align: center;
+    font-weight: 900;
+    font-size: 0.9rem;
+    color: var(--sc-text);
+
+    small {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--sc-muted);
+    }
   }
 }
 
@@ -798,18 +868,55 @@
 
   @media (min-width: 960px) {
     position: sticky;
-    bottom: 16px;
-    max-width: 1040px;
-    margin: 18px auto 0;
-    border-radius: 22px;
+    bottom: 12px;
+    max-width: 1080px;
+    margin: 0 auto;
+    border-radius: 0 0 26px 26px;
     border: 1px solid var(--sc-border);
-    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1);
-    padding: 14px 22px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.09);
+    padding: 16px 30px;
+    justify-content: space-between;
 
     &.has-buy-now {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+    }
+
+    &:not(.has-buy-now) .btn-showcase-cart {
+      max-width: 420px;
+    }
+
+    .action-top-meta {
+      gap: 18px;
+    }
+
+    .action-total-summary {
+      small {
+        font-size: 0.88rem;
+      }
+
+      strong {
+        font-size: 1.25rem;
+      }
+    }
+
+    .btn-showcase-cart--outline {
+      background: transparent;
+      color: var(--sc-accent);
+      border: 1.5px solid var(--sc-accent);
+      box-shadow: none;
+
+      &:hover:not(:disabled) {
+        background: rgba(15, 23, 42, 0.04);
+      }
+
+      &.is-success {
+        background: #16a34a;
+        border-color: #16a34a;
+        color: #ffffff;
+      }
     }
   }
 }
@@ -847,7 +954,8 @@
   flex: 1;
 
   @media (min-width: 960px) {
-    max-width: 440px;
+    max-width: 460px;
+    gap: 12px;
   }
 }
 
@@ -971,9 +1079,13 @@
    RELATED PRODUCTS & SKELETON & VIEWER
    ========================================================= */
 .showcase-related {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 2rem auto 0;
   padding: 0 16px;
+
+  @media (min-width: 960px) {
+    padding: 0;
+  }
 
   h3 {
     font-size: 1.15rem;

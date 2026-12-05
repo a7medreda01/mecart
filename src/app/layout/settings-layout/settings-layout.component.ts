@@ -624,7 +624,10 @@ export class SettingsLayoutComponent {
   readonly sidebarOpen = signal(false);
   readonly storeName = computed(() => this.settingsService.settings().restaurantName || 'المتجر');
   readonly storeLogo = computed(() => this.settingsService.settings().logoUrl || '');
-  readonly isPlatformAdmin = computed(() => this.authService.currentAdmin()?.isPlatformAdmin === true);
+  readonly isPlatformAdmin = computed(() => {
+    const admin = this.authService.currentAdmin();
+    return admin?.isPlatformAdmin === true || admin?.isSupportSession === true;
+  });
 
   readonly showSaveInToolbar = computed(() => {
     const tab = this.studio.activeTab();
