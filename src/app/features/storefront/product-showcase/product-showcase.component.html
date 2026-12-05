@@ -44,13 +44,14 @@
           [src]="activeImageUrl() | imageUrl"
           [alt]="productTitle"
           class="showcase-hero-img"
+          [style.filter]="heroBrightness()"
           (click)="showImageViewer.set(true)"
           (error)="onImageError($event)"
         />
         <div class="hero-gradient-top"></div>
 
         <!-- Floating Top Action Bar -->
-        <div class="hero-top-actions">
+        <div class="hero-top-actions" [class.is-over-sheet]="isHeaderOverSheet()">
           <button type="button" class="hero-icon-btn" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')">
             <i class="bi" [ngClass]="languageService.isRtl() ? 'bi-arrow-right' : 'bi-arrow-left'"></i>
           </button>
@@ -88,9 +89,14 @@
           </div>
         }
 
-        <!-- Floating Category / Status Pills on Bottom of Hero Image -->
+        <!-- Floating Category / Status Pills on Bottom of Hero Image (fades out on scroll) -->
         @if (p.categoryNameAr || discountPercent > 0 || !p.isAvailable) {
-          <div class="hero-bottom-badges">
+          <div
+            class="hero-bottom-badges"
+            [style.opacity]="badgeScrollOpacity()"
+            [style.transform]="badgeScrollTransform()"
+            [style.pointer-events]="badgeScrollOpacity() < 0.15 ? 'none' : 'auto'"
+          >
             @if (p.categoryNameAr) {
               <span class="hero-badge-category">{{ p.categoryNameAr }}</span>
             }

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -75,6 +75,18 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   readonly activeImageIndex = signal<number>(0);
   readonly showFullDescription = signal<boolean>(false);
   readonly qtyBump = signal<boolean>(false);
+  readonly scrollY = signal<number>(0);
+  readonly badgeScrollOpacity = computed<number>(() => Math.max(0, 1 - this.scrollY() / 80));
+  readonly badgeScrollTransform = computed<string>(() => `translateY(${Math.min(18, this.scrollY() * 0.22)}px)`);
+  readonly heroBrightness = computed<string | null>(() => this.scrollY() > 10 ? `brightness(${Math.max(0.68, 1 - this.scrollY() / 900)})` : null);
+  readonly isHeaderOverSheet = computed<boolean>(() => this.scrollY() > 250);
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (typeof window !== 'undefined') {
+      this.scrollY.set(Math.max(0, window.scrollY));
+    }
+  }
 
   // Interactive selection state
   selectedVariant: ProductVariant | null = null;
