@@ -40,7 +40,6 @@
     <article class="showcase-shell">
       <!-- HERO MEDIA SECTION -->
       <div class="showcase-hero" (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()" (touchcancel)="onTouchEnd()">
-        <div class="hero-drag-handle" aria-hidden="true"></div>
         <img
           [src]="activeImageUrl() | imageUrl"
           [alt]="productTitle"
@@ -285,17 +284,6 @@
           }
         }
 
-        <!-- Special Instructions -->
-        <div class="sheet-section">
-          <div class="section-label">{{ languageService.text('ملاحظات خاصة (اختياري)', 'Special Instructions (Optional)') }}</div>
-          <input
-            type="text"
-            class="notes-input"
-            [(ngModel)]="specialInstructions"
-            [placeholder]="languageService.text('أضف أي ملاحظات للتحضير...', 'Add any preparation notes...')"
-          />
-        </div>
-
         <!-- 3-COLUMN INFO HIGHLIGHTS STRIP (Icon + Value only) -->
         @if (infoHighlights().length) {
           <div class="highlights-strip">
@@ -309,6 +297,17 @@
             }
           </div>
         }
+
+        <!-- Compact Special Instructions (Last section) -->
+        <div class="sheet-section notes-section-compact">
+          <div class="section-label notes-label-sm">{{ languageService.text('ملاحظات (اختياري)', 'Notes (Optional)') }}</div>
+          <input
+            type="text"
+            class="notes-input notes-input-sm"
+            [(ngModel)]="specialInstructions"
+            [placeholder]="languageService.text('أضف ملاحظة...', 'Add a note...')"
+          />
+        </div>
       </div>
     </article>
 

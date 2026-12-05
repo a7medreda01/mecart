@@ -410,7 +410,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
       this.touchStartX = e.touches[0].clientX;
       this.touchCurrentX = this.touchStartX;
       this.touchStartY = e.touches[0].clientY;
-      this.pullEligible = typeof window === 'undefined' || window.scrollY <= 8;
+      this.pullEligible = true;
     }
   }
 
@@ -423,10 +423,10 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     const dx = Math.abs(x - this.touchStartX);
     const dy = y - this.touchStartY;
 
-    if (this.pullEligible && dy > 10 && dy > dx * 1.15) {
+    if (this.pullEligible && dy > 6 && dy > dx * 1.1) {
       if (e.cancelable) e.preventDefault();
       this.isPullingDown.set(true);
-      this.pullOffsetY.set(Math.min(220, Math.round(dy * 0.72)));
+      this.pullOffsetY.set(Math.min(220, Math.round(dy * 0.85)));
     } else if (this.isPullingDown() && dy <= 0) {
       this.pullOffsetY.set(0);
     }
@@ -436,7 +436,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     if (this.isPullingDown()) {
       const pulled = this.pullOffsetY();
       this.isPullingDown.set(false);
-      if (pulled >= 85) {
+      if (pulled >= 48) {
         this.goBack();
         return;
       }
@@ -681,7 +681,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.isClosing.set(true);
     setTimeout(() => {
       this.performNavigateBack();
-    }, 220);
+    }, 160);
   }
 
   private performNavigateBack(): void {
