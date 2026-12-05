@@ -25,11 +25,18 @@
         @for (link of storeLinks(); track link.path) {
           @if (link.path !== 'users' || canManageUsers()) {
             @if (link.path === 'settings') {
-              <a href="/admin/settings" target="_blank" rel="noopener noreferrer" (click)="closeSidebar()" class="nav-item">
-                <i [class]="'bi bi-' + link.icon"></i>
-                <span>{{ link.label }}</span>
-                <i class="bi bi-box-arrow-up-left nav-external"></i>
-              </a>
+              @if (authService.currentAdmin()?.isSupportSession) {
+                <a routerLink="/admin/settings" (click)="closeSidebar()" class="nav-item">
+                  <i [class]="'bi bi-' + link.icon"></i>
+                  <span>{{ link.label }}</span>
+                </a>
+              } @else {
+                <a href="/admin/settings" target="_blank" rel="noopener noreferrer" (click)="closeSidebar()" class="nav-item">
+                  <i [class]="'bi bi-' + link.icon"></i>
+                  <span>{{ link.label }}</span>
+                  <i class="bi bi-box-arrow-up-left nav-external"></i>
+                </a>
+              }
             } @else {
               <a [routerLink]="'/admin/' + link.path" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
                 <i [class]="'bi bi-' + link.icon"></i>
@@ -152,16 +159,27 @@
 
         <span class="topbar-date">{{ todayDate | date:'d MMMM yyyy' }}</span>
         @if (!isPlatform()) {
-          <a
-            href="/admin/settings"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-store-link"
-            title="فتح استوديو إعدادات المتجر في تبويب جديد"
-            aria-label="فتح إعدادات المتجر في تبويب جديد"
-          >
-            <i class="bi bi-sliders2"></i>
-          </a>
+          @if (authService.currentAdmin()?.isSupportSession) {
+            <a
+              routerLink="/admin/settings"
+              class="btn-store-link"
+              title="فتح استوديو إعدادات المتجر"
+              aria-label="فتح إعدادات المتجر"
+            >
+              <i class="bi bi-sliders2"></i>
+            </a>
+          } @else {
+            <a
+              href="/admin/settings"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-store-link"
+              title="فتح استوديو إعدادات المتجر في تبويب جديد"
+              aria-label="فتح إعدادات المتجر في تبويب جديد"
+            >
+              <i class="bi bi-sliders2"></i>
+            </a>
+          }
         }
       </div>
     </header>
