@@ -486,6 +486,24 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.selectedPrepOption = opt;
   }
 
+  hasLongPrepOptions(group: { options?: PreparationOption[] }): boolean {
+    return (group.options || []).some(opt => {
+      const label = this.languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) || '';
+      return label.trim().length > 20;
+    });
+  }
+
+  hasLongModifierOptions(group: ModifierGroup): boolean {
+    return (group.options || []).some(opt => {
+      const label = this.languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) || '';
+      return opt.allowQuantity || label.trim().length > 18;
+    });
+  }
+
+  getModifierUnitLabel(opt: ModifierOption): string {
+    return (this.languageService.text(opt.unitLabelAr || '', opt.unitLabelEn || opt.unitLabelAr || '') || '').trim();
+  }
+
   modifierSelected(group: ModifierGroup, opt: ModifierOption): boolean {
     return this.selectedModifiersByGroup[group.id]?.id === opt.id
       || this.multiSelectedModifiers.some(m => m.id === opt.id);

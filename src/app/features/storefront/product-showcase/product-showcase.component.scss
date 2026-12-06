@@ -510,7 +510,73 @@
   .pill-price {
     font-size: 0.74rem;
     opacity: 0.9;
+    white-space: nowrap;
   }
+}
+
+.prep-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prep-option-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  border: 1.5px solid var(--sc-border);
+  background: #f8fafc;
+  color: var(--sc-text);
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+
+  &.active {
+    border-color: var(--sc-accent);
+    background: color-mix(in srgb, var(--sc-accent) 6%, #ffffff);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+
+    .prep-card-main i {
+      color: var(--sc-accent);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.prep-card-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+
+  i {
+    font-size: 0.95rem;
+    color: var(--sc-muted);
+    flex-shrink: 0;
+  }
+}
+
+.prep-card-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.prep-card-price {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--sc-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .order-mode-box {
@@ -673,14 +739,18 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 8px;
+
+  &.modifiers-grid--single {
+    grid-template-columns: 1fr;
+  }
 }
 
 .modifier-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 11px;
+  gap: 10px;
+  padding: 9px 12px;
   border-radius: 12px;
   border: 1.5px solid var(--sc-border);
   background: #f8fafc;
@@ -689,7 +759,7 @@
 
   &.selected {
     border-color: var(--sc-accent);
-    background: rgba(217, 28, 43, 0.06);
+    background: color-mix(in srgb, var(--sc-accent) 6%, #ffffff);
   }
 
   &.disabled {
@@ -701,25 +771,35 @@
 .mod-main {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: 7px;
+  font-size: 0.82rem;
   font-weight: 600;
+  min-width: 0;
+  flex: 1;
 
   i {
     color: var(--sc-accent);
+    flex-shrink: 0;
+  }
+
+  .mod-name {
+    line-height: 1.4;
   }
 }
 
 .mod-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .mod-price {
-  font-size: 0.74rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 800;
   color: var(--sc-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mod-qty {

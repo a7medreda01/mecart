@@ -282,12 +282,12 @@
                       [attr.aria-pressed]="selectedPrepOption?.id === opt.id"
                       (click)="selectPrep(opt)"
                     >
-                      <div class="d-flex align-items-center gap-2">
+                      <div class="d-flex align-items-center gap-2 opt-main">
                         <i class="bi" [class.bi-check-circle-fill]="selectedPrepOption?.id === opt.id" [class.bi-circle]="selectedPrepOption?.id !== opt.id"></i>
                         <span class="opt-name">{{ languageService.getLocalizedName(opt) }}</span>
                       </div>
                       @if (opt.price) {
-                        <span class="opt-price">+ {{ opt.price }} {{ currencySymbol }}</span>
+                        <bdi class="opt-price">+ {{ opt.price }} {{ currencySymbol }}</bdi>
                       }
                     </button>
                   }

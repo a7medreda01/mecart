@@ -203,24 +203,48 @@
               <div class="section-label">
                 {{ languageService.text(grp.nameAr, grp.nameEn || grp.nameAr) }}:
               </div>
-              <div class="pills-row">
-                @for (opt of grp.options; track opt.id) {
-                  <button
-                    type="button"
-                    class="pill-choice"
-                    [class.active]="selectedPrepOption?.id === opt.id"
-                    [disabled]="!opt.isAvailable"
-                    (click)="selectPrep(opt)"
-                  >
-                    <span>{{ languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) }}</span>
-                    @if (opt.price > 0) {
-                      <small class="pill-price">
-                        {{ opt.pricingType === 'FinalPrice' ? '' : '+' }}{{ opt.price }} {{ currencySymbol }}
-                      </small>
-                    }
-                  </button>
-                }
-              </div>
+              @if (hasLongPrepOptions(grp)) {
+                <div class="prep-cards-list">
+                  @for (opt of grp.options; track opt.id) {
+                    <button
+                      type="button"
+                      class="prep-option-card"
+                      [class.active]="selectedPrepOption?.id === opt.id"
+                      [disabled]="!opt.isAvailable"
+                      (click)="selectPrep(opt)"
+                    >
+                      <div class="prep-card-main">
+                        <i class="bi" [ngClass]="selectedPrepOption?.id === opt.id ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                        <span class="prep-card-name">{{ languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) }}</span>
+                      </div>
+                      @if (opt.price > 0) {
+                        <bdi class="prep-card-price">
+                          {{ opt.pricingType === 'FinalPrice' ? '' : '+' }}{{ opt.price }} {{ currencySymbol }}
+                        </bdi>
+                      }
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="pills-row">
+                  @for (opt of grp.options; track opt.id) {
+                    <button
+                      type="button"
+                      class="pill-choice"
+                      [class.active]="selectedPrepOption?.id === opt.id"
+                      [disabled]="!opt.isAvailable"
+                      (click)="selectPrep(opt)"
+                    >
+                      <span>{{ languageService.text(opt.nameAr, opt.nameEn || opt.nameAr) }}</span>
+                      @if (opt.price > 0) {
+                        <small class="pill-price">
+                          {{ opt.pricingType === 'FinalPrice' ? '' : '+' }}{{ opt.price }} {{ currencySymbol }}
+                        </small>
+                      }
+                    </button>
+                  }
+                </div>
+              }
             </div>
           }
         }
@@ -266,7 +290,7 @@
                   <span class="req-tag">{{ languageService.text('مطلوب', 'Required') }}</span>
                 }
               </div>
-              <div class="modifiers-grid">
+              <div class="modifiers-grid" [class.modifiers-grid--single]="hasLongModifierOptions(grp)">
                 @for (opt of grp.options; track opt.id) {
                   <div
                     class="modifier-chip"
@@ -280,7 +304,7 @@
                     </div>
                     <div class="mod-meta">
                       @if (opt.price > 0) {
-                        <span class="mod-price">+{{ opt.price }} {{ currencySymbol }}</span>
+                        <bdi class="mod-price">+{{ opt.price }} {{ currencySymbol }}{{ opt.allowQuantity && getModifierUnitLabel(opt) ? ' / ' + getModifierUnitLabel(opt) : '' }}</bdi>
                       }
                       @if (opt.allowQuantity && modifierSelected(grp, opt)) {
                         <div class="mod-qty" (click)="$event.stopPropagation()">
