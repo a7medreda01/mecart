@@ -321,10 +321,6 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
     });
 
     setTimeout(() => this.map?.invalidateSize(), 150);
-
-    if (!this.initialLat && !this.initialLng && typeof navigator !== 'undefined' && navigator.geolocation) {
-      this.locateMe(true);
-    }
   }
 
   ngOnDestroy(): void {
@@ -349,31 +345,21 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
     }
 
     this.isLocating.set(true);
-    const onSuccess = (pos: GeolocationPosition) => {
-      this.isLocating.set(false);
-      this.setPin(pos.coords.latitude, pos.coords.longitude, true, 16);
-    };
-    const onFinalError = () => {
-      this.isLocating.set(false);
-      if (!silent) {
-        this.toast.error(this.languageService.text('يرجى السماح بالوصول للموقع أو تحديده يدوياً على الخريطة.', 'Please allow location access or pick your spot on the map.'));
-      }
-    };
-
     navigator.geolocation.getCurrentPosition(
-      onSuccess,
+      pos => {
+        this.isLocating.set(false);
+        this.setPin(pos.coords.latitude, pos.coords.longitude, true, 16);
+      },
       err => {
-        if (err?.code === 2 || err?.code === 3) {
-          navigator.geolocation.getCurrentPosition(
-            onSuccess,
-            onFinalError,
-            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-          );
-        } else {
-          onFinalError();
+        this.isLocating.set(false);
+        if (!silent) {
+          const msg = err?.code === 1
+            ? this.languageService.text('إذن الموقع مرفوض في المتصفح/إعدادات الهاتف — يمكنك تحريك الدبوس يدوياً على الخريطة.', 'Location permission is blocked in browser/device settings — you can drag the pin on the map.')
+            : this.languageService.text('تعذر التقاط الإشارة، حرك الدبوس يدوياً على الخريطة.', 'Could not get GPS signal; drag the pin on the map.');
+          this.toast.info(msg);
         }
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
     );
   }
 

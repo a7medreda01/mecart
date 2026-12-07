@@ -155,7 +155,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return { lat: 30.0444, lng: 31.2357 };
   }
 
-  async detectCurrentLocation(): Promise<void> {
+  detectCurrentLocation(): void {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.toast.error(this.languageService.text('المتصفح لا يدعم تحديد الموقع تلقائياً.', 'Geolocation is not supported.'));
       this.showLocationPicker.set(true);
@@ -163,61 +163,47 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
 
     this.isDetectingGps.set(true);
-    const onSuccess = async (pos: GeolocationPosition) => {
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-      this.deliveryLatitude.set(lat);
-      this.deliveryLongitude.set(lng);
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        this.deliveryLatitude.set(lat);
+        this.deliveryLongitude.set(lng);
 
-      if (!this.streetAddress.trim()) {
-        try {
-          const lang = this.languageService.currentLang() === 'en' ? 'en' : 'ar';
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${lang}`);
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data?.address;
-            if (addr) {
-              const parts = [addr.road || addr.neighbourhood || addr.suburb, addr.city || addr.town || addr.state].filter(Boolean);
-              const text = parts.join(' - ');
-              if (text) {
-                this.streetAddress = text;
-                this.onAddressChange();
+        if (!this.streetAddress.trim()) {
+          try {
+            const lang = this.languageService.currentLang() === 'en' ? 'en' : 'ar';
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${lang}`);
+            if (res.ok) {
+              const data = await res.json();
+              const addr = data?.address;
+              if (addr) {
+                const parts = [addr.road || addr.neighbourhood || addr.suburb, addr.city || addr.town || addr.state].filter(Boolean);
+                const text = parts.join(' - ');
+                if (text) {
+                  this.streetAddress = text;
+                  this.onAddressChange();
+                }
               }
             }
+          } catch {
+            // Optional reverse geocode
           }
-        } catch {
-          // Optional reverse geocode
         }
-      }
 
-      this.isDetectingGps.set(false);
-      this.toast.success(this.languageService.text('تم تحديد موقعك الحالي بنجاح 📍', 'Current location detected successfully'));
-    };
-
-    const onFinalError = (err: GeolocationPositionError) => {
-      this.isDetectingGps.set(false);
-      if (err?.code === 1) {
-        this.toast.info(this.languageService.text('يرجى السماح بالوصول للموقع أو تحديده على الخريطة.', 'Please allow location permission or pick on the map.'));
-      } else {
-        this.toast.info(this.languageService.text('تعذر تحديد الموقع تلقائياً، اختر موقعك من الخريطة.', 'Could not detect location automatically; please pick on the map.'));
-      }
-      this.showLocationPicker.set(true);
-    };
-
-    navigator.geolocation.getCurrentPosition(
-      onSuccess,
-      err => {
-        if (err?.code === 2 || err?.code === 3) {
-          navigator.geolocation.getCurrentPosition(
-            onSuccess,
-            onFinalError,
-            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-          );
-        } else {
-          onFinalError(err);
-        }
+        this.isDetectingGps.set(false);
+        this.toast.success(this.languageService.text('تم تحديد موقعك الحالي بنجاح 📍', 'Current location detected successfully'));
       },
-      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
+      err => {
+        this.isDetectingGps.set(false);
+        if (err?.code === 1) {
+          this.toast.info(this.languageService.text('يرجى السماح بإذن الموقع من المتصفح/إعدادات الهاتف أو تحديده على الخريطة.', 'Please allow location access in browser/device settings or pick on the map.'));
+        } else {
+          this.toast.info(this.languageService.text('تعذر تحديد الموقع تلقائياً، اختر موقعك من الخريطة.', 'Could not detect location automatically; please pick on the map.'));
+        }
+        this.showLocationPicker.set(true);
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
     );
   }
 
