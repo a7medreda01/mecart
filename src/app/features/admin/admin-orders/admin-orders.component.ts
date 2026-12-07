@@ -431,6 +431,34 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     });
   }
 
+  getGoogleMapsUrl(order: Order): string {
+    if (order.deliveryLatitude == null || order.deliveryLongitude == null) return '';
+    return `https://www.google.com/maps?q=${order.deliveryLatitude},${order.deliveryLongitude}`;
+  }
+
+  copyOrderLocationLink(order: Order): void {
+    const url = this.getGoogleMapsUrl(order);
+    if (!url) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(
+        () => this.toast.success('تم نسخ رابط موقع العميل بنجاح 📍'),
+        () => this.toast.error('تعذر نسخ الرابط، يمكنك فتح الخريطة ونسخها يدوياً.')
+      );
+    }
+  }
+
+  getDriverWhatsAppShareUrl(order: Order): string {
+    const mapUrl = this.getGoogleMapsUrl(order);
+    const lines = [
+      `طلب رقم: #${order.orderNumber}`,
+      `العميل: ${order.customerName}`,
+      `الهاتف: ${order.customerPhone}`,
+      order.deliveryAddress ? `العنوان: ${order.deliveryAddress}` : '',
+      mapUrl ? `اللوكيشن على الخريطة: ${mapUrl}` : ''
+    ].filter(Boolean);
+    return `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+  }
+
   getStatusLabel(status: string): string {
     const map: Record<string, string> = {
       Placed: 'تم استلام الطلب',

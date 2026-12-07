@@ -414,6 +414,8 @@ export interface CreateOrderRequest {
   paymentMethod: PaymentMethod;
   deliveryZoneId?: number;
   deliveryAddress?: string;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
   notes?: string;
   couponCode?: string;
   scheduledFor?: string;
@@ -507,6 +509,8 @@ export interface Order {
   deliveryZoneId?: number;
   deliveryZoneName?: string;
   deliveryAddress?: string;
+  deliveryLatitude?: number;
+  deliveryLongitude?: number;
   deliveryFee: number;
   discountAmount: number;
   discountDescription?: string;
@@ -575,6 +579,8 @@ export interface CustomerAddress {
   landmark?: string;
   isDefault: boolean;
   deliveryZoneId?: number;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface CustomerProfile {

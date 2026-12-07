@@ -145,6 +145,39 @@
               ></textarea>
             </div>
 
+            <!-- Map & GPS Location Picker -->
+            <div class="location-picker-row mb-2">
+              <button type="button" class="btn-loc-action" (click)="detectCurrentLocation()" [disabled]="isDetectingGps()">
+                @if (isDetectingGps()) {
+                  <span class="spinner-border spinner-border-sm"></span>
+                } @else {
+                  <i class="bi bi-crosshair"></i>
+                }
+                <span>{{ languageService.text('موقعي الحالي', 'My Current Location') }}</span>
+              </button>
+              <button type="button" class="btn-loc-action btn-loc-action--map" (click)="showLocationPicker.set(true)">
+                <i class="bi bi-map-fill"></i>
+                <span>{{ languageService.text('اختيار من الخريطة', 'Pick on Map') }}</span>
+              </button>
+            </div>
+
+            @if (deliveryLatitude() !== null && deliveryLongitude() !== null) {
+              <div class="location-picked-badge mb-2">
+                <div class="loc-badge-info">
+                  <i class="bi bi-geo-alt-fill text-success"></i>
+                  <span>{{ languageService.text('تم تحديد موقع التوصيل على الخريطة', 'Delivery location pinned on map') }}</span>
+                </div>
+                <div class="loc-badge-actions">
+                  <button type="button" class="btn-loc-mini" (click)="showLocationPicker.set(true)">
+                    {{ languageService.text('تعديل', 'Edit') }}
+                  </button>
+                  <button type="button" class="btn-loc-mini btn-loc-mini--remove" (click)="clearLocation()" [attr.aria-label]="languageService.text('إزالة الموقع', 'Remove location')">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </div>
+              </div>
+            }
+
             <!-- Auto Zone Resolution Status -->
             @if (isResolvingZone()) {
               <div class="zone-status-pill resolving">
@@ -907,4 +940,16 @@
     </div>
   </div>
 }
+}
+
+<!-- Interactive Map Location Picker Modal -->
+@if (showLocationPicker()) {
+  <app-location-picker-modal
+    [initialLat]="deliveryLatitude()"
+    [initialLng]="deliveryLongitude()"
+    [defaultLat]="defaultMapCenter.lat"
+    [defaultLng]="defaultMapCenter.lng"
+    (confirmed)="onLocationPicked($event)"
+    (close)="showLocationPicker.set(false)"
+  />
 }

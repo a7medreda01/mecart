@@ -344,6 +344,39 @@
                 <span class="val">{{ selectedOrder()!.deliveryAddress }}</span>
               </div>
             }
+            @if (selectedOrder()!.deliveryLatitude != null && selectedOrder()!.deliveryLongitude != null) {
+              <div class="detail-row full-width order-location-row">
+                <span class="lbl"><i class="bi bi-pin-map-fill text-primary"></i> لوكيشن الخريطة</span>
+                <div class="order-location-actions">
+                  <a
+                    [href]="getGoogleMapsUrl(selectedOrder()!)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-loc-chip btn-loc-chip--map"
+                  >
+                    <i class="bi bi-map-fill"></i>
+                    <span>فتح في الخريطة</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn-loc-chip btn-loc-chip--copy"
+                    (click)="copyOrderLocationLink(selectedOrder()!)"
+                  >
+                    <i class="bi bi-clipboard"></i>
+                    <span>نسخ الرابط للمندوب</span>
+                  </button>
+                  <a
+                    [href]="getDriverWhatsAppShareUrl(selectedOrder()!)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn-loc-chip btn-loc-chip--wa"
+                  >
+                    <i class="bi bi-whatsapp"></i>
+                    <span>إرسال للمندوب</span>
+                  </a>
+                </div>
+              </div>
+            }
             @if (selectedOrder()!.notes) {
               <div class="detail-row full-width notes-row">
                 <span class="lbl"><i class="bi bi-chat-left-text-fill text-warning"></i> ملاحظات العميل</span>

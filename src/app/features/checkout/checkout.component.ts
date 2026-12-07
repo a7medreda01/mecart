@@ -26,11 +26,12 @@ import {
 
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
 import { StoreDialogDirective } from '../../shared/directives/store-dialog.directive';
+import { LocationPickerModalComponent, PickedLocationResult } from '../../shared/components/location-picker-modal/location-picker-modal.component';
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, StoreDialogDirective, RouterLink],
+  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, StoreDialogDirective, RouterLink, LocationPickerModalComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss'
 })
@@ -139,6 +140,82 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   city: string = '';
   district: string = '';
   streetAddress: string = '';
+
+  // Map / GPS Location
+  deliveryLatitude = signal<number | null>(null);
+  deliveryLongitude = signal<number | null>(null);
+  showLocationPicker = signal<boolean>(false);
+  isDetectingGps = signal<boolean>(false);
+
+  get defaultMapCenter(): { lat: number; lng: number } {
+    const s = this.settingsService.settings();
+    if (s.countryCode === 'SA' || s.currencySymbol?.includes('ر.س')) {
+      return { lat: 24.7136, lng: 46.6753 };
+    }
+    return { lat: 30.0444, lng: 31.2357 };
+  }
+
+  async detectCurrentLocation(): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.toast.error(this.languageService.text('المتصفح لا يدعم تحديد الموقع تلقائياً.', 'Geolocation is not supported.'));
+      return;
+    }
+
+    this.isDetectingGps.set(true);
+    navigator.geolocation.getCurrentPosition(
+      async pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        this.deliveryLatitude.set(lat);
+        this.deliveryLongitude.set(lng);
+
+        if (!this.streetAddress.trim()) {
+          try {
+            const lang = this.languageService.currentLang() === 'en' ? 'en' : 'ar';
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${lang}`);
+            if (res.ok) {
+              const data = await res.json();
+              const addr = data?.address;
+              if (addr) {
+                const parts = [addr.road || addr.neighbourhood || addr.suburb, addr.city || addr.town || addr.state].filter(Boolean);
+                const text = parts.join(' - ');
+                if (text) {
+                  this.streetAddress = text;
+                  this.onAddressChange();
+                }
+              }
+            }
+          } catch {
+            // Optional reverse geocode
+          }
+        }
+
+        this.isDetectingGps.set(false);
+        this.toast.success(this.languageService.text('تم تحديد موقعك الحالي بنجاح 📍', 'Current location detected successfully'));
+      },
+      () => {
+        this.isDetectingGps.set(false);
+        this.toast.error(this.languageService.text('تعذر الوصول للموقع، يمكنك اختياره من الخريطة.', 'Could not access GPS; you can pick your location on the map.'));
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+    );
+  }
+
+  onLocationPicked(res: PickedLocationResult): void {
+    this.deliveryLatitude.set(res.latitude);
+    this.deliveryLongitude.set(res.longitude);
+    this.showLocationPicker.set(false);
+    if (!this.streetAddress.trim() && res.addressText) {
+      this.streetAddress = res.addressText;
+      this.onAddressChange();
+    }
+    this.toast.success(this.languageService.text('تم حفظ الموقع على الخريطة 📍', 'Map location saved'));
+  }
+
+  clearLocation(): void {
+    this.deliveryLatitude.set(null);
+    this.deliveryLongitude.set(null);
+  }
 
   // Payment & Clipboard State
   copiedField: string | null = null;
@@ -298,6 +375,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.streetAddress = addr.streetAddress;
     this.district = addr.district;
     this.city = addr.city || this.settingsService.settings().city || '';
+    this.deliveryLatitude.set(addr.latitude ?? null);
+    this.deliveryLongitude.set(addr.longitude ?? null);
 
     if (addr.deliveryZoneId) {
       this.selectedZoneId = addr.deliveryZoneId;
@@ -317,6 +396,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.selectedAddressId.set(null);
     this.streetAddress = '';
     this.district = '';
+    this.deliveryLatitude.set(null);
+    this.deliveryLongitude.set(null);
     this.resolvedZoneName.set(null);
     this.zoneResolutionMessage.set('');
   }
@@ -877,6 +958,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       paymentMethod: this.paymentMethod,
       deliveryZoneId: this.orderType === 'Delivery' ? (this.selectedZoneId ?? undefined) : undefined,
       deliveryAddress: this.orderType === 'Delivery' ? this.fullFormattedAddress : undefined,
+      deliveryLatitude: this.orderType === 'Delivery' ? (this.deliveryLatitude() ?? undefined) : undefined,
+      deliveryLongitude: this.orderType === 'Delivery' ? (this.deliveryLongitude() ?? undefined) : undefined,
       notes: finalNotes,
       couponCode: this.appliedCouponCode() || undefined,
       scheduledFor: isSched ? this.scheduledForDate()! : undefined,
@@ -949,6 +1032,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
               district: this.district || this.resolvedZoneName() || 'المنطقة المركزية',
               streetAddress: this.streetAddress.trim(),
               deliveryZoneId: this.selectedZoneId || undefined,
+              latitude: this.deliveryLatitude() ?? undefined,
+              longitude: this.deliveryLongitude() ?? undefined,
               isDefault: true
             }).subscribe({
               next: () => console.log('Address successfully auto-saved to account as default موقع المشروع'),
