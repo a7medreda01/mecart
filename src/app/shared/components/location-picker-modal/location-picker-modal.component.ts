@@ -349,18 +349,31 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
     }
 
     this.isLocating.set(true);
+    const onSuccess = (pos: GeolocationPosition) => {
+      this.isLocating.set(false);
+      this.setPin(pos.coords.latitude, pos.coords.longitude, true, 16);
+    };
+    const onFinalError = () => {
+      this.isLocating.set(false);
+      if (!silent) {
+        this.toast.error(this.languageService.text('يرجى السماح بالوصول للموقع أو تحديده يدوياً على الخريطة.', 'Please allow location access or pick your spot on the map.'));
+      }
+    };
+
     navigator.geolocation.getCurrentPosition(
-      pos => {
-        this.isLocating.set(false);
-        this.setPin(pos.coords.latitude, pos.coords.longitude, true, 16);
-      },
-      () => {
-        this.isLocating.set(false);
-        if (!silent) {
-          this.toast.error(this.languageService.text('يرجى السماح بالوصول للموقع أو تحديده يدوياً على الخريطة.', 'Please allow location access or pick your spot on the map.'));
+      onSuccess,
+      err => {
+        if (err?.code === 2 || err?.code === 3) {
+          navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            onFinalError,
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          );
+        } else {
+          onFinalError();
         }
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
     );
   }
 

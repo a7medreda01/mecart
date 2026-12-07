@@ -158,46 +158,66 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   async detectCurrentLocation(): Promise<void> {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       this.toast.error(this.languageService.text('المتصفح لا يدعم تحديد الموقع تلقائياً.', 'Geolocation is not supported.'));
+      this.showLocationPicker.set(true);
       return;
     }
 
     this.isDetectingGps.set(true);
-    navigator.geolocation.getCurrentPosition(
-      async pos => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        this.deliveryLatitude.set(lat);
-        this.deliveryLongitude.set(lng);
+    const onSuccess = async (pos: GeolocationPosition) => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      this.deliveryLatitude.set(lat);
+      this.deliveryLongitude.set(lng);
 
-        if (!this.streetAddress.trim()) {
-          try {
-            const lang = this.languageService.currentLang() === 'en' ? 'en' : 'ar';
-            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${lang}`);
-            if (res.ok) {
-              const data = await res.json();
-              const addr = data?.address;
-              if (addr) {
-                const parts = [addr.road || addr.neighbourhood || addr.suburb, addr.city || addr.town || addr.state].filter(Boolean);
-                const text = parts.join(' - ');
-                if (text) {
-                  this.streetAddress = text;
-                  this.onAddressChange();
-                }
+      if (!this.streetAddress.trim()) {
+        try {
+          const lang = this.languageService.currentLang() === 'en' ? 'en' : 'ar';
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=${lang}`);
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data?.address;
+            if (addr) {
+              const parts = [addr.road || addr.neighbourhood || addr.suburb, addr.city || addr.town || addr.state].filter(Boolean);
+              const text = parts.join(' - ');
+              if (text) {
+                this.streetAddress = text;
+                this.onAddressChange();
               }
             }
-          } catch {
-            // Optional reverse geocode
           }
+        } catch {
+          // Optional reverse geocode
         }
+      }
 
-        this.isDetectingGps.set(false);
-        this.toast.success(this.languageService.text('تم تحديد موقعك الحالي بنجاح 📍', 'Current location detected successfully'));
+      this.isDetectingGps.set(false);
+      this.toast.success(this.languageService.text('تم تحديد موقعك الحالي بنجاح 📍', 'Current location detected successfully'));
+    };
+
+    const onFinalError = (err: GeolocationPositionError) => {
+      this.isDetectingGps.set(false);
+      if (err?.code === 1) {
+        this.toast.info(this.languageService.text('يرجى السماح بالوصول للموقع أو تحديده على الخريطة.', 'Please allow location permission or pick on the map.'));
+      } else {
+        this.toast.info(this.languageService.text('تعذر تحديد الموقع تلقائياً، اختر موقعك من الخريطة.', 'Could not detect location automatically; please pick on the map.'));
+      }
+      this.showLocationPicker.set(true);
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      onSuccess,
+      err => {
+        if (err?.code === 2 || err?.code === 3) {
+          navigator.geolocation.getCurrentPosition(
+            onSuccess,
+            onFinalError,
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+          );
+        } else {
+          onFinalError(err);
+        }
       },
-      () => {
-        this.isDetectingGps.set(false);
-        this.toast.error(this.languageService.text('تعذر الوصول للموقع، يمكنك اختياره من الخريطة.', 'Could not access GPS; you can pick your location on the map.'));
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 }
     );
   }
 
