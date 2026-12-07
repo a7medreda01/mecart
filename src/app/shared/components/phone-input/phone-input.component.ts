@@ -458,22 +458,22 @@ export const COUNTRIES_LIST: CountryInfo[] = [
       align-items: center;
       width: 100%;
       max-width: 100%;
-      height: 50px;
+      height: 44px;
       box-sizing: border-box;
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 14px;
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border-color, #dce3eb);
+      border-radius: var(--radius-control, 11px);
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      box-shadow: none;
 
       &:hover:not(.is-disabled) {
-        border-color: #94a3b8;
+        border-color: color-mix(in srgb, var(--primary-color, #0f172a) 40%, var(--border-color, #dce3eb));
       }
 
       &.is-focused {
         border-color: var(--primary-color, #00875a);
-        box-shadow: 0 0 0 3.5px rgba(0, 135, 90, 0.15), 0 2px 6px rgba(0, 0, 0, 0.04);
-        background: #ffffff;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #00875a) 14%, transparent);
+        background: var(--card-bg, #ffffff);
       }
 
       &.is-disabled {

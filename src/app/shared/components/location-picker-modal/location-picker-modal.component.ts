@@ -120,8 +120,8 @@ export interface PickedLocationResult {
     .lp-dialog {
       width: 100%;
       max-width: 680px;
-      background: #ffffff;
-      border-radius: 20px;
+      background: var(--card-bg, #ffffff);
+      border-radius: var(--radius-modal, 20px);
       overflow: hidden;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
       display: flex;
@@ -133,17 +133,17 @@ export interface PickedLocationResult {
       align-items: center;
       justify-content: space-between;
       padding: 14px 18px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border-color, #e2e8f0);
     }
     .lp-title-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
-      h4 { margin: 0; font-size: 1rem; font-weight: 800; color: #0f172a; }
+      h4 { margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-main, #0f172a); }
     }
     .lp-close {
-      width: 34px; height: 34px; border-radius: 50%; border: 1px solid #e2e8f0;
-      background: #f8fafc; color: #334155; display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-color, #e2e8f0);
+      background: var(--surface-color, #f8fafc); color: var(--text-main, #334155); display: inline-flex; align-items: center; justify-content: center;
       cursor: pointer;
     }
     .lp-search-bar {
@@ -151,8 +151,8 @@ export interface PickedLocationResult {
       flex-wrap: wrap;
       gap: 8px;
       padding: 10px 16px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--surface-color, #f8fafc);
+      border-bottom: 1px solid var(--border-color, #e2e8f0);
     }
     .lp-search-input-wrap {
       flex: 1;
@@ -160,22 +160,22 @@ export interface PickedLocationResult {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #ffffff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 11px;
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border-color, #cbd5e1);
+      border-radius: var(--radius-control, 11px);
       padding: 4px 10px;
-      i { color: #64748b; }
+      i { color: var(--text-muted, #64748b); }
       input {
-        flex: 1; border: none; outline: none; font-size: 0.85rem; background: transparent; color: #0f172a; min-width: 0;
+        flex: 1; border: none; outline: none; font-size: 0.85rem; background: transparent; color: var(--text-main, #0f172a); min-width: 0;
       }
     }
     .lp-search-btn {
       border: none; border-radius: 8px; padding: 4px 12px; font-size: 0.78rem; font-weight: 700;
-      background: var(--primary-color, #0f172a); color: #ffffff; cursor: pointer;
+      background: var(--btn-primary-bg, var(--primary-color)); color: var(--btn-primary-text, #ffffff); cursor: pointer;
     }
     .lp-gps-btn {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 11px;
-      border: 1.5px solid var(--primary-color, #0f172a); background: #ffffff; color: var(--primary-color, #0f172a);
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius-control, 11px);
+      border: 1px solid var(--primary-color); background: var(--card-bg, #ffffff); color: var(--primary-color);
       font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
       &:disabled { opacity: 0.6; cursor: not-allowed; }
     }

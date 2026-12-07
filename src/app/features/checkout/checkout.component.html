@@ -134,49 +134,55 @@
           <div class="address-box animate-fade-in">
             <div class="form-group mb-2">
               <label for="cStreet">{{ languageService.text('العنوان بالتفصيل *', 'Detailed Address *') }}</label>
-              <textarea
-                id="cStreet"
-                rows="2"
-                class="form-control"
-                [placeholder]="languageService.text('اسم الحي، الشارع، رقم العمارة / الشقة، وأي علامة مميزة قريبة...', 'District, street, building/apartment number, and nearby landmark...')"
-                [(ngModel)]="streetAddress"
-                (input)="onAddressChange()"
-                (blur)="onAddressChange()"
-              ></textarea>
-            </div>
+              <div class="address-field-card" [class.has-pinned-loc]="deliveryLatitude() !== null && deliveryLongitude() !== null">
+                <textarea
+                  id="cStreet"
+                  rows="2"
+                  class="form-control address-card-textarea"
+                  [placeholder]="languageService.text('اسم الحي، الشارع، رقم العمارة / الشقة، وأي علامة مميزة قريبة...', 'District, street, building/apartment number, and nearby landmark...')"
+                  [(ngModel)]="streetAddress"
+                  (input)="onAddressChange()"
+                  (blur)="onAddressChange()"
+                ></textarea>
 
-            <!-- Map & GPS Location Picker -->
-            <div class="location-picker-row mb-2">
-              <button type="button" class="btn-loc-action" (click)="detectCurrentLocation()" [disabled]="isDetectingGps()">
-                @if (isDetectingGps()) {
-                  <span class="spinner-border spinner-border-sm"></span>
-                } @else {
-                  <i class="bi bi-crosshair"></i>
-                }
-                <span>{{ languageService.text('موقعي الحالي', 'My Current Location') }}</span>
-              </button>
-              <button type="button" class="btn-loc-action btn-loc-action--map" (click)="showLocationPicker.set(true)">
-                <i class="bi bi-map-fill"></i>
-                <span>{{ languageService.text('اختيار من الخريطة', 'Pick on Map') }}</span>
-              </button>
-            </div>
-
-            @if (deliveryLatitude() !== null && deliveryLongitude() !== null) {
-              <div class="location-picked-badge mb-2">
-                <div class="loc-badge-info">
-                  <i class="bi bi-geo-alt-fill text-success"></i>
-                  <span>{{ languageService.text('تم تحديد موقع التوصيل على الخريطة', 'Delivery location pinned on map') }}</span>
-                </div>
-                <div class="loc-badge-actions">
-                  <button type="button" class="btn-loc-mini" (click)="showLocationPicker.set(true)">
-                    {{ languageService.text('تعديل', 'Edit') }}
-                  </button>
-                  <button type="button" class="btn-loc-mini btn-loc-mini--remove" (click)="clearLocation()" [attr.aria-label]="languageService.text('إزالة الموقع', 'Remove location')">
-                    <i class="bi bi-x-lg"></i>
-                  </button>
+                <div class="address-loc-toolbar">
+                  @if (deliveryLatitude() !== null && deliveryLongitude() !== null) {
+                    <div class="loc-pinned-status">
+                      <i class="bi bi-geo-alt-fill"></i>
+                      <span>{{ languageService.text('تم تحديد الموقع على الخريطة', 'Location pinned on map') }}</span>
+                    </div>
+                    <div class="loc-pinned-actions">
+                      <button type="button" class="loc-toolbar-link" (click)="showLocationPicker.set(true)">
+                        <i class="bi bi-pencil-square"></i>
+                        <span>{{ languageService.text('تعديل', 'Edit') }}</span>
+                      </button>
+                      <button type="button" class="loc-toolbar-remove" (click)="clearLocation()" [attr.aria-label]="languageService.text('إزالة الموقع', 'Remove location')">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                  } @else {
+                    <span class="loc-toolbar-hint">
+                      <i class="bi bi-pin-map"></i>
+                      {{ languageService.text('دقة التوصيل:', 'Pin location:') }}
+                    </span>
+                    <div class="loc-toolbar-btns">
+                      <button type="button" class="loc-mini-pill" (click)="detectCurrentLocation()" [disabled]="isDetectingGps()">
+                        @if (isDetectingGps()) {
+                          <span class="spinner-border spinner-border-sm"></span>
+                        } @else {
+                          <i class="bi bi-crosshair"></i>
+                        }
+                        <span>{{ languageService.text('موقعي الحالي', 'Current GPS') }}</span>
+                      </button>
+                      <button type="button" class="loc-mini-pill loc-mini-pill--map" (click)="showLocationPicker.set(true)">
+                        <i class="bi bi-map"></i>
+                        <span>{{ languageService.text('الخريطة', 'On Map') }}</span>
+                      </button>
+                    </div>
+                  }
                 </div>
               </div>
-            }
+            </div>
 
             <!-- Auto Zone Resolution Status -->
             @if (isResolvingZone()) {
@@ -751,6 +757,9 @@
               <img class="summary-item-thumb" [src]="(item.selectedVariant?.images?.[0] || item.product.imageUrl) | imageUrl:'product'" alt="" width="44" height="44" loading="lazy">
               <div class="item-name-box">
                 <span class="name">{{ languageService.getLocalizedName(item.product) }} (×{{ item.quantityUnits }})</span>
+                @if (item.product.pricingType === 'ByWeight' && item.estimatedWeightGrams) {
+                  <span class="weight-approx">≈ {{ item.estimatedWeightGrams }} {{ languageService.text('جم / وحدة', 'g / unit') }}</span>
+                }
                 @if (item.selectedPrepOption) {
                   <small class="prep"><i class="bi bi-gear-fill me-1"></i> {{ languageService.getLocalizedName(item.selectedPrepOption) }}</small>
                 }
@@ -765,9 +774,6 @@
                 }
               </div>
               <div class="item-meta-box">
-                @if (item.product.pricingType === 'ByWeight' && item.estimatedWeightGrams) {
-                  <span class="weight-approx">≈ {{ item.estimatedWeightGrams }} {{ languageService.text('جم / وحدة', 'g / unit') }}</span>
-                }
                 <span class="checkout-price"><bdi>{{ item.estimatedLineTotal | number:'1.0-2' }}</bdi> <small>{{ currencySymbol }}</small></span>
               </div>
             </div>
