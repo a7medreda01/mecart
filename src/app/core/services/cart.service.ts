@@ -156,6 +156,17 @@ export class CartService {
       const hasSizes = product.variants.some(v => !!v.size?.trim());
       throw new Error(hasSizes ? 'اختر اللون والمقاس.' : 'اختر اللون.');
     }
+    if (product.preparationGroups?.some(g => g.isRequired && (!prepOption || !g.options?.some(o => o.id === prepOption.id)))) {
+      return null;
+    }
+    if (product.modifierGroups?.some(g => {
+      if (!g.isRequired) return false;
+      const minSel = Math.max(1, g.minSelection || 1);
+      const matched = (modifiers || []).filter(m => g.options?.some(o => o.id === m.id)).length;
+      return matched < minSel;
+    })) {
+      return null;
+    }
     if (!await this.hasStock(product, Math.max(1, quantityUnits), variant, undefined, ignoreExistingCart)) return null;
     if(variant){
       const variantDesc = variant.size?.trim() ? `${variant.color} / ${variant.size}` : variant.color;

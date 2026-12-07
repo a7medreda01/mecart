@@ -394,6 +394,11 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
         }
       }
     }
+
+    if (this.cartService.pendingOptionProductId() === p.id) {
+      this.cartService.pendingOptionProductId.set(null);
+      this.toast.info(this.languageService.text('برجاء اختيار الخيارات المطلوبة ثم الإضافة للسلة', 'Please choose the product options before adding to cart'));
+    }
   }
 
   onVariantSelected(v: ProductVariant | null): void {

@@ -58,8 +58,8 @@
 .pricing-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-top: auto; }
 .price-box { min-width: 0; }
 .current-price { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--primary-color, #124b89); line-height: 1.15; }
-.current-price-main { display: inline-flex; align-items: baseline; gap: 2px; }
-.amount { font-size: clamp(.9rem, 3.8vw, 1.2rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.current-price-main { display: inline-flex; align-items: baseline; gap: 2px; white-space: nowrap; }
+.amount { font-size: clamp(.84rem, 3.4vw, 1.15rem); font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
 .currency { font-size: .78rem; font-weight: 600; }
 .price-details { min-height: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .76rem; line-height: 1.4; color: var(--store-muted, #586879); }
 .old-price { color: var(--store-muted, #6b7280); font-size: .76rem; font-weight: 500; opacity: 0.78; white-space: nowrap; }
