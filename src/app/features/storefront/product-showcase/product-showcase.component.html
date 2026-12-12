@@ -349,7 +349,7 @@
     </article>
 
     <!-- STICKY BOTTOM ACTION BAR (Pinned to viewport bottom on mobile) -->
-    @if (settingsService.settings().storeLayout?.onlineOrdering !== false && p.commerce?.mode !== 'Vehicle') {
+    @if (settingsService.isOnlineOrderingEnabled() && p.commerce?.mode !== 'Vehicle') {
       <div class="showcase-action-bar" [class.has-buy-now]="settingsService.settings().enableBuyNow">
         @if (settingsService.settings().enableBuyNow) {
           <div class="action-top-meta">

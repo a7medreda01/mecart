@@ -6,7 +6,7 @@
       <p>{{ languageService.text('لحظات ويتم إنشاء طلبك وتوجيهك لصفحة الطلب.', 'Your order is being finalized, please wait...') }}</p>
     </div>
   </section>
-} @else if (settingsService.settings().storeLayout?.onlineOrdering === false) {
+} @else if (!settingsService.isOnlineOrderingEnabled()) {
   <section class="checkout-empty container"><h1>{{ languageService.text('الطلب أونلاين متوقف حاليًا', 'Online ordering is currently paused') }}</h1><a routerLink="/menu">{{ languageService.text('تصفح المنتجات', 'Browse Products') }}</a></section>
 } @else if (checkoutItems.length === 0) {
   <section class="checkout-empty container">

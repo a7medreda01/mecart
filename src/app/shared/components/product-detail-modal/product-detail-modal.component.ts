@@ -662,7 +662,7 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   async onAddToCart(buyNow = false, event?: MouseEvent) {
     if (this.isAdding || this.isSuccess || !this.product?.isAvailable) return;
     if (buyNow && !this.settingsService.settings().enableBuyNow) return;
-    if (this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+    if (!this.settingsService.isOnlineOrderingEnabled()) return;
     if(this.product.commerce?.mode==='Vehicle'){this.toast.info('استخدم نموذج طلب المعاينة أو العرض.');return;}
     if(this.product.commerce?.mode==='Booking'&&!this.booking){
       const msg = this.languageService.text('اختر موعدًا متاحًا أولًا.', 'Please select an available time first.');

@@ -80,6 +80,11 @@ export class SettingsService {
     return mode === 'page' || mode === 'showcase';
   }
 
+  isOnlineOrderingEnabled(): boolean {
+    const s = this.settings();
+    return s?.isOrdersOpen !== false && s?.storeLayout?.onlineOrdering !== false;
+  }
+
   setStoreUnavailable(reason: 'suspended' | 'not_found', message?: string, storeName?: string) {
     this.isStoreUnavailable.set(true);
     this.storeUnavailableReason.set(reason);

@@ -611,7 +611,7 @@
     </div>
 
     <!-- Sticky Luxury Modal Footer -->
-    @if (settingsService.settings().storeLayout?.onlineOrdering !== false) {
+    @if (settingsService.isOnlineOrderingEnabled()) {
 <div class="modal-footer-lux" [class.has-buy-now]="settingsService.settings().enableBuyNow">
       <div class="footer-price-summary">
         <span class="summary-caption">{{ languageService.text('الإجمالي:', 'Total:') }}</span>

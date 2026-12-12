@@ -18,7 +18,7 @@
           <span class="unit-label">{{ languageService.text('لكل كجم', '/ kg') }}</span>
         </div> }
       </div>
-      @if(settingsService.settings().storeLayout?.onlineOrdering !== false){
+      @if(settingsService.isOnlineOrderingEnabled()){
         @if (cartQuantity > 0) {
           <div class="card-qty-stepper" (click)="$event.stopPropagation()">
             <button type="button" class="btn-card-qty" (click)="onQuickDecrement($event)" [disabled]="isAdding" [attr.aria-label]="languageService.text('إنقاص الكمية', 'Decrease quantity')">

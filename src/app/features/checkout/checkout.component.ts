@@ -633,7 +633,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   handleCheckoutClick() {
-    if (this.isSubmitting() || this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+    if (this.isSubmitting() || !this.settingsService.isOnlineOrderingEnabled()) return;
     const customer = this.authService.currentCustomer();
     if (!customer && this.settingsService.settings().storeLayout?.guestCheckout === false) {
       this.openCheckoutLogin();
@@ -935,7 +935,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   confirmAndSubmitOrder() {
     if (!this.showOrderReview() || !this.serverQuote()?.meetsMinimumOrder || this.isCalculatingQuote()) return;
-    if (this.isSubmitting() || this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+    if (this.isSubmitting() || !this.settingsService.isOnlineOrderingEnabled()) return;
     if (!this.authService.currentCustomer() && this.settingsService.settings().storeLayout?.guestCheckout === false) return;
     if(this.requiresPrescription&&!this.prescriptionToken){this.toast.error('ارفع الروشتة أولًا.');return;}
     if (!this.hasPaymentMethod || (this.paymentMethod === 'CashOnDelivery' && this.settingsService.settings().paymentEnableCOD === false) || (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) || (this.paymentMethod === 'OnlinePayment' && !this.storefrontGateway()?.isOnlinePaymentAvailable)) { this.toast.error('وسيلة الدفع المختارة غير متاحة.'); return; }

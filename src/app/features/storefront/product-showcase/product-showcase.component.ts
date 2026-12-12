@@ -612,7 +612,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     } else {
       if (this.isAddingCart() || this.isSuccess()) return;
     }
-    if (this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+    if (!this.settingsService.isOnlineOrderingEnabled()) return;
 
     if (p.commerce?.mode === 'Vehicle') {
       this.toast.info(this.languageService.text('استخدم نموذج طلب المعاينة أو العرض.', 'Use the inquiry form.'));

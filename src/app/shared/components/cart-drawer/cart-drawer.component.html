@@ -1,4 +1,4 @@
-@if (cartService.isDrawerOpen() && settingsService.settings().storeLayout?.onlineOrdering !== false) {
+@if (cartService.isDrawerOpen() && settingsService.isOnlineOrderingEnabled()) {
   <div
     class="drawer-backdrop"
     [class.is-closing]="isClosing"

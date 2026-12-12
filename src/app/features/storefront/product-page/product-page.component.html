@@ -424,7 +424,7 @@
             }
           </div>
         }
-@if(settingsService.settings().storeLayout?.onlineOrdering !== false && product()!.commerce?.mode!=='Vehicle'){<div class="purchase-controls purchase-controls-unified" [class.has-buy-now]="settingsService.settings().enableBuyNow" [class.weighted]="isWeighedProduct"><div class="qty-total-row">        <!-- Quantity & Weight Card -->
+@if(settingsService.isOnlineOrderingEnabled() && product()!.commerce?.mode!=='Vehicle'){<div class="purchase-controls purchase-controls-unified" [class.has-buy-now]="settingsService.settings().enableBuyNow" [class.weighted]="isWeighedProduct"><div class="qty-total-row">        <!-- Quantity & Weight Card -->
         <div class="quantity-panel">
           <h4 class="card-sec-title"><i class="bi bi-sliders2-vertical text-primary me-2"></i> {{ languageService.text('الكمية', 'Quantity') }}</h4>
 

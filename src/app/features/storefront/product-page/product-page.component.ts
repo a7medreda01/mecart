@@ -529,7 +529,7 @@ export class ProductPageComponent implements OnInit, OnDestroy {
   async onAddToCart(event?: MouseEvent, buyNow = false) {
     if (this.isAdding || this.isSuccess() || !this.product()?.isAvailable) return;
     if (buyNow && !this.settingsService.settings().enableBuyNow) return;
-    if (this.settingsService.settings().storeLayout?.onlineOrdering === false) return;
+    if (!this.settingsService.isOnlineOrderingEnabled()) return;
     const p = this.product();
     if (!p) return;
     if(p.commerce?.mode==='Vehicle'){this.toast.info('استخدم نموذج طلب المعاينة أو العرض.');return;}
