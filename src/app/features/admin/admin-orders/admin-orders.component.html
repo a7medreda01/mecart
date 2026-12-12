@@ -281,26 +281,22 @@
               <span class="badge-status" [ngClass]="'status-' + selectedOrder()!.status.toLowerCase()">
                 {{ getStatusLabel(selectedOrder()!.status) }}
               </span>
-              <span class="modal-live-timer" [ngClass]="getTimerClass(selectedOrder()!.createdAt, selectedOrder()!.status)" title="الوقت المنقضي على الطلب">
-                <i class="bi bi-stopwatch"></i> {{ getElapsedTime(selectedOrder()!.createdAt) }}
-              </span>
             </div>
             <button class="btn-close-modal" (click)="closeModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
           </div>
-          <div class="modal-header-badges">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <span class="type-pill" [class.delivery]="selectedOrder()!.orderType === 'Delivery'" [class.pickup]="selectedOrder()!.orderType === 'Pickup'">
-                <i class="bi" [class.bi-scooter]="selectedOrder()!.orderType === 'Delivery'" [class.bi-shop]="selectedOrder()!.orderType === 'Pickup'"></i>
-                {{ selectedOrder()!.orderType === 'Delivery' ? (selectedOrder()!.deliveryZoneName ? 'توصيل: ' + selectedOrder()!.deliveryZoneName : 'توصيل دليفري') : 'استلام من الفرع' }}
-              </span>
-              @let modalPayBadge = getPaymentBadge(selectedOrder()!);
-              <span class="payment-pill" [ngClass]="modalPayBadge.cssClass">
-                <i class="bi" [ngClass]="modalPayBadge.icon"></i>
-                {{ modalPayBadge.label }}
-              </span>
-            </div>
-            <span class="order-time-meta">
-              <i class="bi bi-clock"></i> {{ formatOrderTime(selectedOrder()!.createdAt) }}
+          <div class="modal-header-meta-strip">
+            <span class="meta-chip" [class.delivery]="selectedOrder()!.orderType === 'Delivery'" [class.pickup]="selectedOrder()!.orderType === 'Pickup'">
+              <i class="bi" [class.bi-scooter]="selectedOrder()!.orderType === 'Delivery'" [class.bi-shop]="selectedOrder()!.orderType === 'Pickup'"></i>
+              {{ selectedOrder()!.orderType === 'Delivery' ? (selectedOrder()!.deliveryZoneName ? 'توصيل: ' + selectedOrder()!.deliveryZoneName : 'توصيل دليفري') : 'استلام من الفرع' }}
+            </span>
+            @let modalPayBadge = getPaymentBadge(selectedOrder()!);
+            <span class="meta-chip">
+              <i class="bi" [ngClass]="modalPayBadge.icon"></i>
+              {{ modalPayBadge.label }}
+            </span>
+            <span class="meta-chip meta-chip--time">
+              <i class="bi bi-clock"></i>
+              {{ formatOrderTime(selectedOrder()!.createdAt) }} · {{ getElapsedTime(selectedOrder()!.createdAt) }}
             </span>
           </div>
         </div>
@@ -391,11 +387,13 @@
                   <div class="line-main-row">
                     <div class="line-info-box">
                       @if (l.productImageUrl) {
-                        <button type="button" class="order-line-thumb" (click)="openProductImagePreview(l.productImageUrl, l.productNameAr)" title="عرض صورة المنتج">
+                        <button type="button" class="order-line-thumb" (click)="openProductImagePreview(l.productImageUrl, l.productNameAr)" title="اضغط لعرض الصورة">
                           <img [src]="l.productImageUrl | imageUrl:'product':l.productId" [alt]="l.productNameAr" />
+                          <span class="thumb-qty-badge" dir="ltr">×{{ l.quantityUnits }}</span>
                         </button>
+                      } @else {
+                        <span class="qty-badge-prominent" dir="ltr">×{{ l.quantityUnits }}</span>
                       }
-                      <span class="qty-badge-prominent" dir="ltr">{{ l.quantityUnits }}×</span>
                       <div class="line-title-stack">
                         <strong class="item-name-prominent">{{ l.productNameAr }}</strong>
                         <div class="line-sub-pills">
@@ -404,14 +402,14 @@
                               @if (l.quantityUnits > 1) {
                                 {{ l.quantityUnits }} × {{ getLineUnitPrice(l) }} {{ currencySymbol }}
                               } @else {
-                                سعر القطعة: {{ getLineUnitPrice(l) }} {{ currencySymbol }}
+                                {{ getLineUnitPrice(l) }} {{ currencySymbol }}
                               }
                             </span>
                           } @else {
-                            <span class="unit-price-hint weight">{{ l.unitPriceSnapshot }} {{ currencySymbol }} / كجم</span>
                             @if (l.actualWeightGrams || l.estimatedWeightGrams) {
-                              <span class="weight-tag-badge recorded"><i class="bi bi-check2-circle me-1"></i> {{ l.actualWeightGrams || l.estimatedWeightGrams }} جم</span>
+                              <span class="weight-tag-badge recorded">{{ l.actualWeightGrams || l.estimatedWeightGrams }} جم</span>
                             }
+                            <span class="unit-price-hint weight">{{ l.unitPriceSnapshot }} {{ currencySymbol }} / كجم</span>
                           }
                           @if (l.preparationOptionNameAr) {
                             <span class="prep-pill"><i class="bi bi-fire me-1"></i> {{ l.preparationOptionNameAr }}</span>

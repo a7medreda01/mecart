@@ -1761,14 +1761,56 @@
   }
 }
 
+.modal-header-meta-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 9px;
+
+    &.delivery {
+      color: #1d4ed8;
+      background: #eff6ff;
+      border-color: #dbeafe;
+    }
+
+    &.pickup {
+      color: #047857;
+      background: #ecfdf5;
+      border-color: #d1fae5;
+    }
+
+    &.meta-chip--time {
+      color: #64748b;
+      background: transparent;
+      border-color: transparent;
+      padding-inline: 4px;
+      margin-inline-start: auto;
+    }
+  }
+}
+
 .order-line-thumb {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
+  position: relative;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
   padding: 0;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  overflow: hidden;
+  border-radius: 12px;
+  overflow: visible;
   background: #f8fafc;
   cursor: pointer;
   flex-shrink: 0;
@@ -1779,10 +1821,30 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    border-radius: 11px;
+  }
+
+  .thumb-qty-badge {
+    position: absolute;
+    top: -6px;
+    inset-inline-start: -6px;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
   }
 
   &:hover {
-    transform: scale(1.05);
+    transform: scale(1.04);
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
   }
 }
@@ -1790,8 +1852,8 @@
 .product-img-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 1200;
-  background: rgba(15, 23, 42, 0.78);
+  z-index: 10050 !important;
+  background: rgba(15, 23, 42, 0.8);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
