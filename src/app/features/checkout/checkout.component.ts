@@ -1045,7 +1045,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.showOrderReview.set(false);
         this.closeEmbeddedPayment();
 
-        if (!this.authService.currentCustomer()) this.guestOrders.remember(order.publicTrackingToken);
+        if (order?.publicTrackingToken) {
+          this.guestOrders.remember(order.publicTrackingToken, order.customerPhone || this.customerPhone);
+        } else {
+          this.guestOrders.rememberPhone(order?.customerPhone || this.customerPhone);
+        }
         if(order.paymentStatus!=='Pending')this.pixels.track('Purchase',{orderId:String(order.id),ids:purchasedIds,value:order.estimatedTotal,quantity:purchasedQty});
         if (wasBuyNow) {
           this.cartService.clearBuyNowItem();
@@ -1292,8 +1296,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
     setTimeout(() => {
       if (typeof window === 'undefined') return;
-      if (!this.authService.currentCustomer() && order?.publicTrackingToken) {
-        this.guestOrders.remember(order.publicTrackingToken);
+      if (order?.publicTrackingToken) {
+        this.guestOrders.remember(order.publicTrackingToken, order.customerPhone || this.customerPhone);
+      } else {
+        this.guestOrders.rememberPhone(order?.customerPhone || this.customerPhone);
       }
       if (this.lastPaymentMeta.wasBuyNow || this.isBuyNowMode()) {
         this.cartService.clearBuyNowItem();

@@ -47,10 +47,56 @@ export class AccountComponent implements OnInit, OnDestroy {
   guestOrdersError=signal(false);
   private guestRequests?:Subscription;
   guestTrackingUrl(order:Order){const url=new URL('/account',window.location.origin);const tenant=new URLSearchParams(window.location.search).get('tenant');if(tenant)url.searchParams.set('tenant',tenant);url.searchParams.set('track',order.publicTrackingToken);return url.href;}
-  loadGuestOrders(){
+  private mergeUniqueOrders(lists: (Order | Order[] | null | undefined)[]): Order[] {
+    const mapByKey = new Map<string, Order>();
+    for (const item of lists) {
+      if (!item) continue;
+      const arr = Array.isArray(item) ? item : [item];
+      for (const ord of arr) {
+        if (!ord) continue;
+        const key = ord.id ? `id:${ord.id}` : `tok:${ord.publicTrackingToken}`;
+        if (!mapByKey.has(key)) {
+          mapByKey.set(key, ord);
+        }
+      }
+    }
+    return Array.from(mapByKey.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  loadGuestOrders() {
     this.guestRequests?.unsubscribe();
-    this.guestOrdersLoading.set(true);this.guestOrdersError.set(false);
-    this.guestRequests=from(this.guestOrders.list()).pipe(mergeMap(row=>this.orderService.getOrderByTrackingToken(row.token).pipe(catchError(()=>{this.guestOrdersError.set(true);return of(null);})),4),toArray()).subscribe(async rows=>{this.guestOrderList.set(rows.filter((o):o is Order=>!!o).sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime()));this.guestOrdersLoading.set(false);});
+    const tokens = this.guestOrders.list().map(r => r.token);
+    const phones = this.guestOrders.listPhones();
+    if (tokens.length === 0 && phones.length === 0) {
+      this.guestOrderList.set([]);
+      this.guestOrdersLoading.set(false);
+      return;
+    }
+
+    this.guestOrdersLoading.set(true);
+    this.guestOrdersError.set(false);
+    const sources = [
+      ...tokens.map(token => () =>
+        this.orderService.getOrderByTrackingToken(token).pipe(
+          catchError(() => {
+            this.guestOrdersError.set(true);
+            return of(null);
+          })
+        )
+      ),
+      ...phones.map(phone => () =>
+        this.orderService.getOrdersByPhone(phone).pipe(catchError(() => of(null)))
+      )
+    ];
+
+    this.guestRequests = from(sources)
+      .pipe(mergeMap(fn => fn(), 4), toArray())
+      .subscribe(rows => {
+        this.guestOrderList.set(this.mergeUniqueOrders(rows));
+        this.guestOrdersLoading.set(false);
+      });
   }
   private readonly commerceCdr=inject(ChangeDetectorRef);readonly commerce=inject(CommerceService);inquiries:any[]=[];trackedInquiryToken='';
   loadInquiries(){from(this.commerce.inquiryTokens()).pipe(mergeMap(token=>this.commerce.inquiryStatus(token).pipe(map(row=>({...row,token})),catchError(()=>of(null))),4),toArray()).subscribe(async rows=>{this.inquiries=rows.filter(Boolean);this.commerceCdr.markForCheck();});}
@@ -188,21 +234,34 @@ export class AccountComponent implements OnInit, OnDestroy {
   }
 
   loadUserOrders(phone?: string) {
-    const targetPhone = phone || this.authService.currentCustomer()?.usernameOrPhone || '';
-    if (!targetPhone) return;
-    this.isLoadingOrders.set(true);
+    const targetPhone = (phone || this.authService.currentCustomer()?.usernameOrPhone || '').trim();
+    if (targetPhone) {
+      this.guestOrders.rememberPhone(targetPhone);
+    }
 
-    this.orderService.getOrdersByPhone(targetPhone).subscribe({
-      next: (orders) => {
-        this.isLoadingOrders.set(false);
-        if (orders) {
-          this.customerOrders.set(orders);
+    const phones = Array.from(
+      new Set([targetPhone, ...this.guestOrders.listPhones()].map(p => p.trim()).filter(Boolean))
+    );
+    const tokens = this.guestOrders.list().map(r => r.token);
+    if (phones.length === 0 && tokens.length === 0) return;
+
+    this.isLoadingOrders.set(true);
+    const sources = [
+      ...phones.map(p => () => this.orderService.getOrdersByPhone(p).pipe(catchError(() => of(null)))),
+      ...tokens.map(t => () => this.orderService.getOrderByTrackingToken(t).pipe(catchError(() => of(null))))
+    ];
+
+    from(sources)
+      .pipe(mergeMap(fn => fn(), 4), toArray())
+      .subscribe({
+        next: (rows) => {
+          this.isLoadingOrders.set(false);
+          this.customerOrders.set(this.mergeUniqueOrders(rows));
+        },
+        error: () => {
+          this.isLoadingOrders.set(false);
         }
-      },
-      error: () => {
-        this.isLoadingOrders.set(false);
-      }
-    });
+      });
   }
 
   getLineProductName(line: { productNameAr: string; productNameEn?: string }): string {
