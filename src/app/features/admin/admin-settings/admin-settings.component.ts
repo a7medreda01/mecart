@@ -402,6 +402,24 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     return this.studio.activeTab;
   }
 
+  get isEnglishEnabled(): boolean {
+    const s = this.settings();
+    if (!s) return false;
+    if (s.languageMode === 'ar_only') return false;
+    if (s.enableEnglish === false && s.languageMode !== 'en_only') return false;
+    return true;
+  }
+
+  selectLanguageMode(modeId: string) {
+    if (!this.level1Unlocked()) return;
+    const s = this.settings();
+    if (!s) return;
+    s.languageMode = modeId as any;
+    s.enableEnglish = modeId !== 'ar_only';
+    if (modeId === 'ar_only') s.defaultLanguage = 'ar';
+    else if (modeId === 'en_only') s.defaultLanguage = 'en';
+  }
+
   get currentStoreDomain(): string {
     return this.customDomain() || (typeof window !== 'undefined' ? window.location.host : 'yourstore.com');
   }

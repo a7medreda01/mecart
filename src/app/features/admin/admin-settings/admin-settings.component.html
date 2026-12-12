@@ -110,11 +110,13 @@
                 <small class="text-muted">يظهر بجانب الأسعار في النسخة العربية</small>
               </div>
 
-              <div class="form-group">
-                <label for="setCurrSymEn" class="form-label fw-bold"><i class="bi bi-globe me-1 text-success"></i> رمز العملة بالإنجليزية (Currency En):</label>
-                <input id="setCurrSymEn" type="text" dir="ltr" class="form-control fw-bold" placeholder="e.g. EGP, SAR, AED, $" [(ngModel)]="layoutOptions.currencySymbolEn" />
-                <small class="text-muted">يظهر للعميل عند تصفح المتجر بالإنجليزية</small>
-              </div>
+              @if (isEnglishEnabled) {
+                <div class="form-group">
+                  <label for="setCurrSymEn" class="form-label fw-bold"><i class="bi bi-globe me-1 text-success"></i> رمز العملة بالإنجليزية (Currency En):</label>
+                  <input id="setCurrSymEn" type="text" dir="ltr" class="form-control fw-bold" placeholder="e.g. EGP, SAR, AED, $" [(ngModel)]="layoutOptions.currencySymbolEn" />
+                  <small class="text-muted">يظهر للعميل عند تصفح المتجر بالإنجليزية</small>
+                </div>
+              }
 
               <div class="form-group">
                 <label for="setCurrCode" class="form-label fw-bold"><i class="bi bi-currency-exchange me-1 text-success"></i> كود العملة (ISO):</label>
@@ -195,7 +197,7 @@
                   <div
                     class="brand-mode-card"
                     [class.active]="(settings()!.languageMode || 'both') === mode.id"
-                    (click)="level1Unlocked() && (settings()!.languageMode = mode.id)"
+                    (click)="selectLanguageMode(mode.id)"
                   >
                     <div class="mode-icon"><i class="bi {{ mode.icon }}"></i></div>
                     <strong class="d-block mt-2">{{ mode.label }}</strong>
@@ -396,7 +398,7 @@
                 </div>
               </div>
 
-              @if (settings()!.languageMode !== 'ar_only') {
+              @if (isEnglishEnabled) {
                 <div class="row g-2 mt-2 pt-2 border-top">
                   <div class="col-12 col-md-4">
                     <label class="form-label small fw-bold">Banner Title (English):</label>
@@ -418,7 +420,7 @@
 
         <app-store-layout-editor mode="home" #layoutEditor [layout]="settings()!.storeLayout" (layoutChange)="settings()!.storeLayout=$event"></app-store-layout-editor>
 
-        @if (settings()!.languageMode !== 'ar_only' && !layoutOptions.useCustomHome) {
+        @if (isEnglishEnabled && !layoutOptions.useCustomHome) {
           <details class="settings-card settings-disclosure">
             <summary><i class="bi bi-translate text-primary me-2"></i> 4. نصوص الرئيسية بالإنجليزية <small>English Titles</small></summary>
             <div class="form-row">
@@ -651,7 +653,7 @@
             />
             <small class="text-muted mt-1 d-block">يظهر هذا النص كشريط بارز في أعلى المتجر للعملاء لجذب الانتباه للعروض.</small>
           </div>
-          @if (settings()?.enableEnglish) {
+          @if (isEnglishEnabled) {
             <div class="form-group mb-3">
               <label class="font-bold mb-1">نص شريط الإعلان بالإنجليزية (Promotion Banner EN):</label>
               <input type="text" class="form-control" dir="ltr" placeholder="Special offer: 10% off for limited time! 🔥" [(ngModel)]="layoutOptions.activePromotionBannerEn" />
@@ -666,7 +668,7 @@
               <label class="form-label small fw-bold">نص الزر بالعربية:</label>
               <input type="text" class="form-control" placeholder="اطلب الآن 🔥" [(ngModel)]="layoutOptions.promoBannerBtnText" />
             </div>
-            @if (settings()?.enableEnglish) {
+            @if (isEnglishEnabled) {
               <div class="col-md-3">
                 <label class="form-label small fw-bold">نص الزر بالإنجليزية:</label>
                 <input type="text" class="form-control" dir="ltr" placeholder="Order Now 🔥" [(ngModel)]="layoutOptions.promoBannerBtnTextEn" />
@@ -1111,7 +1113,7 @@
               </div>
             </div>
 
-            @if ((settings()!.languageMode || 'both') !== 'ar_only') {
+            @if (isEnglishEnabled) {
             <div class="form-group flex-1">
               <label for="fontEnSelect"><i class="bi bi-translate text-primary me-1"></i> نوع الخط الإنجليزي (English Font):</label>
               <select id="fontEnSelect" class="form-control fw-bold" dir="ltr" [ngModel]="layoutOptions.fontFamilyEn || 'Inter'" (ngModelChange)="onEnglishFontChange($event)">
@@ -1236,7 +1238,7 @@
               <div class="mt-2" *ngIf="settings()!.showWhatsAppFab">
                 <label class="small text-muted mb-1">نص رسالة الواتساب التلقائية (عند فتح المحادثة):</label>
                 <input type="text" class="form-control form-control-sm" placeholder="مثال: مرحباً، أود الاستفسار بخصوص منتجات المتجر" [(ngModel)]="layoutOptions.whatsappDefaultMessage" />
-                @if (settings()?.enableEnglish) {
+                @if (isEnglishEnabled) {
                   <input type="text" class="form-control form-control-sm mt-1" dir="ltr" placeholder="Hello, I would like to inquire about your products" [(ngModel)]="layoutOptions.whatsappDefaultMessageEn" />
                 }
               </div>
@@ -1687,7 +1689,7 @@
               <label>رسالة نتائج البحث الفارغة:</label>
               <input type="text" class="form-control" [(ngModel)]="layoutOptions.emptySearchText" placeholder="لم نجد أصنافاً مطابقة لبحثك" />
             </div>
-            @if (settings()?.enableEnglish) {
+            @if (isEnglishEnabled) {
               <div class="form-group flex-1">
                 <label>رسالة البحث الفارغة بالإنجليزية:</label>
                 <input type="text" class="form-control" dir="ltr" [(ngModel)]="layoutOptions.emptySearchTextEn" placeholder="No matching products found" />
@@ -1711,7 +1713,7 @@
     <div class="col-md-6">
       <label class="form-group">رسالة السلة الفارغة (عربي)<input class="form-control" [(ngModel)]="layoutOptions.emptyCartText" placeholder="السلة فارغة حالياً"></label>
     </div>
-    @if (settings()?.enableEnglish) {
+    @if (isEnglishEnabled) {
       <div class="col-md-6">
         <label class="form-group">رسالة السلة الفارغة (EN)<input class="form-control" dir="ltr" [(ngModel)]="layoutOptions.emptyCartTextEn" placeholder="Your cart is empty"></label>
       </div>
@@ -1721,7 +1723,7 @@
     <div class="col-md-6">
       <label class="form-group">رسالة المفضلة الفارغة (عربي)<input class="form-control" [(ngModel)]="layoutOptions.emptyWishlistText" placeholder="قائمة المفضلة فارغة حالياً"></label>
     </div>
-    @if (settings()?.enableEnglish) {
+    @if (isEnglishEnabled) {
       <div class="col-md-6">
         <label class="form-group">رسالة المفضلة الفارغة (EN)<input class="form-control" dir="ltr" [(ngModel)]="layoutOptions.emptyWishlistTextEn" placeholder="Your wishlist is currently empty"></label>
       </div>
@@ -1860,18 +1862,20 @@
                 ></textarea>
                 <small class="text-muted">يظهر للعملاء في السلة وصفحة الدفع (بالعربية).</small>
               </div>
-              <div class="form-group flex-1">
-                <label for="setDisclEn">Quality & Store Policy Notice (English):</label>
-                <textarea
-                  id="setDisclEn"
-                  dir="ltr"
-                  class="form-control"
-                  rows="2"
-                  placeholder="All items meet strict quality & safety standards..."
-                  [(ngModel)]="layoutOptions.estimatedWeightDisclaimerEn"
-                ></textarea>
-                <small class="text-muted">Shown to customers on cart & checkout (English).</small>
-              </div>
+              @if (isEnglishEnabled) {
+                <div class="form-group flex-1">
+                  <label for="setDisclEn">Quality & Store Policy Notice (English):</label>
+                  <textarea
+                    id="setDisclEn"
+                    dir="ltr"
+                    class="form-control"
+                    rows="2"
+                    placeholder="All items meet strict quality & safety standards..."
+                    [(ngModel)]="layoutOptions.estimatedWeightDisclaimerEn"
+                  ></textarea>
+                  <small class="text-muted">Shown to customers on cart & checkout (English).</small>
+                </div>
+              }
             </div>
           </details>
 
@@ -2304,10 +2308,12 @@
               <label for="setRestName"><i class="bi bi-translate text-primary me-1"></i> اسم المؤسسة / المتجر (بالعربية) *</label>
               <input id="setRestName" type="text" class="form-control" [(ngModel)]="settings()!.restaurantName" placeholder="مثال: متجر السعادة" />
             </div>
-            <div class="form-group flex-1">
-              <label for="setRestNameEn"><i class="bi bi-globe text-primary me-1"></i> اسم المتجر (English)</label>
-              <input id="setRestNameEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Happiness Store" [(ngModel)]="layoutOptions.restaurantNameEn" />
-            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label for="setRestNameEn"><i class="bi bi-globe text-primary me-1"></i> اسم المتجر (English)</label>
+                <input id="setRestNameEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Happiness Store" [(ngModel)]="layoutOptions.restaurantNameEn" />
+              </div>
+            }
           </div>
 
           <div class="form-row">
@@ -2315,10 +2321,12 @@
               <label for="setTagline">الشعار اللفظي (بالعربية)</label>
               <input id="setTagline" type="text" class="form-control" placeholder="مثال: تسوق أفضل المنتجات بأعلى جودة" [(ngModel)]="settings()!.tagline" />
             </div>
-            <div class="form-group flex-1">
-              <label for="setTaglineEn">الشعار اللفظي (English)</label>
-              <input id="setTaglineEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Best products, highest quality" [(ngModel)]="layoutOptions.taglineEn" />
-            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label for="setTaglineEn">الشعار اللفظي (English)</label>
+                <input id="setTaglineEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Best products, highest quality" [(ngModel)]="layoutOptions.taglineEn" />
+              </div>
+            }
           </div>
 
           <div class="form-row mb-0">
@@ -2326,10 +2334,12 @@
               <label for="setDesc">وصف تعريفي للمؤسسة (بالعربية)</label>
               <textarea id="setDesc" class="form-control" rows="3" placeholder="منصة تجارة شاملة ومتكاملة تقدم أفضل المنتجات..." [(ngModel)]="settings()!.description"></textarea>
             </div>
-            <div class="form-group flex-1">
-              <label for="setDescEn">وصف تعريفي (English)</label>
-              <textarea id="setDescEn" dir="ltr" class="form-control" rows="3" placeholder="A comprehensive e-commerce platform..." [(ngModel)]="layoutOptions.descriptionEn"></textarea>
-            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label for="setDescEn">وصف تعريفي (English)</label>
+                <textarea id="setDescEn" dir="ltr" class="form-control" rows="3" placeholder="A comprehensive e-commerce platform..." [(ngModel)]="layoutOptions.descriptionEn"></textarea>
+              </div>
+            }
           </div>
         </details>
 
@@ -2353,10 +2363,12 @@
               <label for="setCity">المدينة / المحافظة (بالعربية) *</label>
               <input id="setCity" type="text" class="form-control" [(ngModel)]="settings()!.city" />
             </div>
-            <div class="form-group flex-1">
-              <label for="setCityEn">City (English)</label>
-              <input id="setCityEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Cairo" [(ngModel)]="layoutOptions.cityEn" />
-            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label for="setCityEn">City (English)</label>
+                <input id="setCityEn" type="text" dir="ltr" class="form-control" placeholder="e.g. Cairo" [(ngModel)]="layoutOptions.cityEn" />
+              </div>
+            }
           </div>
 
           <div class="form-row">
@@ -2364,10 +2376,12 @@
               <label for="setAddr">العنوان بالتفصيل (بالعربية) *</label>
               <input id="setAddr" type="text" class="form-control" [(ngModel)]="settings()!.address" />
             </div>
-            <div class="form-group flex-1">
-              <label for="setAddrEn">Address (English)</label>
-              <input id="setAddrEn" type="text" dir="ltr" class="form-control" placeholder="e.g. 123 Main St" [(ngModel)]="layoutOptions.addressEn" />
-            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label for="setAddrEn">Address (English)</label>
+                <input id="setAddrEn" type="text" dir="ltr" class="form-control" placeholder="e.g. 123 Main St" [(ngModel)]="layoutOptions.addressEn" />
+              </div>
+            }
           </div>
         </details>
 
