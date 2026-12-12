@@ -1261,11 +1261,12 @@ export class AdminCatalogComponent implements OnInit {
       const enabled = layout?.enableImageCompression !== false;
       const maxKb = layout?.maxImageCompressionKb || 150;
       const compressed = await compressImage(file, { maxWidth: 800, quality: 0.85, enabled, maxBytes: maxKb * 1024 });
-      this.adminService.uploadImage(compressed, 'categories').subscribe({
+      const previousUrl = this.categoryForm.imageUrl || undefined;
+      this.adminService.uploadImage(compressed, 'categories', previousUrl).subscribe({
         next: (url) => {
-          const previousUrl = this.categoryForm.imageUrl;
-          if (previousUrl && previousUrl !== url) this.adminService.deleteImageIfUnused(previousUrl).subscribe({ error: () => {} });
+          const currentUrl = this.categoryForm.imageUrl;
           this.categoryForm.imageUrl = url;
+          if (currentUrl && currentUrl !== url) this.adminService.deleteImageIfUnused(currentUrl).subscribe({ error: () => {} });
           this.isUploadingCategoryImage.set(false);
           this.toast.success('تم رفع صورة القسم بنجاح.');
           input.value = '';

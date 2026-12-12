@@ -117,14 +117,40 @@ export class StoreLayoutEditorComponent {
     this.changed();
   }
 
+  private cleanupMediaUrls(urls: (string | null | undefined)[]) {
+    const unique = Array.from(new Set(
+      urls.filter((u): u is string => typeof u === 'string' && u.startsWith('/uploads/tenants/'))
+    ));
+    for (const url of unique) {
+      this.admin.deleteImageIfUnused(url).subscribe({ error: () => {} });
+    }
+  }
+
   remove(i: number) {
-    this.layout.sections.splice(i, 1);
+    const removed = this.layout.sections.splice(i, 1)[0];
+    if (removed) {
+      this.cleanupMediaUrls([
+        removed.imageUrl,
+        removed.mobileImageUrl,
+        removed.videoUrl,
+        ...(removed.items || []).map(item => item.imageUrl),
+        ...(removed.slides || []).flatMap(sl => [sl.imageUrl, sl.mobileImageUrl]),
+        ...(removed.videos || []).flatMap(v => [v.url, v.mobileUrl, v.posterUrl]),
+        ...(removed.testimonials || []).map(t => t.avatarUrl)
+      ]);
+    }
     this.changed();
   }
 
   addItem(s: HomeSection) {
     if (s.items.length >= 12) return;
     s.items.push({ title: '', text: '', icon: 'bi-check-circle', imageUrl: '', link: '/menu' });
+    this.changed();
+  }
+
+  removeItem(s: HomeSection, i: number) {
+    const removed = s.items?.splice(i, 1)[0];
+    if (removed?.imageUrl) this.cleanupMediaUrls([removed.imageUrl]);
     this.changed();
   }
 
@@ -148,7 +174,8 @@ export class StoreLayoutEditorComponent {
 
   removeSlide(s: HomeSection, i: number) {
     if (!s.slides) return;
-    s.slides.splice(i, 1);
+    const removed = s.slides.splice(i, 1)[0];
+    if (removed) this.cleanupMediaUrls([removed.imageUrl, removed.mobileImageUrl]);
     this.changed();
   }
 
@@ -163,7 +190,8 @@ export class StoreLayoutEditorComponent {
   }
 
   removeVideo(s: HomeSection, i: number) {
-    s.videos?.splice(i, 1);
+    const removed = s.videos?.splice(i, 1)[0];
+    if (removed) this.cleanupMediaUrls([removed.url, removed.mobileUrl, removed.posterUrl]);
     this.changed();
   }
 
@@ -176,18 +204,33 @@ export class StoreLayoutEditorComponent {
   }
 
   uploadVideoFile(event: Event, target: any, field: string) {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
     const maxMb = 25;
     if (file.size > maxMb * 1024 * 1024) {
       this.toast.error(`الحجم الأقصى للفيديو هو ${maxMb}MB.`);
-      (event.target as HTMLInputElement).value = '';
+      input.value = '';
       return;
     }
+    const previous = (target[field] as string) || '';
     this.busy.set(true);
-    this.admin.uploadVideo(file).subscribe({
-      next: url => { target[field] = url; this.changed(); this.busy.set(false); },
-      error: (err) => { this.toast.error(err?.error?.message || 'تعذر رفع الفيديو.'); this.busy.set(false); }
+    this.admin.uploadVideo(file, previous || undefined).subscribe({
+      next: url => {
+        target[field] = url;
+        input.value = '';
+        if (previous && previous !== url) {
+          this.cleanupMediaUrls([previous]);
+        }
+        this.changed();
+        this.busy.set(false);
+        this.toast.success('تم رفع الفيديو بنجاح؛ احفظ الإعدادات لتأكيده');
+      },
+      error: (err) => {
+        input.value = '';
+        this.toast.error(err?.error?.message || 'تعذر رفع الفيديو.');
+        this.busy.set(false);
+      }
     });
   }
 
@@ -209,7 +252,8 @@ export class StoreLayoutEditorComponent {
 
   removeTestimonial(s: HomeSection, i: number) {
     if (!s.testimonials) return;
-    s.testimonials.splice(i, 1);
+    const removed = s.testimonials.splice(i, 1)[0];
+    if (removed?.avatarUrl) this.cleanupMediaUrls([removed.avatarUrl]);
     this.changed();
   }
 
@@ -265,8 +309,10 @@ export class StoreLayoutEditorComponent {
   }
 
   async upload(event: Event, target: any, field: string = 'imageUrl') {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (!file) return;
+    const previous = (target[field] as string) || '';
     this.busy.set(true);
     try {
       const enabled = this.layout?.enableImageCompression !== false;
@@ -277,23 +323,25 @@ export class StoreLayoutEditorComponent {
         enabled,
         maxBytes: maxKb * 1024
       });
-      this.admin.uploadImage(compressed, 'branding').subscribe({
+      this.admin.uploadImage(compressed, 'branding', previous || undefined).subscribe({
         next: url => {
-          const previous = target[field] as string;
-          if (previous && previous !== url) {
-            this.admin.deleteImageIfUnused(previous).subscribe({ error: () => {} });
-          }
           target[field] = url;
+          input.value = '';
+          if (previous && previous !== url) {
+            this.cleanupMediaUrls([previous]);
+          }
           this.busy.set(false);
           this.changed();
           this.toast.success('تم رفع الصورة؛ احفظ الإعدادات لتطبيقها');
         },
         error: () => {
+          input.value = '';
           this.busy.set(false);
           this.toast.error('تعذر رفع الصورة');
         }
       });
     } catch {
+      input.value = '';
       this.busy.set(false);
       this.toast.error('تعذر تجهيز الصورة؛ استخدم PNG أو JPEG أو WebP');
     }

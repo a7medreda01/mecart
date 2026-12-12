@@ -1058,17 +1058,18 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
+    const previousUrl = this.settings()?.logoUrl || undefined;
     this.isUploading.set(true);
     try {
       const compressed = await compressImage(file, { maxWidth: 600, quality: 0.9, ...this.compressionOptions });
-      this.adminService.uploadImage(compressed, 'branding').subscribe({
+      this.adminService.uploadImage(compressed, 'branding', previousUrl).subscribe({
         next: url => {
           this.isUploading.set(false);
           if (this.settings()) {
-            const previousUrl = this.settings()!.logoUrl;
-            if (previousUrl && previousUrl !== url) this.adminService.deleteImageIfUnused(previousUrl).subscribe({ error: () => {} });
+            const currentUrl = this.settings()!.logoUrl;
             this.settings.update(s => s ? { ...s, logoUrl: url } : s);
             this.saveSettings('branding', true);
+            if (currentUrl && currentUrl !== url) this.adminService.deleteImageIfUnused(currentUrl).subscribe({ error: () => {} });
             this.toast.success('تم تجهيز الشعار ورفعه بنجاح.');
           }
         },
@@ -1088,16 +1089,17 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
     input.value = '';
+    const previousUrl = this.settings()?.faviconUrl || undefined;
     this.isUploading.set(true);
     try {
       const icon = await compressImage(file, { maxWidth: 512, quality: 0.92, ...this.compressionOptions });
-      this.adminService.uploadImage(icon, 'branding').subscribe({
+      this.adminService.uploadImage(icon, 'branding', previousUrl).subscribe({
         next: url => {
           this.isUploading.set(false);
-          const previousUrl = this.settings()?.faviconUrl;
-          if (previousUrl && previousUrl !== url) this.adminService.deleteImageIfUnused(previousUrl).subscribe({ error: () => {} });
+          const currentUrl = this.settings()?.faviconUrl;
           this.settings.update(s => s ? { ...s, faviconUrl: url } : s);
           this.saveSettings('branding', true);
+          if (currentUrl && currentUrl !== url) this.adminService.deleteImageIfUnused(currentUrl).subscribe({ error: () => {} });
           this.toast.success('تم تحديث أيقونة المتجر بنجاح.');
         },
         error: () => { this.isUploading.set(false); this.toast.error('تعذر رفع أيقونة المتجر.'); }
@@ -1119,21 +1121,25 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
+    const previousThemeUrl = this.getActiveThemeBanner().desktopUrl || undefined;
+    const previousSettingsUrl = this.settings()?.heroBannerDesktopUrl || undefined;
     this.isUploading.set(true);
     try {
       const desktopMaxBytes = Math.max(this.compressionOptions.maxBytes, 600 * 1024);
       const compressed = await compressImage(file, { ...this.compressionOptions, maxWidth: 1920, quality: 0.92, maxBytes: desktopMaxBytes });
-      this.adminService.uploadImage(compressed, 'banners').subscribe({
+      this.adminService.uploadImage(compressed, 'banners', previousThemeUrl || previousSettingsUrl).subscribe({
         next: url => {
           this.isUploading.set(false);
           if (this.settings()) {
-            const previousUrl = this.settings()!.heroBannerDesktopUrl;
-            if (previousUrl && previousUrl !== url) this.adminService.deleteImageIfUnused(previousUrl).subscribe({ error: () => {} });
             this.getActiveThemeBanner().desktopUrl = url;
-              if (this.layoutOptions.homeTheme === 'cards' || !this.layoutOptions.homeTheme) {
-                this.settings.update(s => s ? { ...s, heroBannerDesktopUrl: url } : s);
-              }
+            if (this.layoutOptions.homeTheme === 'cards' || !this.layoutOptions.homeTheme) {
+              this.settings.update(s => s ? { ...s, heroBannerDesktopUrl: url } : s);
+            }
             this.saveSettings('branding', true);
+            if (previousThemeUrl && previousThemeUrl !== url) this.adminService.deleteImageIfUnused(previousThemeUrl).subscribe({ error: () => {} });
+            if (previousSettingsUrl && previousSettingsUrl !== url && previousSettingsUrl !== previousThemeUrl) {
+              this.adminService.deleteImageIfUnused(previousSettingsUrl).subscribe({ error: () => {} });
+            }
             this.toast.success('تم تجهيز البانر ورفعه بنجاح.');
           }
         },
@@ -1152,21 +1158,25 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
 
+    const previousThemeUrl = this.getActiveThemeBanner().mobileUrl || undefined;
+    const previousSettingsUrl = this.settings()?.heroBannerMobileUrl || undefined;
     this.isUploading.set(true);
     try {
       const mobileMaxBytes = Math.max(this.compressionOptions.maxBytes, 350 * 1024);
       const compressed = await compressImage(file, { ...this.compressionOptions, maxWidth: 1080, quality: 0.92, maxBytes: mobileMaxBytes });
-      this.adminService.uploadImage(compressed, 'banners').subscribe({
+      this.adminService.uploadImage(compressed, 'banners', previousThemeUrl || previousSettingsUrl).subscribe({
         next: url => {
           this.isUploading.set(false);
           if (this.settings()) {
-            const previousUrl = this.settings()!.heroBannerMobileUrl;
-            if (previousUrl && previousUrl !== url) this.adminService.deleteImageIfUnused(previousUrl).subscribe({ error: () => {} });
             this.getActiveThemeBanner().mobileUrl = url;
-              if (this.layoutOptions.homeTheme === 'cards' || !this.layoutOptions.homeTheme) {
-                this.settings.update(s => s ? { ...s, heroBannerMobileUrl: url } : s);
-              }
+            if (this.layoutOptions.homeTheme === 'cards' || !this.layoutOptions.homeTheme) {
+              this.settings.update(s => s ? { ...s, heroBannerMobileUrl: url } : s);
+            }
             this.saveSettings('branding', true);
+            if (previousThemeUrl && previousThemeUrl !== url) this.adminService.deleteImageIfUnused(previousThemeUrl).subscribe({ error: () => {} });
+            if (previousSettingsUrl && previousSettingsUrl !== url && previousSettingsUrl !== previousThemeUrl) {
+              this.adminService.deleteImageIfUnused(previousSettingsUrl).subscribe({ error: () => {} });
+            }
             this.toast.success('تم تجهيز بانر الموبايل ورفعه بنجاح.');
           }
         },

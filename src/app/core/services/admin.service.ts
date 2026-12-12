@@ -363,19 +363,21 @@ export class AdminService {
   }
 
   // Upload Media
-  uploadImage(file: File, folder = 'general'): Observable<string> {
+  uploadImage(file: File, folder = 'general', replaceUrl?: string): Observable<string> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('folder', folder);
+    if (replaceUrl) formData.append('replaceUrl', replaceUrl);
 
     return this.http.post<{ success: boolean; data: string; message: string }>(`${this.api.baseUrl}/admin/media/upload`, formData)
       .pipe(map((res: { success: boolean; data: string; message: string }) => res.data));
   }
 
-  uploadVideo(file: File): Observable<string> {
+  uploadVideo(file: File, replaceUrl?: string): Observable<string> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('folder', 'videos');
+    if (replaceUrl) formData.append('replaceUrl', replaceUrl);
     return this.http.post<{ success: boolean; data: string; message: string }>(`${this.api.baseUrl}/admin/media/upload-video`, formData)
       .pipe(map(res => res.data));
   }
