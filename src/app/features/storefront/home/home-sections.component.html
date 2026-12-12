@@ -30,6 +30,13 @@
           <ng-container *ngTemplateOutlet="homeSearchTpl; context: { isUnderHero: true }"></ng-container>
         </div>
       }
+    } @else if (s.kind === 'classic_hero') {
+      <app-section-classic-hero [s]="s" [settings]="settings.settings()"></app-section-classic-hero>
+      @if (showHomeSearch()) {
+        <div class="container">
+          <ng-container *ngTemplateOutlet="homeSearchTpl; context: { isUnderHero: true }"></ng-container>
+        </div>
+      }
     } @else {
       <!-- Standard sections wrapped in container for optimal reading grid -->
       <div class="container section-outer-wrap">

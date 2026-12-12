@@ -37,7 +37,7 @@ export interface HomeSection {
     eyebrowEn?: string;
     buttonTextEn?: string;
     id: string;
-    kind: 'hero' | 'products' | 'banner' | 'features' | 'brands' | 'categories'
+    kind: 'classic_hero' | 'hero' | 'products' | 'banner' | 'features' | 'brands' | 'categories'
         | 'product_carousel' | 'testimonials' | 'hero_slider' | 'categories_grid'
         | 'countdown' | 'newsletter' | 'stats' | 'cta_full' | 'video' | 'video_carousel' | 'markdown';
     enabled: boolean;
@@ -189,6 +189,7 @@ export interface StoreLayout {
 export const defaultStoreLayout = (): StoreLayout => ({ homeTheme: 'classic', mobileColumns: 2, cardImageFit: 'cover', cardImagePadding: 0, cardImageRadius: -1, cardImageAspect: 'square', detailImageFit: 'contain', detailImageAspect: 'square', productPageImageHeight: 400, enableProductPageAnimations: true, enableProductCardAnimations: true, enableHomeSectionAnimations: true, enableImageCompression: true, maxImageCompressionKb: 150, showCustomerServicePhone: false, showHomeSearch: true, showMobileBottomNav: true, showOrdersPage: true, requireWhatsAppOtp: false, productCardStyle: 'modern', discountBadgeMode: 'percent', stickyHeader: true, promoBannerLink: '/menu', useCustomHome: false, sections: [] });
 export function newHomeSection(kind: HomeSection['kind']): HomeSection {
     const titles: Record<HomeSection['kind'], string> = {
+        classic_hero: '',
         hero: 'اكتشف مجموعتنا',
         products: 'منتجات مختارة',
         banner: 'اختيارات تناسبك',
@@ -228,7 +229,12 @@ export function newHomeSection(kind: HomeSection['kind']): HomeSection {
         limit: 8,
         items: []
     };
-    if (kind === 'hero_slider') {
+    if (kind === 'classic_hero') {
+        s.layout = 'overlay';
+        s.buttonText = 'تسوق الآن';
+        s.buttonTextEn = 'Shop now';
+        s.link = '/menu';
+    } else if (kind === 'hero_slider') {
         s.slides = [
             { title: '', subtitle: '', buttonText: 'تسوق الآن', link: '/menu', imageUrl: '', mobileImageUrl: '', overlayOpacity: 30 }
         ];

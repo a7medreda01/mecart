@@ -18,6 +18,7 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
 import { ProductDetailModalComponent } from '../../../shared/components/product-detail-modal/product-detail-modal.component';
 import { SectionHeroComponent } from './sections/section-hero.component';
+import { SectionClassicHeroComponent } from './sections/section-classic-hero.component';
 import { SectionProductsComponent } from './sections/section-products.component';
 import { SectionBannerComponent } from './sections/section-banner.component';
 import { SectionFeaturesComponent } from './sections/section-features.component';
@@ -43,7 +44,7 @@ import { SectionMarkdownComponent } from './sections/section-markdown.component'
     ImageRevealDirective, ScrollAnimateDirective, HomeSkeletonComponent,
     CommonModule, FormsModule, RouterLink, ImageUrlPipe, ProductCardComponent,
     ProductDetailModalComponent,
-    SectionHeroComponent, SectionProductsComponent, SectionBannerComponent,
+    SectionHeroComponent, SectionClassicHeroComponent, SectionProductsComponent, SectionBannerComponent,
     SectionFeaturesComponent, SectionBrandsComponent, SectionCategoriesComponent,
     SectionProductCarouselComponent, SectionTestimonialsComponent,
     SectionHeroSliderComponent, SectionCategoriesGridComponent,
@@ -80,7 +81,7 @@ export class HomeSectionsComponent {
 
   readonly isFirstSectionHero = computed(() => {
     const s = this.sections();
-    return s.length > 0 && (s[0].config.kind === 'hero_slider' || s[0].config.kind === 'hero');
+    return s.length > 0 && (s[0].config.kind === 'hero_slider' || s[0].config.kind === 'hero' || s[0].config.kind === 'classic_hero');
   });
 
   loading = signal(true);

@@ -112,6 +112,58 @@
 
           @if(expanded()===s.id){
             <div class="section-fields">
+              @if(s.kind === 'classic_hero'){
+                <!-- CLASSIC MAIN HERO BANNER SETTINGS (Identical to Classic Theme Banner) -->
+                <div class="classic-banner-editor">
+                  @if(s.imageUrl || s.mobileImageUrl){
+                    <div class="mb-3 position-relative rounded-3 overflow-hidden" style="max-height:190px;background:#0a3d62;">
+                      <img [src]="(s.imageUrl || s.mobileImageUrl) | imageUrl:'banner'" alt="معاينة البانر (الشكل العادي)" style="width:100%;height:175px;object-fit:cover;display:block;">
+                      <span class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-2 px-2 py-1">معاينة بانر (الشكل العادي)</span>
+                    </div>
+                  }
+
+                  <div class="fields mb-3">
+                    <label>رفع صورة البانر (كمبيوتر)
+                      <input type="file" accept="image/*" (change)="upload($event, s, 'imageUrl')" [disabled]="busy()">
+                    </label>
+                    <label>رفع صورة البانر (موبايل)
+                      <input type="file" accept="image/*" (change)="upload($event, s, 'mobileImageUrl')" [disabled]="busy()">
+                    </label>
+                    <label>رابط صورة البانر للكمبيوتر (Desktop)
+                      <input dir="ltr" [(ngModel)]="s.imageUrl" (ngModelChange)="changed()" placeholder="/uploads/... أو https://...">
+                    </label>
+                    <label>رابط صورة البانر للموبايل (Mobile)
+                      <input dir="ltr" [(ngModel)]="s.mobileImageUrl" (ngModelChange)="changed()" placeholder="/uploads/... أو https://...">
+                    </label>
+                    <label>عنوان البانر الرئيسي
+                      <input [(ngModel)]="s.title" maxlength="160" (ngModelChange)="changed()" placeholder="عنوان جذاب يعبر عن متجرك">
+                    </label>
+                    <label>وصف البانر
+                      <input [(ngModel)]="s.subtitle" maxlength="600" (ngModelChange)="changed()" placeholder="وصف قصير للعروض والمنتجات">
+                    </label>
+                    <label>نص زر البانر (اتركه فارغًا للإخفاء)
+                      <input [(ngModel)]="s.buttonText" maxlength="60" (ngModelChange)="changed()" placeholder="مثال: تسوق الآن">
+                    </label>
+                    <label>رابط الزر
+                      <input dir="ltr" [(ngModel)]="s.link" (ngModelChange)="changed()" placeholder="/menu">
+                    </label>
+                  </div>
+
+                  @if(settings.settings().languageMode !== 'ar_only'){
+                    <div class="fields mt-2">
+                      <label>Banner Title (English)
+                        <input dir="ltr" [(ngModel)]="s.titleEn" maxlength="160" (ngModelChange)="changed()" placeholder="Title in English">
+                      </label>
+                      <label>Banner Subtitle (English)
+                        <input dir="ltr" [(ngModel)]="s.subtitleEn" maxlength="600" (ngModelChange)="changed()" placeholder="Subtitle in English">
+                      </label>
+                      <label>Button Text (English)
+                        <input dir="ltr" [(ngModel)]="s.buttonTextEn" maxlength="60" (ngModelChange)="changed()" placeholder="Shop Now">
+                      </label>
+                    </div>
+                  }
+                </div>
+              } @else {
               <!-- General Info: Title, Subtitle, Eyebrow, Buttons -->
               <div class="fields">
                 <label>العنوان الرئيسي
@@ -586,6 +638,7 @@
                   </div>
                 }
                 <button type="button" class="btn btn-sm btn-outline-primary" (click)="addItem(s)" [disabled]="s.items.length>=12">+ إضافة عنصر جديد</button>
+              }
               }
 
             </div>

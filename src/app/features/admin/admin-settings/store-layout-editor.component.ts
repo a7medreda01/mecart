@@ -35,11 +35,12 @@ export class StoreLayoutEditorComponent {
   previewImage = signal('');
   products = signal<any[]>([]);
   search = '';
-  kind: HomeSection['kind'] = 'products';
+  kind: HomeSection['kind'] = 'classic_hero';
   kinds: {
     id: HomeSection['kind'];
     name: string;
   }[] = [
+    { id: 'classic_hero', name: 'بانر أساسي (الشكل العادي + البحث)' },
     { id: 'hero', name: 'بانر رئيسي' },
     { id: 'products', name: 'مجموعة منتجات' },
     { id: 'banner', name: 'بانر ترويجي' },
@@ -91,6 +92,19 @@ export class StoreLayoutEditorComponent {
     }
     const s = newHomeSection(this.kind);
     if (this.kind === 'products') s.buttonText = 'عرض الكل';
+    if (this.kind === 'classic_hero') {
+      const cfg = this.settings.settings();
+      const tb = cfg.storeLayout?.themeBanners?.['classic'];
+      s.imageUrl = tb?.desktopUrl || cfg.heroBannerDesktopUrl || '';
+      s.mobileImageUrl = tb?.mobileUrl || cfg.heroBannerMobileUrl || '';
+      s.title = tb?.title || cfg.restaurantName || '';
+      s.titleEn = tb?.titleEn || cfg.storeLayout?.homeTitleEn || '';
+      s.subtitle = tb?.subtitle || cfg.description || '';
+      s.subtitleEn = tb?.subtitleEn || cfg.storeLayout?.homeSubtitleEn || '';
+      s.buttonText = tb?.buttonText || 'تسوق الآن';
+      s.buttonTextEn = tb?.buttonTextEn || cfg.storeLayout?.homeButtonTextEn || 'Shop now';
+      s.link = tb?.buttonLink || '/menu';
+    }
     this.layout.sections.push(s);
     this.expanded.set(s.id);
     this.changed();
