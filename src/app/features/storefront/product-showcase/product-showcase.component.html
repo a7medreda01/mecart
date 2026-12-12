@@ -468,12 +468,13 @@
     } @else if (!settingsService.isOnlineOrderingEnabled()) {
       <div class="showcase-action-bar showcase-action-bar--paused">
         <div class="paused-bar-card" role="status">
-          <div class="paused-bar-icon"><i class="bi bi-pause-circle-fill" aria-hidden="true"></i></div>
           <p class="paused-bar-text">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</p>
           @if (settingsService.settings().phone) {
-            <a class="paused-bar-call" [href]="'tel:' + settingsService.settings().phone">
+            <a class="paused-bar-call"
+               [href]="'tel:' + settingsService.settings().phone"
+               [attr.aria-label]="languageService.text('اتصل الآن', 'Call now')"
+               [title]="settingsService.settings().phone">
               <i class="bi bi-telephone-fill" aria-hidden="true"></i>
-              <span dir="ltr">{{ settingsService.settings().phone }}</span>
             </a>
           }
         </div>

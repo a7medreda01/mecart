@@ -1514,49 +1514,40 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    padding: 10px 13px;
+    gap: 12px;
+    padding: 10px 14px;
     border-radius: 14px;
-    background: color-mix(in srgb, var(--warning-color, #d97706) 10%, var(--sc-surface, #ffffff));
-    border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 28%, transparent);
-  }
-
-  .paused-bar-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: color-mix(in srgb, var(--warning-color, #d97706) 16%, transparent);
-    color: var(--warning-color, #d97706);
-    font-size: 1rem;
-    flex-shrink: 0;
+    background: color-mix(in srgb, var(--warning-color, #d97706) 8%, var(--sc-surface, #ffffff));
+    border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 22%, transparent);
   }
 
   .paused-bar-text {
     margin: 0;
-    flex: 1 1 180px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    line-height: 1.5;
+    flex: 1;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.55;
     color: var(--sc-text, #0f172a);
     text-align: start;
   }
 
   .paused-bar-call {
+    width: 40px;
+    height: 40px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 12px;
-    border-radius: 999px;
+    justify-content: center;
+    border-radius: 50%;
     background: var(--sc-accent);
     color: var(--sc-accent-text);
-    font-size: 0.78rem;
-    font-weight: 800;
+    font-size: 1rem;
     text-decoration: none;
-    white-space: nowrap;
     flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    transition: transform 0.15s ease;
+
+    &:active {
+      transform: scale(0.95);
+    }
   }
 }
