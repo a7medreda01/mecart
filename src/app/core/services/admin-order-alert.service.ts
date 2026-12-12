@@ -1,8 +1,8 @@
 import { Injectable, inject, signal, computed, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { merge, Subject, Subscription, timer } from 'rxjs';
-import { switchMap, filter } from 'rxjs/operators';
+import { EMPTY, merge, Subject, Subscription, timer } from 'rxjs';
+import { switchMap, filter, catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import { SettingsService } from './settings.service';
@@ -38,6 +38,33 @@ export class AdminOrderAlertService implements OnDestroy {
       this.checkNow();
     }
   };
+  private readonly resumeHandler = () => {
+    this.syncPermission();
+    this.checkNow();
+  };
+
+  private get lastOrderStorageKey(): string {
+    const host = typeof window !== 'undefined' ? window.location.host : 'default';
+    return `mecart_admin_last_order_id_${host}`;
+  }
+
+  private loadPersistedLastOrderId(): number | null {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      const raw = localStorage.getItem(this.lastOrderStorageKey);
+      const parsed = raw ? Number(raw) : NaN;
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private savePersistedLastOrderId(id: number): void {
+    if (typeof localStorage === 'undefined' || !id) return;
+    try {
+      localStorage.setItem(this.lastOrderStorageKey, String(id));
+    } catch { /* ignore storage errors */ }
+  }
 
   // Signals for state
   readonly isSupported = typeof window !== 'undefined' && 'Notification' in window;
@@ -70,6 +97,10 @@ export class AdminOrderAlertService implements OnDestroy {
     this.stopPolling();
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('focus', this.resumeHandler);
+      window.removeEventListener('pageshow', this.resumeHandler);
     }
     this.audioCtx?.close().catch(() => {});
   }
@@ -259,11 +290,24 @@ export class AdminOrderAlertService implements OnDestroy {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', this.resumeHandler);
+      window.addEventListener('pageshow', this.resumeHandler);
+    }
+
+    if (this.lastKnownOrderId === null) {
+      this.lastKnownOrderId = this.loadPersistedLastOrderId();
+    }
 
     // Check every 15 seconds + immediately when tab/app becomes visible again
     this.pollSub = merge(timer(1000, 15000), this.manualCheck$).pipe(
       filter(() => this.auth.currentAdmin() !== null),
-      switchMap(() => this.http.get<{ success: boolean; data?: LatestOrderAlert }>(`${this.apiUrl}/admin/orders/latest-alert`))
+      switchMap(() =>
+        this.http.get<{ success: boolean; data?: LatestOrderAlert }>(`${this.apiUrl}/admin/orders/latest-alert`).pipe(
+          // Prevent transient mobile network drops from terminating the polling stream
+          catchError(() => EMPTY)
+        )
+      )
     ).subscribe({
       next: (res) => {
         if (!res?.success || !res.data) return;
@@ -274,17 +318,16 @@ export class AdminOrderAlertService implements OnDestroy {
         // First initialization: capture baseline without alerting
         if (this.lastKnownOrderId === null) {
           this.lastKnownOrderId = data.latestOrderId;
+          this.savePersistedLastOrderId(data.latestOrderId);
           return;
         }
 
         // New order detected!
         if (data.latestOrderId > this.lastKnownOrderId) {
           this.lastKnownOrderId = data.latestOrderId;
+          this.savePersistedLastOrderId(data.latestOrderId);
           this.handleNewOrder(data);
         }
-      },
-      error: () => {
-        // Silent backoff on polling error (e.g. transient network drop)
       }
     });
   }

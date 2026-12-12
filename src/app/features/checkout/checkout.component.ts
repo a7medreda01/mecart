@@ -127,11 +127,38 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     );
   }
   get hasPaymentMethod(): boolean { return this.settingsService.settings().paymentEnableCOD !== false || this.canPayByTransfer || !!this.storefrontGateway()?.isOnlinePaymentAvailable; }
+  private lastCartQuoteSignature: string | null = null;
+  private cartQuoteSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     effect(() => {
       const settings = this.settingsService.settings();
       if (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) this.paymentMethod = 'CashOnDelivery';
       if (this.paymentMethod === 'CashOnDelivery' && settings.paymentEnableCOD === false && this.canPayByTransfer) this.paymentMethod = 'WalletTransfer';
+    });
+
+    effect(() => {
+      const items = this.cartService.items();
+      if (this.isBuyNowMode()) return;
+      const sig = items.map(i =>
+        `${i.product.id}:${i.selectedVariant?.id ?? ''}:${i.quantityUnits}:${i.customWeightGrams ?? ''}:${i.selectedPrepOption?.id ?? ''}:${(i.selectedModifiers || []).map(m => `${m.id}x${this.cartService.getModifierQuantity(m)}`).join(',')}:${i.pipeMeters ?? ''}`
+      ).join('|');
+
+      if (this.lastCartQuoteSignature === null) {
+        this.lastCartQuoteSignature = sig;
+        return;
+      }
+      if (sig === this.lastCartQuoteSignature) return;
+      this.lastCartQuoteSignature = sig;
+
+      if (this.cartQuoteSyncTimer) clearTimeout(this.cartQuoteSyncTimer);
+      if (items.length === 0) {
+        this.serverQuote.set(null);
+        return;
+      }
+      this.cartQuoteSyncTimer = setTimeout(() => {
+        this.fetchQuote();
+      }, 150);
     });
   }
   notes: string = '';
