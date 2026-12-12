@@ -465,6 +465,13 @@
           </button>
         }
       </div>
+    } @else if (!settingsService.isOnlineOrderingEnabled()) {
+      <div class="showcase-action-bar" style="justify-content: center; text-align: center;">
+        <div style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;color:#b45309;">
+          <i class="bi bi-pause-circle-fill"></i>
+          <span>{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
+        </div>
+      </div>
     }
 
     <!-- Fullscreen Image Viewer -->

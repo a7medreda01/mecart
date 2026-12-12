@@ -85,6 +85,16 @@ export class SettingsService {
     return s?.isOrdersOpen !== false && s?.storeLayout?.onlineOrdering !== false;
   }
 
+  getPauseMessage(lang: 'ar' | 'en' = 'ar'): string {
+    const s = this.settings();
+    if (lang === 'en') {
+      return (s?.pauseMessageEn || s?.storeLayout?.pauseMessageEn || s?.pauseMessage || '').trim()
+        || 'Online ordering is temporarily paused. You can browse products and prices.';
+    }
+    return (s?.pauseMessage || '').trim()
+      || 'الطلب أونلاين متوقف مؤقتاً حالياً، يمكنك تصفح المنتجات والأسعار بكل سهولة.';
+  }
+
   setStoreUnavailable(reason: 'suspended' | 'not_found', message?: string, storeName?: string) {
     this.isStoreUnavailable.set(true);
     this.storeUnavailableReason.set(reason);

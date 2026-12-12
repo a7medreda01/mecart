@@ -7,7 +7,12 @@
     </div>
   </section>
 } @else if (!settingsService.isOnlineOrderingEnabled()) {
-  <section class="checkout-empty container"><h1>{{ languageService.text('الطلب أونلاين متوقف حاليًا', 'Online ordering is currently paused') }}</h1><a routerLink="/menu">{{ languageService.text('تصفح المنتجات', 'Browse Products') }}</a></section>
+  <section class="checkout-empty container">
+    <i class="bi bi-pause-circle text-warning" aria-hidden="true"></i>
+    <h1>{{ languageService.text('الطلب أونلاين متوقف مؤقتاً', 'Online ordering is temporarily paused') }}</h1>
+    <p>{{ settingsService.getPauseMessage(languageService.currentLang()) }}</p>
+    <a routerLink="/menu" class="btn btn-primary">{{ languageService.text('تصفح المنتجات', 'Browse Products') }}</a>
+  </section>
 } @else if (checkoutItems.length === 0) {
   <section class="checkout-empty container">
     <i class="bi bi-bag" aria-hidden="true"></i>

@@ -539,7 +539,12 @@
             <span class="trust-item"><i class="bi bi-lock"></i> {{ languageService.text('دفع آمن', 'Secure Checkout') }}</span>
           }
         </div>
-      </div>}
+      </div>} @else if (!settingsService.isOnlineOrderingEnabled()) {
+        <div class="alert alert-warning d-flex align-items-center gap-2 rounded-3 mb-3">
+          <i class="bi bi-pause-circle-fill fs-5 flex-shrink-0"></i>
+          <span class="fw-semibold small">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
+        </div>
+      }
 @if(languageService.getLocalizedDesc(product()!)){
   <section class="description-panel luxury-card-box">
     <div class="desc-header-row">

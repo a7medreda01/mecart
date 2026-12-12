@@ -641,6 +641,13 @@
         </button>
       }
     </div>
+    } @else if (!settingsService.isOnlineOrderingEnabled()) {
+      <div class="modal-footer-bar" style="justify-content:center;">
+        <div class="alert alert-warning mb-0 w-100 d-flex align-items-center gap-2 py-2 px-3 small fw-semibold">
+          <i class="bi bi-pause-circle-fill flex-shrink-0"></i>
+          <span>{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
+        </div>
+      </div>
     }
   </div>
 
