@@ -643,19 +643,17 @@
     </div>
     } @else if (!settingsService.isOnlineOrderingEnabled()) {
       <div class="modal-footer-bar">
-        <div class="w-100 d-flex align-items-center justify-content-between flex-wrap gap-2 p-2 px-3 rounded-3"
-             style="background: color-mix(in srgb, var(--warning-color, #d97706) 10%, var(--card-bg, #fff)); border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 28%, transparent);"
+        <div class="w-100 d-flex align-items-center justify-content-between gap-3 px-3 py-2 rounded-4"
+             style="background: color-mix(in srgb, var(--warning-color, #d97706) 8%, var(--card-bg, #fff)); border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 22%, transparent);"
              role="status">
-          <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 160px;">
-            <i class="bi bi-pause-circle-fill flex-shrink-0" style="color: var(--warning-color, #d97706);"></i>
-            <span class="small fw-bold" style="line-height:1.45;color:var(--text-main);">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
-          </div>
+          <span class="small fw-semibold flex-grow-1" style="line-height:1.5;color:var(--text-main);">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
           @if (settingsService.settings().phone) {
-            <a class="btn btn-sm rounded-pill fw-bold px-3 py-1 d-inline-flex align-items-center gap-1 flex-shrink-0"
-               style="background:var(--btn-primary-bg, var(--primary-color));color:var(--btn-primary-text, #fff);text-decoration:none;"
-               [href]="'tel:' + settingsService.settings().phone">
-              <i class="bi bi-telephone-fill"></i>
-              <span dir="ltr">{{ settingsService.settings().phone }}</span>
+            <a class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 shadow-sm"
+               style="width:40px;height:40px;background:var(--btn-primary-bg, var(--primary-color));color:var(--btn-primary-text, #fff);text-decoration:none;font-size:1rem;"
+               [href]="'tel:' + settingsService.settings().phone"
+               [attr.aria-label]="languageService.text('اتصل الآن', 'Call now')"
+               [title]="settingsService.settings().phone">
+              <i class="bi bi-telephone-fill" aria-hidden="true"></i>
             </a>
           }
         </div>
