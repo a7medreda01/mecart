@@ -6,6 +6,7 @@ import { switchMap, filter, catchError } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 import { SettingsService } from './settings.service';
+import { isPlatformContext } from './store-context';
 
 export interface LatestOrderAlert {
   latestOrderId: number;
@@ -301,7 +302,7 @@ export class AdminOrderAlertService implements OnDestroy {
 
     // Check every 15 seconds + immediately when tab/app becomes visible again
     this.pollSub = merge(timer(1000, 15000), this.manualCheck$).pipe(
-      filter(() => this.auth.currentAdmin() !== null),
+      filter(() => this.auth.currentAdmin() !== null && !isPlatformContext()),
       switchMap(() =>
         this.http.get<{ success: boolean; data?: LatestOrderAlert }>(`${this.apiUrl}/admin/orders/latest-alert`).pipe(
           // Prevent transient mobile network drops from terminating the polling stream

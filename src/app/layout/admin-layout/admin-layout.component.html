@@ -60,8 +60,9 @@
     <header class="admin-topbar">
       <div class="topbar-context"><button class="btn-mobile-nav-toggle" (click)="toggleSidebar()" aria-label="فتح القائمة"><i class="bi bi-list"></i></button><span class="breadcrumb-root">{{ isPlatform() ? 'Mecart' : storeName() }}</span><i class="bi bi-chevron-left breadcrumb-separator"></i><span class="breadcrumb-current">{{ pageTitle }}</span></div>
       <div class="topbar-user">
-        <!-- Order Notifications & Sound Bell -->
-        <div class="notification-pill-wrapper">
+        @if (!isPlatform()) {
+          <!-- Order Notifications & Sound Bell -->
+          <div class="notification-pill-wrapper">
           <button
             type="button"
             class="btn-order-alert-toggle"
@@ -155,7 +156,8 @@
               </div>
             </div>
           }
-        </div>
+          </div>
+        }
 
         <span class="topbar-date">{{ todayDate | date:'d MMMM yyyy' }}</span>
         @if (!isPlatform()) {
@@ -184,7 +186,7 @@
       </div>
     </header>
 
-    @if (orderAlert.latestNewOrder(); as alert) {
+    @if (!isPlatform() && orderAlert.latestNewOrder(); as alert) {
       <div class="new-order-floating-banner shadow" role="alert">
         <div class="banner-content">
           <span class="pulse-icon"><i class="bi bi-bell-fill"></i></span>

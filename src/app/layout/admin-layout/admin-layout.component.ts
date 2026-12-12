@@ -1,6 +1,8 @@
-import { Component, HostListener, inject, computed } from '@angular/core';
+import { Component, HostListener, inject, computed, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { AdminOrderAlertService } from '../../core/services/admin-order-alert.service';
@@ -38,7 +40,19 @@ export class AdminLayoutComponent {
   onEscapeKey(): void {
     this.isNotificationMenuOpen = false;
   }
-  readonly isPlatform = computed(() => isPlatformContext() && this.authService.currentAdmin()?.isPlatformAdmin === true);
+  readonly isPlatform = computed(() => {
+    this.currentUrl();
+    return isPlatformContext() && this.authService.currentAdmin()?.isPlatformAdmin === true;
+  });
+
+  private readonly currentUrl = signal(this.router.url);
+
+  constructor() {
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      takeUntilDestroyed()
+    ).subscribe(e => this.currentUrl.set(e.urlAfterRedirects));
+  }
   readonly canManageUsers = computed(() => {
     const admin = this.authService.currentAdmin();
     if (!admin) return false;

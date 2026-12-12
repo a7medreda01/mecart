@@ -17,7 +17,10 @@ export function isPlatformContext(): boolean {
   if (environment.standalone) return false;
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  if (params.has('tenant') || params.has('store')) return false;
+  const path = window.location.pathname.toLowerCase();
+  if (params.has('tenant')) return false;
+  // On /admin routes (e.g. /admin/packages?store=7), ?store= selects the target tenant for platform tools, not a store context switch
+  if (!path.startsWith('/admin') && params.has('store')) return false;
   return isPlatformHost(window.location.hostname);
 }
 
@@ -29,10 +32,11 @@ export function isTenantSubdomain(): boolean {
   if (environment.standalone) return true;
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname.toLowerCase();
-  const search = window.location.search.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const path = window.location.pathname.toLowerCase();
 
-  // Test / preview parameter
-  if (search.includes('tenant=') || search.includes('store=')) {
+  // Test / preview parameter (?store= only applies outside /admin platform routes)
+  if (params.has('tenant') || (!path.startsWith('/admin') && params.has('store'))) {
     return true;
   }
 
