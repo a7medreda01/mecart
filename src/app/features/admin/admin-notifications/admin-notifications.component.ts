@@ -16,7 +16,7 @@ import { PhoneInputComponent } from '../../../shared/components/phone-input/phon
 export class AdminNotificationsComponent implements OnInit {
   config: WhatsAppGatewaySettings = {
     isEnabled: false,
-    baseUrl: 'http://whatsservice.runasp.net',
+    baseUrl: 'https://whatsapp.mecart.cloud',
     hasApiKeyConfigured: false,
     sendOnOrderConfirmed: true,
     sendOnKitchenWeighed: true,

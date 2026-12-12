@@ -71,7 +71,7 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
   // Notification Triggers Settings
   gatewaySettings = signal<WhatsAppGatewaySettings>({
     isEnabled: true,
-    baseUrl: 'http://whatsservice.runasp.net',
+    baseUrl: 'https://whatsapp.mecart.cloud',
     hasApiKeyConfigured: false,
     sendOnOrderPlaced: true,
     sendOnOrderConfirmed: true,
