@@ -1547,7 +1547,7 @@
                     }
                     @if (gw.providerCode === 'Neoleap') {
                       <div class="form-group">
-                        <label class="form-label fw-bold small">Resource Key (اختياري): @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <label class="form-label fw-bold small">Resource Key (مطلوب): @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
                         <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
                       </div>
                     }
