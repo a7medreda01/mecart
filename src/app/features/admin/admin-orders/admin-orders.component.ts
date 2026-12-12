@@ -11,12 +11,13 @@ import { AdminOrderAlertService } from '../../../core/services/admin-order-alert
 import { Order, OrderLine, OrderStatus } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { InvoiceModalComponent } from '../../../shared/components/invoice-modal/invoice-modal.component';
+import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime } from '../../../shared/utils/date-utils';
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss'
 })
@@ -38,6 +39,16 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   orders = signal<Order[]>([]);
   totalCount = signal<number>(0);
   selectedStatus: OrderStatus | '' = '';
+  previewProductImage = signal<{ url: string; name: string } | null>(null);
+
+  openProductImagePreview(url: string | undefined, name: string) {
+    if (!url) return;
+    this.previewProductImage.set({ url, name });
+  }
+
+  closeProductImagePreview() {
+    this.previewProductImage.set(null);
+  }
   searchTerm: string = '';
   isLoading = signal<boolean>(false);
 

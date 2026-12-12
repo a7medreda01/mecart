@@ -142,13 +142,6 @@
                 <i class="bi" [ngClass]="payBadge.icon"></i>
                 {{ payBadge.label }}
               </span>
-              @if (hasWeightItems(ord)) {
-                @if (ord.totalActualWeightGrams) {
-                  <span class="weight-tag recorded"><i class="bi bi-check2-all"></i> وُزِن</span>
-                } @else {
-                  <span class="weight-tag pending"><i class="bi bi-speedometer2 me-1"></i> يحتاج وزن</span>
-                }
-              }
             </div>
           </div>
 
@@ -393,11 +386,16 @@
 
             <div class="items-card-list">
               @for (l of selectedOrder()!.orderLines; track l.id) {
-                <div class="order-line-card" [class.is-weight]="isLineByWeight(l)">
+                <div class="order-line-card">
                   <!-- Line Header: Clean Single-Row Layout -->
                   <div class="line-main-row">
                     <div class="line-info-box">
-                      <span class="qty-badge-prominent" dir="ltr">{{ (isLineByWeight(l) ? qtyInputs[l.id] : null) || l.quantityUnits }}×</span>
+                      @if (l.productImageUrl) {
+                        <button type="button" class="order-line-thumb" (click)="openProductImagePreview(l.productImageUrl, l.productNameAr)" title="عرض صورة المنتج">
+                          <img [src]="l.productImageUrl | imageUrl:'product':l.productId" [alt]="l.productNameAr" />
+                        </button>
+                      }
+                      <span class="qty-badge-prominent" dir="ltr">{{ l.quantityUnits }}×</span>
                       <div class="line-title-stack">
                         <strong class="item-name-prominent">{{ l.productNameAr }}</strong>
                         <div class="line-sub-pills">
@@ -411,23 +409,19 @@
                             </span>
                           } @else {
                             <span class="unit-price-hint weight">{{ l.unitPriceSnapshot }} {{ currencySymbol }} / كجم</span>
+                            @if (l.actualWeightGrams || l.estimatedWeightGrams) {
+                              <span class="weight-tag-badge recorded"><i class="bi bi-check2-circle me-1"></i> {{ l.actualWeightGrams || l.estimatedWeightGrams }} جم</span>
+                            }
                           }
                           @if (l.preparationOptionNameAr) {
                             <span class="prep-pill"><i class="bi bi-fire me-1"></i> {{ l.preparationOptionNameAr }}</span>
-                          }
-                          @if (isLineByWeight(l)) {
-                            @if (l.actualWeightGrams) {
-                              <span class="weight-tag-badge recorded"><i class="bi bi-check2-circle me-1"></i> {{ l.actualWeightGrams }} جم</span>
-                            } @else {
-                              <span class="weight-tag-badge pending"><i class="bi bi-speedometer2 me-1"></i> مطلوب الوزن</span>
-                            }
                           }
                         </div>
                       </div>
                     </div>
 
                     <div class="line-price-box">
-                      <strong class="item-price-prominent">{{ (isLineByWeight(l) ? priceInputs[l.id] : null) || l.finalLineTotal || l.estimatedLineTotal }} <small>{{ currencySymbol }}</small></strong>
+                      <strong class="item-price-prominent">{{ l.finalLineTotal || l.estimatedLineTotal }} <small>{{ currencySymbol }}</small></strong>
                     </div>
                   </div>
 
@@ -453,85 +447,10 @@
                     </div>
                   }
 
-                  <!-- Dual Weight, Qty & Price inputs (ONLY IF BY WEIGHT) -->
-                  @if (isLineByWeight(l)) {
-                    <div class="dual-input-row mt-2">
-                      <div class="input-col col-qty">
-                        <label class="col-lbl">العدد</label>
-                        <div class="custom-input-box">
-                          <input
-                            type="number"
-                            class="form-control"
-                            step="1"
-                            min="1"
-                            placeholder="1"
-                            [ngModel]="qtyInputs[l.id]"
-                            (ngModelChange)="onQtyChanged(l, $event)"
-                          />
-                          <span class="unit">قطعة</span>
-                        </div>
-                      </div>
-
-                      <div class="input-col">
-                        <label class="col-lbl">الوزن الفعلي</label>
-                        <div class="custom-input-box">
-                          <input
-                            type="number"
-                            class="form-control"
-                            step="20"
-                            min="50"
-                            placeholder="جرام"
-                            [ngModel]="weightInputs[l.id]"
-                            (ngModelChange)="onWeightChanged(l, $event)"
-                          />
-                          <span class="unit">جم</span>
-                        </div>
-                      </div>
-
-                      <div class="sync-icon" aria-hidden="true">
-                        <i class="bi bi-arrow-left-right text-primary"></i>
-                      </div>
-
-                      <div class="input-col">
-                        <label class="col-lbl">السعر</label>
-                        <div class="custom-input-box">
-                          <input
-                            type="number"
-                            class="form-control"
-                            step="1"
-                            min="0"
-                            placeholder="السعر"
-                            [ngModel]="priceInputs[l.id]"
-                            (ngModelChange)="onPriceChanged(l, $event)"
-                          />
-                          <span class="unit">{{ currencySymbol }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  }
                 </div>
               }
             </div>
           </div>
-
-          <!-- Save Weights Button (ONLY IF ORDER CONTAINS WEIGHTED ITEMS) -->
-          @if (hasWeightItems(selectedOrder()!)) {
-            <div class="weight-save-banner flex-between flex-wrap gap-2 p-3 mb-3">
-              <div>
-                <span class="save-title">تثبيت الأوزان والكميات وإعادة احتساب الفاتورة:</span>
-                <small class="text-muted d-block">سيتم تحديث الفاتورة النهائية للطلب.</small>
-              </div>
-              <button class="btn-save-weights" [disabled]="savingWeights()" (click)="saveActualWeights(selectedOrder()!)">
-                @if (savingWeights()) {
-                  <span class="spinner-border spinner-border-sm me-1"></span>
-                  <span>جاري الحفظ...</span>
-                } @else {
-                  <i class="bi bi-floppy2-fill me-1"></i>
-                  <span>حفظ وتثبيت الأوزان والعدد</span>
-                }
-              </button>
-            </div>
-          }
 
           <!-- Order Price Summary Breakdown -->
           <div class="order-summary-box mb-3">
@@ -557,13 +476,6 @@
                   الخصم ({{ selectedOrder()!.discountDescription || 'خصم' }})
                 </span>
                 <strong>-{{ selectedOrder()!.discountAmount }} {{ currencySymbol }}</strong>
-              </div>
-            }
-
-            @if (hasWeightItems(selectedOrder()!)) {
-              <div class="summary-line flex-between text-primary">
-                <span>الإجمالي بعد تعديل الأوزان</span>
-                <strong>{{ getCalculatedOrderTotal(selectedOrder()!) }} {{ currencySymbol }}</strong>
               </div>
             }
 
@@ -675,6 +587,22 @@
               </button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (previewProductImage(); as img) {
+    <div class="product-img-lightbox" (click)="closeProductImagePreview()" role="dialog" aria-modal="true">
+      <div class="lightbox-card" (click)="$event.stopPropagation()">
+        <div class="lightbox-header">
+          <span class="lightbox-title">{{ img.name }}</span>
+          <button type="button" class="lightbox-close" (click)="closeProductImagePreview()" aria-label="إغلاق">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+        <div class="lightbox-body">
+          <img [src]="img.url | imageUrl:'product'" [alt]="img.name" />
         </div>
       </div>
     </div>

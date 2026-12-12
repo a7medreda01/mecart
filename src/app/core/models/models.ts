@@ -432,6 +432,8 @@ export interface OrderQuoteRequest {
 export interface OrderQuoteLine {
   productId: number;
   productNameAr: string;
+  productNameEn?: string;
+  productImageUrl?: string;
   quantityUnits: number;
   estimatedWeightGrams?: number;
   estimatedUnitPrice: number;
@@ -471,6 +473,8 @@ export interface OrderLine {
   id: number;
   productId: number;
   productNameAr: string;
+  productNameEn?: string;
+  productImageUrl?: string;
   pricingType: PricingType;
   unitPriceSnapshot: number;
   quantityUnits: number;
