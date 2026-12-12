@@ -98,7 +98,7 @@
           <header>
             <button class="section-title" type="button" (click)="expanded.set(expanded()===s.id?'':s.id)">
               <span>{{i+1}}. {{s.title || name(s.kind)}}</span>
-              <small class="badge bg-secondary text-white">{{name(s.kind)}}</small>
+              <small class="section-kind-badge">{{name(s.kind)}}</small>
             </button>
             <label class="check">
               <input type="checkbox" [(ngModel)]="s.enabled" (ngModelChange)="changed()"> ظاهر
