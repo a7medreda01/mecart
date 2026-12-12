@@ -440,6 +440,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   importSummary = signal<any>(null);
   importErrorMsg = signal<string>('');
   cleanBeforeImport = signal<boolean>(false);
+  includeOrdersInExport = signal<boolean>(false);
   isReseeding = signal<boolean>(false);
 
   brandModes = [
@@ -1216,9 +1217,13 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   onExportPackage(): void {
     if (this.isExporting()) return;
     this.isExporting.set(true);
-    this.toast.info('جاري تجهيز وتحزيم ملفات المتجر والوسائط... يرجى الانتظار');
+    this.toast.info(
+      this.includeOrdersInExport()
+        ? 'جاري تجهيز وتحزيم ملفات المتجر والوسائط والطلبات... يرجى الانتظار'
+        : 'جاري تجهيز وتحزيم ملفات المتجر والوسائط... يرجى الانتظار'
+    );
 
-    this.adminService.exportStorePackage().subscribe({
+    this.adminService.exportStorePackage(undefined, this.includeOrdersInExport()).subscribe({
       next: (blob: Blob) => {
         this.isExporting.set(false);
         const url = window.URL.createObjectURL(blob);

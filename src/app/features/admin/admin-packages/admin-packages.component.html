@@ -3,7 +3,11 @@
 <div class="package-store-selector"><div><i class="bi bi-shop"></i><label for="packageTenant">المتجر المستهدف</label></div><select id="packageTenant" [(ngModel)]="selectedTenantId" (ngModelChange)="loadStats()" [disabled]="isImporting() || isExporting()">@for (store of stores(); track store.id) { <option [value]="store.id">{{ store.name }} — {{ store.subdomain }}</option> }</select><p><i class="bi bi-shield-check"></i> الاستيراد لمتجر فارغ فقط، مع الاحتفاظ ببيانات المتاجر القائمة.</p></div>
   <!-- Live Statistics Cards -->
   @if (packageStats()) {
-    <div class="row g-3 mb-4"><div class="col-6"><div class="card p-3"><span class="text-muted">المنتجات</span><strong class="fs-3">{{ packageStats().productsCount }}</strong></div></div><div class="col-6"><div class="card p-3"><span class="text-muted">الأقسام</span><strong class="fs-3">{{ packageStats().categoriesCount }}</strong></div></div></div>
+    <div class="row g-3 mb-4">
+      <div class="col-4"><div class="card p-3"><span class="text-muted">المنتجات</span><strong class="fs-3">{{ packageStats().productsCount }}</strong></div></div>
+      <div class="col-4"><div class="card p-3"><span class="text-muted">الأقسام</span><strong class="fs-3">{{ packageStats().categoriesCount }}</strong></div></div>
+      <div class="col-4"><div class="card p-3"><span class="text-muted">الطلبات</span><strong class="fs-3">{{ packageStats().ordersCount ?? 0 }}</strong></div></div>
+    </div>
   }
 
   <!-- Dual Action Workspace: Export & Import -->
@@ -22,14 +26,38 @@
         </div>
 
         <p class="text-muted small mb-4">
-          يقوم المحرك بقراءة إعدادات المتجر الحالية، الفروع، مناطق التوصيل، الأقسام، وكافة المنتجات وصورها وفيديوهات <code>MP4/WebM</code>، وتغليفها داخل ملف <code>.zip</code> متوافق مع PostgreSQL يحتوي على <code>manifest.json</code> ودليل <code>SEED_GUIDE.md</code>. الإصدار <strong>1.3.0</strong> يشمل القوالب الـ 4، الـ 17 نوع سكشن (بما فيها <code>video_carousel</code>)، البانرات المستقلة، والموارد والتشغيلات والملفات الرقمية الخاصة؛ ويدعم استيراد 1.0.0 حتى 1.4.0.
+          يقوم المحرك بقراءة إعدادات المتجر الحالية، الفروع، مناطق التوصيل، الأقسام، وكافة المنتجات وصورها وفيديوهات <code>MP4/WebM</code>، وتغليفها داخل ملف <code>.zip</code> متوافق مع PostgreSQL يحتوي على <code>manifest.json</code> ودليل <code>SEED_GUIDE.md</code>. الإصدار <strong>1.4.0</strong> يشمل القوالب الـ 4، الـ <strong>18 نوع سكشن</strong> (بما فيها <code>classic_hero</code> و <code>video_carousel</code>)، البانرات المستقلة، والموارد والتشغيلات والملفات الرقمية الخاصة، مع خيار تضمين سجل الطلبات (<code>orders.json</code>) للنقل الكامل.
         </p>
 
-        <ul class="list-unstyled small text-muted mb-4">
-          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i> تفريغ كامل للمنتجات والأقسام والأسعار بصيغة JSON نظيفة</li>
+        <ul class="list-unstyled small text-muted mb-3">
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i> تفريغ كامل للمنتجات والأقسام والأسعار والإعدادات الحديثة بصيغة JSON نظيفة</li>
           <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i> تجميع كافة الصور ومجلد <code>uploads/</code> بجودتها الأصلية</li>
-          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i> قالب بيانات للنقل إلى متجر فارغ — لا يشمل الطلبات والعملاء أو أسرار الأكواد</li>
+          <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>
+            @if (includeOrdersInExport()) {
+              سيتم تضمين <strong>الطلبات وتفاصيلها والإضافات وإحداثيات الموقع</strong> في <code>orders.json</code> لنقل الموقع بالكامل
+            } @else {
+              قالب بيانات للنقل إلى متجر فارغ — بدون الطلبات (يمكنك تفعيل خيار الطلبات بالأسفل)
+            }
+          </li>
         </ul>
+
+        <!-- Include Orders Toggle -->
+        <div class="form-check form-switch mb-3 p-3 rounded-3 bg-light border">
+          <input
+            class="form-check-input ms-0 me-2"
+            type="checkbox"
+            id="includeOrdersExportToggle"
+            [ngModel]="includeOrdersInExport()"
+            (ngModelChange)="includeOrdersInExport.set($event)"
+            [disabled]="isExporting()"
+          />
+          <label class="form-check-label fw-bold text-dark small" for="includeOrdersExportToggle">
+            تضمين الطلبات أيضاً في الحزمة (orders.json)
+          </label>
+          <div class="text-muted small mt-1">
+            فعّل هذا الخيار عند نقل الموقع بالكامل للاحتفاظ بسجل الطلبات، الأصناف، الإضافات، وحالات الطلب وإحداثيات التوصيل.
+          </div>
+        </div>
 
         <div class="mt-auto">
           <button
@@ -145,7 +173,9 @@
                   <span>
                     @if (importStage() === 'uploading') { فك الضغط وحفظ الصور والبيانات }
                     @else if (importStage() === 'processing') { جاري فك الضغط وحفظ الصور والبيانات... }
-                    @else if (importStage() === 'done') { تم الحفظ بنجاح (وسائط: {{ importSummary()?.mediaFilesCopied ?? 0 }}) }
+                    @else if (importStage() === 'done') {
+                      تم الحفظ بنجاح (وسائط: {{ importSummary()?.mediaFilesCopied ?? 0 }}@if ((importSummary()?.ordersImported ?? 0) > 0) { ، طلبات: {{ importSummary()?.ordersImported }} })
+                    }
                     @else { {{ importErrorMsg() }} }
                   </span>
                 </div>
@@ -178,6 +208,7 @@
 ├── resources.json      # الموارد والسعة وأيام العمل (اختياري)
 ├── batches.json        # التشغيلات والصلاحية (اختياري)
 ├── digital_assets.json # بيانات الملفات الخاصة (اختياري)
+├── orders.json         # سجل الطلبات وأصنافها (اختياري عند التصدير/الاستيراد)
 ├── private_assets/     # الملفات الرقمية الخاصة بالبيع
 └── uploads/            # مجلد الصور المنظم (branding, categories, products)</pre>
 
@@ -192,7 +223,7 @@
         </ul>
 
         <p>
-          اختر <code>activityPreset</code> لتجهيز مواصفات النشاط. يدعم المحرك في الإصدار <strong>1.3.0</strong> الـ <strong>17 نوع سكشن</strong> (بما فيها معرض الفيديوهات <code>video_carousel</code> وملفات <code>.mp4 / .webm</code> حتى 30MB)، وضغط الصور المخصص، وإعادة ربط معرفات الأقسام والمنتجات والروابط تلقائياً.
+          اختر <code>activityPreset</code> لتجهيز مواصفات النشاط. يدعم المحرك في الإصدار <strong>1.4.0</strong> الـ <strong>18 نوع سكشن</strong> (بما فيها <code>classic_hero</code> ومعرض الفيديوهات <code>video_carousel</code> وملفات <code>.mp4 / .webm</code> حتى 30MB)، وضغط الصور المخصص، واستيراد الطلبات الاختياري عبر <code>orders.json</code>، وإعادة ربط معرفات الأقسام والمنتجات والروابط تلقائياً.
         </p>
         <ul>
           <li><strong>التوافق مع PostgreSQL:</strong> تأكد من كتابة جميع التواريخ في ملفات JSON (مثل <code>updatedAt</code>, <code>exportedAt</code>, <code>countdownTarget</code>) بصيغة التوقيت العالمي UTC المنتهية بـ <code>Z</code>.</li>

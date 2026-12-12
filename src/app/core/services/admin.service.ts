@@ -390,8 +390,12 @@ export class AdminService {
     return this.api.get<any>('admin/store-package/stats');
   }
 
-  exportStorePackage(tenantId?: string): Observable<Blob> {
-    return this.http.get(tenantId ? `${this.api.baseUrl}/admin/tenants/${tenantId}/export` : `${this.api.baseUrl}/admin/store-package/export`, {
+  exportStorePackage(tenantId?: string, includeOrders = false): Observable<Blob> {
+    const base = tenantId
+      ? `${this.api.baseUrl}/admin/tenants/${tenantId}/export`
+      : `${this.api.baseUrl}/admin/store-package/export`;
+    const url = includeOrders ? `${base}?includeOrders=true` : base;
+    return this.http.get(url, {
       responseType: 'blob'
     });
   }

@@ -33,6 +33,7 @@ export class AdminPackagesComponent implements OnInit {
   importErrorMsg = signal<string>('');
   isReseeding = signal<boolean>(false);
   cleanBeforeImport = signal<boolean>(false);
+  includeOrdersInExport = signal<boolean>(false);
   showGuideModal = signal<boolean>(false);
 
   private readonly route = inject(ActivatedRoute);
@@ -60,9 +61,13 @@ export class AdminPackagesComponent implements OnInit {
   onExportPackage(): void {
     if (this.isExporting()) return;
     this.isExporting.set(true);
-    this.toast.info('جاري تجهيز وتحزيم ملفات المتجر والوسائط الكاملة... يرجى الانتظار');
+    this.toast.info(
+      this.includeOrdersInExport()
+        ? 'جاري تجهيز وتحزيم ملفات المتجر والوسائط والطلبات... يرجى الانتظار'
+        : 'جاري تجهيز وتحزيم ملفات المتجر والوسائط الكاملة... يرجى الانتظار'
+    );
 
-    this.adminService.exportStorePackage(this.selectedTenantId).subscribe({
+    this.adminService.exportStorePackage(this.selectedTenantId, this.includeOrdersInExport()).subscribe({
       next: (blob: Blob) => {
         this.isExporting.set(false);
         const store = this.stores().find(s => String(s.id) === String(this.selectedTenantId));
