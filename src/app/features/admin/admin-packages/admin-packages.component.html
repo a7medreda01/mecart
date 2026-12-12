@@ -94,7 +94,10 @@
         </p>
 
         <!-- Clean Replace vs Smart Merge Checkbox -->
-        <div class="form-check form-switch mb-3 p-3 rounded-3 bg-light border">
+        <div class="form-check form-switch mb-3 p-3 rounded-3 border"
+             [class.bg-danger-subtle]="cleanBeforeImport()"
+             [class.border-danger]="cleanBeforeImport()"
+             [class.bg-light]="!cleanBeforeImport()">
           <input
             class="form-check-input ms-0 me-2"
             type="checkbox"
@@ -104,10 +107,10 @@
             [disabled]="isImporting()"
           />
           <label class="form-check-label fw-bold text-dark small" for="cleanBeforeImportToggle">
-            استبدال الكتالوج بالكامل قبل الزرع (Clean Replace)
+            تنظيف ومسح البيانات السابقة بالكامل قبل الاستيراد (Clean Replace)
           </label>
           <div class="text-muted small mt-1">
-            عند التعطيل (الافتراضي): إذا كان المتجر فارغًا يتم الزرع الكامل، وإذا كان قائمًا يتم <strong>الدمج والتحديث الذكي</strong> بدون حذف الطلبات. عند التفعيل: يحذف الكتالوج السابق ويعيد البناء (للمتاجر بدون طلبات فقط).
+            عند التعطيل (الافتراضي): إذا كان المتجر فارغًا يتم الزرع الكامل، وإذا كان قائمًا يتم <strong>الدمج والتحديث الذكي</strong> بدون حذف الطلبات. عند التفعيل: يمسح المنتجات، الأقسام، الصور، البانرات، التصميم، والطلبات السابقة ويستبدلها بالحزمة الجديدة مع الاحتفاظ بالبيانات الأساسية فقط (الحساب، اسم الموقع، ومجاله).
           </div>
         </div>
 

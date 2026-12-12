@@ -2573,6 +2573,26 @@
             </ul>
           </div>
 
+          <div class="form-check form-switch mb-3 p-3 rounded-3 border"
+               [class.bg-danger-subtle]="cleanBeforeImport()"
+               [class.border-danger]="cleanBeforeImport()"
+               [class.bg-light]="!cleanBeforeImport()">
+            <input
+              class="form-check-input ms-0 me-2"
+              type="checkbox"
+              id="settingsCleanBeforeImportToggle"
+              [ngModel]="cleanBeforeImport()"
+              (ngModelChange)="cleanBeforeImport.set($event)"
+              [disabled]="isImporting()"
+            />
+            <label class="form-check-label fw-bold text-dark small" for="settingsCleanBeforeImportToggle">
+              تنظيف ومسح البيانات السابقة بالكامل قبل الاستيراد (Clean Replace)
+            </label>
+            <div class="text-muted small mt-1">
+              عند التفعيل: يتم مسح جميع المنتجات، الأقسام، الصور، البانرات، التصميم والسكاشن، الفروع، مناطق التوصيل، والطلبات السابقة واستبدالها بمحتوى الحزمة — مع الاحتفاظ بالبيانات الأساسية فقط (الحساب، اسم الموقع، مجاله، والدومين وربط الواتساب والدفع). عند التعطيل: يتم الدمج والتحديث الذكي.
+            </div>
+          </div>
+
           <div class="d-grid">
             <label
               class="btn py-3 px-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 cursor-pointer"
@@ -2708,7 +2728,7 @@
               </div>
             }
           </div>
-          <p class="text-muted mt-3 mb-0 small"><i class="bi bi-info-circle me-1"></i> لحماية بيانات المتجر، إعادة التهيئة المدمرة غير متاحة. الحزم تحافظ على أعلى معايير أمان البيانات وعزل المستأجرين (Tenant Isolation).</p>
+          <p class="text-muted mt-3 mb-0 small"><i class="bi bi-info-circle me-1"></i> يمكنك التبديل بين الدمج الذكي (الوضع الافتراضي الآمن) أو التنظيف والاستبدال الكامل (Clean Replace) مع الحفاظ الدائم على الحساب واسم الموقع ومجاله وعزل المستأجرين (Tenant Isolation).</p>
         </details>
       </div>
     }
