@@ -1446,11 +1446,11 @@
         </details>
 
         <!-- 2. PAYMENT GATEWAY (SEPARATE STANDALONE CARD) -->
-        <details class="settings-card settings-disclosure" open>
+        <details class="settings-card settings-disclosure">
           <summary>
             <i class="bi bi-shield-check text-primary me-2"></i>
-            2. بوابة الدفع الإلكتروني ({{ settings()!.countryCode === 'SA' ? 'Tap — السعودية' : 'Paymob — مصر' }})
-            <small>{{ paymentGateways()[0]?.isEnabled ? 'مفعّلة' : 'معطّلة' }}</small>
+            2. بوابات الدفع الإلكتروني ({{ settings()!.countryCode === 'SA' ? 'السعودية' : 'مصر' }})
+            <small>{{ activeGateway() ? 'مفعّلة: ' + activeGateway()!.providerCode : 'معطّلة' }}</small>
           </summary>
 
           @if (gatewayLoadError()) {
@@ -1460,14 +1460,43 @@
             </div>
           }
 
-          @for (gw of paymentGateways(); track gw.providerCode) {
+          <div class="gateway-selector-tabs" role="tablist" aria-label="اختيار بوابة الدفع">
+            @for (item of paymentGateways(); track item.providerCode) {
+              <button
+                type="button"
+                role="tab"
+                class="gateway-tab-btn"
+                [class.is-selected]="selectedGateway()?.providerCode === item.providerCode"
+                [class.is-enabled]="item.isEnabled"
+                [attr.aria-selected]="selectedGateway()?.providerCode === item.providerCode"
+                (click)="selectedGatewayCode.set(item.providerCode)">
+                <span class="gateway-tab-title">
+                  @if (item.isEnabled) {
+                    <span class="gateway-active-dot" title="مفعّلة حالياً"></span>
+                  }
+                  {{ item.providerCode }}
+                </span>
+                <span class="gateway-tab-status">
+                  @if (item.isEnabled) {
+                    مفعّلة
+                  } @else if (item.isConfigured) {
+                    جاهزة
+                  } @else {
+                    غير مفعّلة
+                  }
+                </span>
+              </button>
+            }
+          </div>
+
+          @if (selectedGateway(); as gw) {
             @let draft = gatewayDrafts[gw.providerCode];
             <div class="payment-subcard gateway-card">
               <div class="payment-subcard-header">
                 <div>
                   <strong class="text-dark">{{ gw.displayNameAr }}</strong>
                   <small class="d-block text-muted">
-                    {{ gw.isConfigured ? (gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)') : 'أدخل المفاتيح واحفظها لتفعيل الدفع الإلكتروني' }}
+                    {{ gw.isConfigured ? (gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)') : 'أدخل بيانات البوابة واحفظها، ثم فعّل بوابة واحدة فقط للعملاء' }}
                   </small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
@@ -1476,7 +1505,7 @@
                   </span>
                   <label class="checkbox-label flex-center mb-0">
                     <input type="checkbox" [checked]="gw.isEnabled" [disabled]="!gw.isConfigured" (change)="toggleGatewayEnabled(gw, $any($event.target).checked)" />
-                    <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّل' : 'معطّل' }}</span>
+                    <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّلة للعملاء' : 'تفعيل البوابة' }}</span>
                   </label>
                 </div>
               </div>
@@ -1492,12 +1521,19 @@
                       </select>
                     </div>
                     <div class="form-group">
-                      <label class="form-label fw-bold small">Public Key:</label>
-                      <input type="text" dir="ltr" class="form-control" autocomplete="off" [(ngModel)]="draft.publicKey" [placeholder]="gw.providerCode === 'Paymob' ? 'egy_pk_test_...' : 'pk_test_...'" />
+                      <label class="form-label fw-bold small">
+                        {{ gw.providerCode === 'Fawry' ? 'Merchant Code:' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID:' : 'Public Key:') }}
+                      </label>
+                      <input type="text" dir="ltr" class="form-control" autocomplete="off" [(ngModel)]="draft.publicKey"
+                        [placeholder]="gw.providerCode === 'Paymob' ? 'egy_pk_test_...' : (gw.providerCode === 'Fawry' ? '1tSa6uxz2n...' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID' : 'pk_test_...'))" />
                     </div>
                     <div class="form-group">
-                      <label class="form-label fw-bold small">Secret Key: @if (gw.maskedSecretKey) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }</label>
-                      <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey" [placeholder]="gw.maskedSecretKey ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : 'sk_test_...')" />
+                      <label class="form-label fw-bold small">
+                        {{ gw.providerCode === 'Fawry' ? 'Security Key:' : (gw.providerCode === 'Neoleap' ? 'Tranportal Password:' : 'Secret Key:') }}
+                        @if (gw.maskedSecretKey) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }
+                      </label>
+                      <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey"
+                        [placeholder]="gw.maskedSecretKey ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : (gw.providerCode === 'Tap' ? 'sk_test_...' : 'أدخل المفتاح السري'))" />
                     </div>
                     @if (gw.providerCode === 'Paymob') {
                       <div class="form-group">
@@ -1509,10 +1545,16 @@
                         <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 6091392" />
                       </div>
                     }
+                    @if (gw.providerCode === 'Neoleap') {
+                      <div class="form-group">
+                        <label class="form-label fw-bold small">Resource Key (اختياري): @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
+                      </div>
+                    }
                   </div>
 
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
-                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة عبر مسار أمان مستقل.</small>
+                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة، وتفعيل بوابة يعطّل الأخرى تلقائياً.</small>
                     <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
                       <i class="bi bi-floppy2-fill me-1"></i>
                       {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}

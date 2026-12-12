@@ -3,7 +3,7 @@ import { StoreLayoutEditorComponent } from './store-layout-editor.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { CommerceService } from '../../../core/services/commerce.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { CommonModule } from '@angular/common';
@@ -387,6 +387,13 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
 
   level1Unlocked = signal(false);
   paymentGateways = signal<PaymentGatewayAdminStatus[]>([]);
+  selectedGatewayCode = signal<string>('');
+  activeGateway = computed(() => this.paymentGateways().find(g => g.isEnabled) || null);
+  selectedGateway = computed(() =>
+    this.paymentGateways().find(g => g.providerCode === this.selectedGatewayCode()) ||
+    this.paymentGateways()[0] ||
+    null
+  );
   gatewayLoadError = signal<string | null>(null);
   savingGateway = signal(false);
   gatewayDrafts: Record<string, { mode: 'Sandbox' | 'Live'; publicKey: string; secretKey: string; hmacSecret: string; integrationIds: string }> = {};
@@ -649,6 +656,10 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
       next: (list) => {
         const items = (list && list.length > 0) ? list : this.buildFallbackGatewayList();
         this.paymentGateways.set(items);
+        const preferred = items.find(g => g.isEnabled) || items.find(g => g.isConfigured) || items[0];
+        if (preferred && (!this.selectedGatewayCode() || !items.some(g => g.providerCode === this.selectedGatewayCode()))) {
+          this.selectedGatewayCode.set(preferred.providerCode);
+        }
         for (const gw of items) {
           this.gatewayDrafts[gw.providerCode] = {
             mode: gw.mode || 'Sandbox',
@@ -662,6 +673,9 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
       error: (err) => {
         const items = this.buildFallbackGatewayList();
         this.paymentGateways.set(items);
+        if (items[0] && (!this.selectedGatewayCode() || !items.some(g => g.providerCode === this.selectedGatewayCode()))) {
+          this.selectedGatewayCode.set(items[0].providerCode);
+        }
         for (const gw of items) {
           this.gatewayDrafts[gw.providerCode] ??= {
             mode: 'Sandbox',
@@ -679,27 +693,51 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   private buildFallbackGatewayList(): PaymentGatewayAdminStatus[] {
     const country = (this.settings()?.countryCode || 'EG').trim().toUpperCase();
     if (country === 'SA' || country === 'KSA') {
-      return [{
-        providerCode: 'Tap',
-        displayNameAr: 'Tap Payments (السعودية — مدى وبطاقات)',
-        displayNameEn: 'Tap Payments (KSA — Mada & Cards)',
-        supportedCountries: ['SA'],
+      return [
+        {
+          providerCode: 'Tap',
+          displayNameAr: 'Tap Payments (السعودية — مدى وبطاقات)',
+          displayNameEn: 'Tap Payments (KSA — Mada & Cards)',
+          supportedCountries: ['SA'],
+          mode: 'Sandbox',
+          isConfigured: false,
+          isEnabled: false,
+          hasHmacSecret: false
+        },
+        {
+          providerCode: 'Neoleap',
+          displayNameAr: 'Neoleap — نيوليب (السعودية — مدى وبطاقات)',
+          displayNameEn: 'Neoleap (KSA — Mada & Cards)',
+          supportedCountries: ['SA'],
+          mode: 'Sandbox',
+          isConfigured: false,
+          isEnabled: false,
+          hasHmacSecret: false
+        }
+      ];
+    }
+    return [
+      {
+        providerCode: 'Paymob',
+        displayNameAr: 'Paymob (مصر — بطاقات ومحافظ)',
+        displayNameEn: 'Paymob (Egypt — Cards & Wallets)',
+        supportedCountries: ['EG'],
         mode: 'Sandbox',
         isConfigured: false,
         isEnabled: false,
         hasHmacSecret: false
-      }];
-    }
-    return [{
-      providerCode: 'Paymob',
-      displayNameAr: 'Paymob (مصر — بطاقات ومحافظ)',
-      displayNameEn: 'Paymob (Egypt — Cards & Wallets)',
-      supportedCountries: ['EG'],
-      mode: 'Sandbox',
-      isConfigured: false,
-      isEnabled: false,
-      hasHmacSecret: false
-    }];
+      },
+      {
+        providerCode: 'Fawry',
+        displayNameAr: 'Fawry — فوري (مصر — بطاقات وكود فوري)',
+        displayNameEn: 'FawryPay (Egypt — Cards & Reference Code)',
+        supportedCountries: ['EG'],
+        mode: 'Sandbox',
+        isConfigured: false,
+        isEnabled: false,
+        hasHmacSecret: false
+      }
+    ];
   }
 
   saveGatewayConfig(providerCode: string) {
@@ -733,7 +771,10 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   toggleGatewayEnabled(gw: PaymentGatewayAdminStatus, isEnabled: boolean) {
     this.paymentGatewayService.toggleGateway(gw.providerCode, isEnabled).subscribe({
       next: (updated) => {
-        this.paymentGateways.update(list => list.map(g => g.providerCode === updated.providerCode ? updated : g));
+        this.paymentGateways.update(list => list.map(g => {
+          if (g.providerCode === updated.providerCode) return updated;
+          return updated.isEnabled ? { ...g, isEnabled: false } : g;
+        }));
         this.toast.success(isEnabled ? 'تم تفعيل الدفع الإلكتروني عبر البوابة.' : 'تم تعطيل الدفع الإلكتروني عبر البوابة.');
       },
       error: (err) => {
