@@ -756,14 +756,59 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
         this.savingGateway.set(false);
         this.paymentGateways.update(list => list.map(g => g.providerCode === updated.providerCode ? updated : g));
         if (this.gatewayDrafts[providerCode]) {
+          this.gatewayDrafts[providerCode].mode = updated.mode || d.mode;
+          this.gatewayDrafts[providerCode].publicKey = updated.publicKey || '';
           this.gatewayDrafts[providerCode].secretKey = '';
           this.gatewayDrafts[providerCode].hmacSecret = '';
+          this.gatewayDrafts[providerCode].integrationIds = updated.integrationIds || '';
         }
         this.toast.success(`تم حفظ بيانات بوابة ${updated.displayNameAr} بنجاح.`);
       },
       error: (err) => {
         this.savingGateway.set(false);
         this.toast.error(err?.error?.message || 'تعذر حفظ إعدادات البوابة.');
+      }
+    });
+  }
+
+  onGatewayModeChange(gw: PaymentGatewayAdminStatus, newMode: 'Sandbox' | 'Live') {
+    const draft = this.gatewayDrafts[gw.providerCode];
+    if (!draft) return;
+    draft.mode = newMode;
+    if (gw.isConfigured && newMode !== gw.mode) {
+      draft.publicKey = '';
+      draft.secretKey = '';
+      draft.hmacSecret = '';
+      draft.integrationIds = '';
+    } else if (newMode === gw.mode) {
+      draft.publicKey = gw.publicKey || '';
+      draft.secretKey = '';
+      draft.hmacSecret = '';
+      draft.integrationIds = gw.integrationIds || '';
+    }
+  }
+
+  deleteGatewayConfig(gw: PaymentGatewayAdminStatus) {
+    if (typeof window !== 'undefined' && !window.confirm(`هل تريد حذف جميع بيانات الربط المحفوظة لبوابة ${gw.providerCode} وتعطيلها؟`)) {
+      return;
+    }
+    this.savingGateway.set(true);
+    this.paymentGatewayService.deleteConfig(gw.providerCode).subscribe({
+      next: (cleared) => {
+        this.savingGateway.set(false);
+        this.paymentGateways.update(list => list.map(g => g.providerCode === cleared.providerCode ? cleared : g));
+        this.gatewayDrafts[gw.providerCode] = {
+          mode: 'Sandbox',
+          publicKey: '',
+          secretKey: '',
+          hmacSecret: '',
+          integrationIds: ''
+        };
+        this.toast.success(`تم حذف بيانات الربط لبوابة ${gw.providerCode} بنجاح.`);
+      },
+      error: (err) => {
+        this.savingGateway.set(false);
+        this.toast.error(err?.error?.message || 'تعذر حذف بيانات الربط.');
       }
     });
   }

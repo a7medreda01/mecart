@@ -72,6 +72,10 @@ export class PaymentGatewayService {
     return this.api.post<PaymentGatewayAdminStatus>('admin/payment-gateways/toggle', { providerCode, isEnabled });
   }
 
+  deleteConfig(providerCode: string): Observable<PaymentGatewayAdminStatus> {
+    return this.api.delete<PaymentGatewayAdminStatus>(`admin/payment-gateways/${encodeURIComponent(providerCode)}`);
+  }
+
   getStorefrontGateway(): Observable<StorefrontPaymentGatewayInfo> {
     return this.api.get<StorefrontPaymentGatewayInfo>('payments/gateway');
   }

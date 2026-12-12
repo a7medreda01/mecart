@@ -1515,7 +1515,7 @@
                   <div class="gateway-grid">
                     <div class="form-group">
                       <label class="form-label fw-bold small">وضع التشغيل:</label>
-                      <select class="form-control fw-bold" [(ngModel)]="draft.mode">
+                      <select class="form-control fw-bold" [ngModel]="draft.mode" (ngModelChange)="onGatewayModeChange(gw, $event)">
                         <option value="Sandbox">تجريبي (Sandbox / Test)</option>
                         <option value="Live">فعلي (Live)</option>
                       </select>
@@ -1530,15 +1530,15 @@
                     <div class="form-group">
                       <label class="form-label fw-bold small">
                         {{ gw.providerCode === 'Fawry' ? 'Security Key:' : (gw.providerCode === 'Neoleap' ? 'Tranportal Password:' : 'Secret Key:') }}
-                        @if (gw.maskedSecretKey) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }
+                        @if (gw.maskedSecretKey && draft.mode === gw.mode) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }
                       </label>
                       <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey"
-                        [placeholder]="gw.maskedSecretKey ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : (gw.providerCode === 'Tap' ? 'sk_test_...' : 'أدخل المفتاح السري'))" />
+                        [placeholder]="(gw.maskedSecretKey && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : (gw.providerCode === 'Tap' ? 'sk_test_...' : 'أدخل المفتاح السري'))" />
                     </div>
                     @if (gw.providerCode === 'Paymob') {
                       <div class="form-group">
-                        <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
-                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret'" />
+                        <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret'" />
                       </div>
                       <div class="form-group gateway-grid-full">
                         <label class="form-label fw-bold small">Integration IDs:</label>
@@ -1547,18 +1547,33 @@
                     }
                     @if (gw.providerCode === 'Neoleap') {
                       <div class="form-group">
-                        <label class="form-label fw-bold small">Resource Key (مطلوب): @if (gw.hasHmacSecret) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
-                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="gw.hasHmacSecret ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
+                        <label class="form-label fw-bold small">Resource Key (مطلوب): @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
                       </div>
                     }
                   </div>
 
+                  @if (gw.isConfigured && draft.mode !== gw.mode) {
+                    <div class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                      <i class="bi bi-info-circle-fill me-1"></i>
+                      أنت تقوم بالتبديل من <strong>{{ gw.mode }}</strong> إلى <strong>{{ draft.mode }}</strong> — أدخل مفاتيح بيئة <strong>{{ draft.mode }}</strong> الجديدة ثم اضغط حفظ (سيتم مسح المفاتيح القديمة تلقائياً).
+                    </div>
+                  }
+
                   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
                     <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة، وتفعيل بوابة يعطّل الأخرى تلقائياً.</small>
-                    <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
-                      <i class="bi bi-floppy2-fill me-1"></i>
-                      {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
-                    </button>
+                    <div class="d-flex align-items-center gap-2">
+                      @if (gw.isConfigured || gw.publicKey || gw.maskedSecretKey || gw.hasHmacSecret) {
+                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold px-3" (click)="deleteGatewayConfig(gw)" [disabled]="savingGateway()">
+                          <i class="bi bi-trash3 me-1"></i>
+                          حذف بيانات الربط
+                        </button>
+                      }
+                      <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
+                        <i class="bi bi-floppy2-fill me-1"></i>
+                        {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
+                      </button>
+                    </div>
                   </div>
                 </div>
               }
