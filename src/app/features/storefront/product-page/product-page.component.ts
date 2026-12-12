@@ -16,13 +16,13 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
-import { StoreDialogDirective } from '../../../shared/directives/store-dialog.directive';
 import { ProductDetailModalComponent } from '../../../shared/components/product-detail-modal/product-detail-modal.component';
+import { ProductImageLightboxComponent } from '../../../shared/components/product-image-lightbox/product-image-lightbox.component';
 
 @Component({
   selector: 'app-product-page',
   standalone: true,
-  imports: [ProductCommerceComponent,VariantPickerComponent,CommonModule, FormsModule, RouterModule, ImageUrlPipe, ProductCardComponent, ProductDetailModalComponent, StoreDialogDirective],
+  imports: [ProductCommerceComponent,VariantPickerComponent,CommonModule, FormsModule, RouterModule, ImageUrlPipe, ProductCardComponent, ProductDetailModalComponent, ProductImageLightboxComponent],
   templateUrl: './product-page.component.html',
   styleUrl: './product-page.component.scss'
 })

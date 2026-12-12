@@ -14,11 +14,12 @@ import { WishlistService } from '../../../core/services/wishlist.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { ImageUrlPipe } from '../../pipes/image-url.pipe';
 import { StoreDialogDirective } from '../../directives/store-dialog.directive';
+import { ProductImageLightboxComponent } from '../product-image-lightbox/product-image-lightbox.component';
 
 @Component({
   selector: 'app-product-detail-modal',
   standalone: true,
-  imports: [ProductCommerceComponent,VariantPickerComponent,CommonModule, FormsModule, ImageUrlPipe, StoreDialogDirective],
+  imports: [ProductCommerceComponent,VariantPickerComponent,CommonModule, FormsModule, ImageUrlPipe, StoreDialogDirective, ProductImageLightboxComponent],
   templateUrl: './product-detail-modal.component.html',
   styleUrl: './product-detail-modal.component.scss'
 })
@@ -29,6 +30,8 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   isWaitingForDetails = false;
   optionsAttention = false;
   optionsPromptMessage = '';
+  showImageViewer = false;
+  private suppressImageClickUntil = 0;
   private detailsSkeletonTimer?: ReturnType<typeof setTimeout>;
   private optionsAttentionTimer?: ReturnType<typeof setTimeout>;
 
@@ -43,6 +46,12 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   openFullPage(): void {
     this.dismissModal();
     this.router.navigate(['/product', this.product.id]);
+  }
+
+  openImageViewer(event?: Event): void {
+    event?.stopPropagation();
+    if (Date.now() < this.suppressImageClickUntil) return;
+    this.showImageViewer = true;
   }
 
   toggleWishlist(event: Event): void {
@@ -1057,6 +1066,9 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
     const deltaX = this.touchCurrentX - this.touchStartX;
     const deltaY = this.touchCurrentY - this.touchStartY;
     const deltaTime = performance.now() - this.touchStartTime;
+    if (Math.abs(deltaX) > 12 || Math.abs(deltaY) > 12) {
+      this.suppressImageClickUntil = Date.now() + 280;
+    }
 
     // 1. Horizontal swipe gesture between product images (never moves modal)
     if (lock === 'horizontal') {
@@ -1117,6 +1129,9 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
     const deltaX = this.touchCurrentX - this.touchStartX;
     const deltaY = this.touchCurrentY - this.touchStartY;
     const deltaTime = performance.now() - this.touchStartTime;
+    if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+      this.suppressImageClickUntil = Date.now() + 280;
+    }
 
     // Horizontal swipe on images
     if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 30 && this.galleryImages.length > 1) {

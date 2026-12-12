@@ -20,6 +20,7 @@ import { MarketingPixelsService } from '../../../core/services/marketing-pixels.
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { VariantPickerComponent } from '../../../shared/components/variant-picker/variant-picker.component';
 import { ProductCommerceComponent } from '../../../shared/components/product-commerce/product-commerce.component';
+import { ProductImageLightboxComponent } from '../../../shared/components/product-image-lightbox/product-image-lightbox.component';
 
 export interface ShowcaseSpecItem {
   label: string;
@@ -42,7 +43,8 @@ export interface ShowcaseHighlightItem {
     RouterModule,
     ImageUrlPipe,
     VariantPickerComponent,
-    ProductCommerceComponent
+    ProductCommerceComponent,
+    ProductImageLightboxComponent
   ],
   templateUrl: './product-showcase.component.html',
   styleUrl: './product-showcase.component.scss'

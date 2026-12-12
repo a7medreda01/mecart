@@ -57,9 +57,6 @@
           </button>
 
           <div class="hero-right-actions">
-            <button type="button" class="hero-icon-btn" (click)="onShareProduct()" [attr.aria-label]="languageService.text('مشاركة', 'Share')">
-              <i class="bi" [ngClass]="isCopied() ? 'bi-check2' : 'bi-share'"></i>
-            </button>
             @if (settingsService.settings().enableWishlist !== false) {
               <button
                 type="button"
@@ -71,6 +68,18 @@
                 <i class="bi" [ngClass]="wishlistService.isInWishlist(p.id) ? 'bi-heart-fill' : 'bi-heart'"></i>
               </button>
             }
+            <button
+              type="button"
+              class="hero-icon-btn"
+              (click)="showImageViewer.set(true)"
+              [attr.aria-label]="languageService.text('تكبير الصور', 'Zoom images')"
+              [title]="languageService.text('تكبير وعرض الصور', 'Zoom & view images')"
+            >
+              <i class="bi bi-zoom-in"></i>
+            </button>
+            <button type="button" class="hero-icon-btn" (click)="onShareProduct()" [attr.aria-label]="languageService.text('مشاركة', 'Share')">
+              <i class="bi" [ngClass]="isCopied() ? 'bi-check2' : 'bi-share'"></i>
+            </button>
           </div>
         </div>
 
@@ -483,12 +492,13 @@
 
     <!-- Fullscreen Image Viewer -->
     @if (showImageViewer()) {
-      <div class="image-viewer-overlay" [class.is-closing]="isClosingViewer()" (click)="closeImageViewer()">
-        <button type="button" class="viewer-close" (click)="closeImageViewer()">
-          <i class="bi bi-x-lg"></i>
-        </button>
-        <img [src]="activeImageUrl() | imageUrl" [alt]="productTitle" (click)="$event.stopPropagation()" />
-      </div>
+      <app-product-image-lightbox
+        [images]="galleryImages().length ? galleryImages() : [activeImageUrl()]"
+        [activeIndex]="activeImageIndex()"
+        [title]="productTitle"
+        (activeIndexChange)="setImageIndex($event)"
+        (close)="showImageViewer.set(false)"
+      ></app-product-image-lightbox>
     }
   }
 </div>

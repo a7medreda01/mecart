@@ -39,6 +39,8 @@
                   [src]="img | imageUrl:'product'"
                   [alt]="product.nameAr"
                   class="hero-food-img"
+                  style="cursor: zoom-in;"
+                  (click)="openImageViewer($event)"
                 />
               </div>
             }
@@ -48,6 +50,8 @@
             [src]="currentImageUrl | imageUrl:'product'"
             [alt]="product.nameAr"
             class="hero-food-img"
+            style="cursor: zoom-in;"
+            (click)="openImageViewer($event)"
           />
         }
 
@@ -78,6 +82,15 @@
                 <i class="bi" [class.bi-heart-fill]="wishlistService.isInWishlist(product.id)" [class.bi-heart]="!wishlistService.isInWishlist(product.id)"></i>
               </button>
             }
+            <button
+              type="button"
+              class="btn-top-action btn-zoom-circle"
+              (click)="openImageViewer($event)"
+              [title]="languageService.text('تكبير الصور', 'Zoom images')"
+              [attr.aria-label]="languageService.text('تكبير الصور', 'Zoom images')"
+            >
+              <i class="bi bi-zoom-in"></i>
+            </button>
             <button 
               type="button" 
               class="btn-top-action btn-share-circle" 
@@ -718,3 +731,13 @@
     </div>
   }
 </div>
+
+@if (showImageViewer) {
+  <app-product-image-lightbox
+    [images]="galleryImages.length ? galleryImages : [currentImageUrl]"
+    [activeIndex]="activeImageIndex"
+    [title]="languageService.getLocalizedName(product)"
+    (activeIndexChange)="activeImageIndex = $event"
+    (close)="showImageViewer = false"
+  ></app-product-image-lightbox>
+}

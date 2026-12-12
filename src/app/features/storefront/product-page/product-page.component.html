@@ -132,14 +132,14 @@
 
             <!-- Floating Glass Top Controls (Mobile & Hero Overlay) -->
             <div class="hero-floating-nav">
-              <button type="button" class="hero-glass-btn" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')" [title]="languageService.text('رجوع', 'Back')">
+              <button type="button" class="hero-glass-btn mobile-only-control" (click)="goBack()" [attr.aria-label]="languageService.text('رجوع', 'Back')" [title]="languageService.text('رجوع', 'Back')">
                 <i class="bi" [class.bi-arrow-right]="languageService.isRtl()" [class.bi-arrow-left]="!languageService.isRtl()"></i>
               </button>
               <div class="hero-floating-actions">
                 @if (settingsService.settings().enableWishlist && product()) {
                   <button
                     type="button"
-                    class="hero-glass-btn"
+                    class="hero-glass-btn mobile-only-control"
                     [class.is-wishlisted]="wishlistService.isInWishlist(product()!.id)"
                     (click)="toggleWishlist()"
                     [attr.aria-label]="languageService.text('المفضلة', 'Wishlist')"
@@ -150,7 +150,16 @@
                 }
                 <button
                   type="button"
-                  class="hero-glass-btn"
+                  class="hero-glass-btn btn-zoom-glass"
+                  (click)="showImageViewer.set(true)"
+                  [attr.aria-label]="languageService.text('تكبير الصور', 'Zoom images')"
+                  [title]="languageService.text('تكبير وعرض الصور', 'Zoom & view images')"
+                >
+                  <i class="bi bi-zoom-in"></i>
+                </button>
+                <button
+                  type="button"
+                  class="hero-glass-btn mobile-only-control"
                   (click)="onShareProduct()"
                   [attr.aria-label]="languageService.text('مشاركة', 'Share')"
                   [title]="languageService.text('مشاركة الرابط', 'Share link')"
@@ -633,18 +642,13 @@
 
 
 @if (showImageViewer() && product()) {
-  <div class="image-viewer-backdrop" (click)="showImageViewer.set(false)">
-    <section class="image-viewer" appStoreDialog [attr.aria-label]="languageService.text('صور المنتج', 'Product images')" (dialogDismiss)="showImageViewer.set(false)" (click)="$event.stopPropagation()" (keydown.arrowleft)="nextImage(); $event.preventDefault()" (keydown.arrowright)="prevImage(); $event.preventDefault()">
-      <header class="image-viewer-header"><span>{{ languageService.getLocalizedName(product()!) }}</span><button type="button" [attr.aria-label]="languageService.text('إغلاق الصور', 'Close viewer')" (click)="showImageViewer.set(false)"><i class="bi bi-x-lg" aria-hidden="true"></i></button></header>
-      <div class="image-viewer-stage">
-        <img [src]="currentImageUrl | imageUrl:'product':(product()!.updatedAt || product()!.id)" [alt]="languageService.getLocalizedName(product()!)" />
-        @if (galleryImages.length > 1) {
-          <button type="button" class="viewer-prev" [attr.aria-label]="languageService.text('الصورة السابقة', 'Previous image')" (click)="prevImage()"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-          <button type="button" class="viewer-next" [attr.aria-label]="languageService.text('الصورة التالية', 'Next image')" (click)="nextImage()"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
-        }
-      </div>
-      <p class="image-viewer-count" aria-live="polite">{{ activeImageIndex + 1 }} / {{ galleryImages.length }}</p>
-    </section>
-  </div>
+  <app-product-image-lightbox
+    [images]="galleryImages.length ? galleryImages : [currentImageUrl]"
+    [activeIndex]="activeImageIndex"
+    [title]="languageService.getLocalizedName(product()!)"
+    [cacheKey]="product()!.updatedAt || product()!.id"
+    (activeIndexChange)="activeImageIndex = $event"
+    (close)="showImageViewer.set(false)"
+  ></app-product-image-lightbox>
 }
 
