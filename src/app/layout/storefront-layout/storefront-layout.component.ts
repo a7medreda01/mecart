@@ -10,7 +10,6 @@ import { MobileNavDrawerComponent } from '../../shared/components/mobile-nav-dra
 import { MobileBottomNavComponent } from '../../shared/components/mobile-bottom-nav/mobile-bottom-nav.component';
 import { WhatsAppFabComponent } from '../../shared/components/whatsapp-fab/whatsapp-fab.component';
 import { SettingsService } from '../../core/services/settings.service';
-import { LanguageService } from '../../core/services/language.service';
 
 @Component({
   selector: 'app-storefront-layout',
@@ -86,22 +85,6 @@ import { LanguageService } from '../../core/services/language.service';
         @if (!hideStoreChrome) {
           <a class="store-skip-link" [href]="skipLinkHref">تخطي إلى المحتوى</a>
           <app-header></app-header>
-          @if (!settingsService.isOnlineOrderingEnabled()) {
-            <div class="orders-paused-banner" role="status" aria-live="polite">
-              <div class="orders-paused-inner container">
-                <div class="orders-paused-msg">
-                  <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
-                  <span>{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
-                </div>
-                @if (settingsService.settings().phone) {
-                  <a class="orders-paused-call" [href]="'tel:' + settingsService.settings().phone">
-                    <i class="bi bi-telephone-fill" aria-hidden="true"></i>
-                    <span dir="ltr">{{ settingsService.settings().phone }}</span>
-                  </a>
-                }
-              </div>
-            </div>
-          }
         }
         <main class="main-content" id="store-main" tabindex="-1">
           <router-outlet></router-outlet>
@@ -294,55 +277,11 @@ import { LanguageService } from '../../core/services/language.service';
       overflow-x: clip;
       background: var(--surface-color, #ffffff);
     }
-    .orders-paused-banner {
-      background: color-mix(in srgb, var(--warning-color, #d97706) 13%, var(--card-bg, #ffffff));
-      border-bottom: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 28%, transparent);
-      color: var(--text-main, #0f172a);
-      padding: 9px 0;
-    }
-    .orders-paused-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px 14px;
-    }
-    .orders-paused-msg {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.86rem;
-      font-weight: 700;
-      line-height: 1.5;
-      min-width: 0;
-      flex: 1;
-
-      i {
-        color: var(--warning-color, #d97706);
-        font-size: 1.05rem;
-        flex-shrink: 0;
-      }
-    }
-    .orders-paused-call {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--btn-primary-bg, var(--primary-color, #0f172a));
-      color: var(--btn-primary-text, #ffffff);
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
   `]
 })
 export class StorefrontLayoutComponent implements OnDestroy {
   readonly pixels=inject(MarketingPixelsService);
   readonly settingsService = inject(SettingsService);
-  readonly languageService = inject(LanguageService);
   private readonly router = inject(Router);
   private readonly currentUrl = signal<string>(this.router.url || '');
   private readonly navSub: Subscription;
