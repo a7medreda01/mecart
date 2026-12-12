@@ -2020,3 +2020,52 @@
   50% { transform: scale(0.995); }
   75% { transform: scale(1.01); }
 }
+
+.modal-footer-bar--paused {
+  padding: 12px 14px;
+}
+
+.paused-footer-notice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--warning-color, #d97706) 8%, var(--card-bg, #ffffff));
+  border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 24%, transparent);
+}
+
+.paused-footer-text {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--text-main, #0f172a);
+  text-align: start;
+}
+
+.paused-footer-call {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--btn-primary-bg, var(--primary-color, #0f172a));
+  color: var(--btn-primary-text, #ffffff);
+  text-decoration: none;
+  font-size: 1.05rem;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+  transition: transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.95);
+  }
+}

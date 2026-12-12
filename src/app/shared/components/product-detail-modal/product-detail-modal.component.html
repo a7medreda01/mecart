@@ -642,14 +642,11 @@
       }
     </div>
     } @else if (!settingsService.isOnlineOrderingEnabled()) {
-      <div class="modal-footer-bar">
-        <div class="w-100 d-flex align-items-center justify-content-between gap-3 px-3 py-2 rounded-4"
-             style="background: color-mix(in srgb, var(--warning-color, #d97706) 8%, var(--card-bg, #fff)); border: 1px solid color-mix(in srgb, var(--warning-color, #d97706) 22%, transparent);"
-             role="status">
-          <span class="small fw-semibold flex-grow-1" style="line-height:1.5;color:var(--text-main);">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</span>
+      <div class="modal-footer-bar modal-footer-bar--paused">
+        <div class="paused-footer-notice" role="status">
+          <p class="paused-footer-text">{{ settingsService.getPauseMessage(languageService.currentLang()) }}</p>
           @if (settingsService.settings().phone) {
-            <a class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0 shadow-sm"
-               style="width:40px;height:40px;background:var(--btn-primary-bg, var(--primary-color));color:var(--btn-primary-text, #fff);text-decoration:none;font-size:1rem;"
+            <a class="paused-footer-call"
                [href]="'tel:' + settingsService.settings().phone"
                [attr.aria-label]="languageService.text('اتصل الآن', 'Call now')"
                [title]="settingsService.settings().phone">
