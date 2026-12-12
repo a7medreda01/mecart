@@ -91,6 +91,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   // Interactive selection state
   selectedVariant: ProductVariant | null = null;
   variantImages: string[] = [];
+  private readonly variantSyncTick = signal<number>(0);
   booking: any = null;
   orderMode: 'pieces' | 'weight' = 'pieces';
   piecesCount = 1;
@@ -107,14 +108,16 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
   private pullEligible = false;
 
   readonly galleryImages = computed<string[]>(() => {
+    this.variantSyncTick();
     const p = this.product();
     if (!p) return [];
-    const urls: string[] = [];
-    if (this.selectedVariant?.images?.length) {
-      urls.push(...this.selectedVariant.images);
-    } else if (this.variantImages.length) {
-      urls.push(...this.variantImages);
+    if (this.variantImages.length) {
+      return [...this.variantImages];
     }
+    if (this.selectedVariant?.images?.length) {
+      return [...this.selectedVariant.images];
+    }
+    const urls: string[] = [];
     if (p.imageUrl && !urls.includes(p.imageUrl)) urls.push(p.imageUrl);
     if (p.secondaryImageUrl && !urls.includes(p.secondaryImageUrl)) urls.push(p.secondaryImageUrl);
     for (const img of p.images || []) {
@@ -349,6 +352,8 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     this.isLoading.set(true);
     this.activeImageIndex.set(0);
     this.selectedVariant = null;
+    this.variantImages = [];
+    this.variantSyncTick.update(v => v + 1);
     this.booking = null;
     this.piecesCount = 1;
     this.selectedPrepOption = null;
@@ -406,6 +411,13 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
     if (v?.images?.length) {
       this.activeImageIndex.set(0);
     }
+    this.variantSyncTick.update(n => n + 1);
+  }
+
+  onColorImagesChanged(imgs: string[]): void {
+    this.variantImages = imgs || [];
+    this.activeImageIndex.set(0);
+    this.variantSyncTick.update(n => n + 1);
   }
 
   setImageIndex(idx: number): void {

@@ -135,7 +135,7 @@
       }
 
       <!-- Account Button -->
-      @if (settingsService.settings().storeLayout?.showOrdersPage !== false) { <a routerLink="/account" class="account-btn flex-center" [title]="languageService.text('حسابي', 'My Account')" [attr.aria-label]="languageService.text('حسابي', 'My Account')">
+      @if (settingsService.settings().storeLayout?.showOrdersPage !== false && settingsService.settings().storeLayout?.onlineOrdering !== false) { <a routerLink="/account" class="account-btn flex-center" [title]="languageService.text('حسابي', 'My Account')" [attr.aria-label]="languageService.text('حسابي', 'My Account')">
         <i class="bi bi-person"></i>
       </a> }
 

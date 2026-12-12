@@ -1674,8 +1674,8 @@
 }
 @if (activeTab() === 'cart') {
   <details class="settings-card settings-disclosure">
-    <summary><i class="bi bi-toggle-on text-primary me-2"></i> 2. تشغيل السلة واستقبال الطلبات أونلاين <small>{{ layoutOptions.onlineOrdering !== false ? 'مفعّل' : 'متوقف' }}</small></summary>
-    <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light"><input type="checkbox" [ngModel]="layoutOptions.onlineOrdering !== false" (ngModelChange)="layoutOptions.onlineOrdering=$event"> <span>تفعيل السلة وإتمام الطلب أونلاين</span></label>
+    <summary><i class="bi bi-toggle-on text-primary me-2"></i> 2. تفعيل الطلب أونلاين <small>{{ layoutOptions.onlineOrdering !== false ? 'مفعّل' : 'متوقف' }}</small></summary>
+    <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light"><input type="checkbox" [ngModel]="layoutOptions.onlineOrdering !== false" (ngModelChange)="layoutOptions.onlineOrdering=$event"> <span>تفعيل الطلب أونلاين (إظهار أزرار الشراء والسلة وحسابي وطلباتي)</span></label>
     <p class="text-muted small mb-0 mt-2">عند الإيقاف يظل الكتالوج متاحًا للتصفح وتظل الطلبات السابقة قابلة للمتابعة.</p>
   </details>
 }

@@ -1393,6 +1393,63 @@
 
   .order-row-card {
     padding: 0.85rem;
+
+    .card-top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.45rem;
+    }
+
+    .card-top-main,
+    .card-top-meta {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .card-customer-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.45rem;
+    }
+
+    .cust-tags {
+      width: 100%;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .card-footer-row {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .footer-items {
+      min-width: 0;
+      flex: 1 1 160px;
+    }
+
+    .footer-actions {
+      margin-inline-start: auto;
+    }
+  }
+
+  .modal-backdrop {
+    padding: 8px;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 18px;
+  }
+
+  .customer-detail-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .order-location-actions {
+    width: 100%;
   }
 
   .order-modal-header {

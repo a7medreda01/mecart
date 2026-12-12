@@ -160,7 +160,7 @@
               [variants]="p.variants || []"
               [domain]="p.domain"
               (selected)="onVariantSelected($event)"
-              (colorImages)="variantImages = $event; activeImageIndex.set(0)"
+              (colorImages)="onColorImagesChanged($event)"
             ></app-variant-picker>
           </div>
         }
