@@ -246,9 +246,14 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
   }
 
   private applyAccounts(list: WhatsAppAccount[]) {
-    this.accounts.set(Array.isArray(list) ? list : []);
-    const main = this.accounts().find(a => a.isDefaultNotifications) || this.accounts()[0];
-    if (main) { this.connectionStatus.set(main.connectionStatus as any); this.connectedPhone.set(main.phoneNumber || null); }
+    const normalized = Array.isArray(list) ? list : [];
+    this.accounts.set(normalized);
+    const main = normalized.find(a => a.isDefaultNotifications) || normalized[0];
+    if (main) {
+      this.connectionStatus.set(main.connectionStatus as any);
+      this.connectedPhone.set(main.phoneNumber || null);
+      this.testSessionId = main.sessionId;
+    }
     const current = this.selectedAccountForConnect();
     const updated = current && this.accounts().find(a => a.sessionId === current.sessionId);
     if (updated) {
@@ -414,15 +419,15 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
   }
 
   deleteAccount(account: WhatsAppAccount) {
-    if (!confirm(`هل أنت متأكد من حذف رقم "${account.displayName}" بالكامل؟`)) return;
+    if (!confirm('هل تريد حذف الجلسة الحالية وتوليد جلسة واتساب جديدة عشوائية لهذا المتجر؟ سيتم فصل أي ربط حالي.')) return;
 
     this.adminService.deleteWhatsAppAccount(account.sessionId).subscribe({
       next: () => {
-        this.toast.success(`تم حذف رقم "${account.displayName}" بنجاح.`);
+        this.toast.success('تم إعادة تعيين جلسة الواتساب وتوليد معرّف جديد.');
         this.loadAccounts();
       },
       error: (err: any) => {
-        this.toast.error(err?.error?.message || 'فشل حذف الحساب.');
+        this.toast.error(err?.error?.message || 'فشل إعادة تعيين الجلسة.');
       }
     });
   }

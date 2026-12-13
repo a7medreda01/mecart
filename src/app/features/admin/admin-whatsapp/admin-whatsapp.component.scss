@@ -1760,6 +1760,21 @@
   margin-top: 1rem;
 }
 
+.single-wa-card-wrap {
+  max-width: 560px;
+  margin-top: 1rem;
+}
+
+.session-id-chip {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem !important;
+  color: #0f766e;
+  background: #f0fdfa;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid #ccfbf1;
+}
+
 .account-card {
   padding: 1.25rem;
   display: flex;

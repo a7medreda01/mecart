@@ -6,15 +6,11 @@
         <i class="bi bi-whatsapp text-success me-1"></i> الإشعارات وواتساب
       </h1>
       <p class="page-subtitle">
-        ربط أرقام الواتساب وإعدادات إشعارات الطلبات
+        ربط رقم واتساب المتجر وإعدادات إشعارات الطلبات
       </p>
     </div>
 
     <div class="header-actions wa-header-actions">
-      <button class="btn-primary wa-add-btn" (click)="openAddAccountModal()">
-        <i class="bi bi-plus-lg"></i>
-        <span>ربط رقم جديد</span>
-      </button>
       <button class="btn-refresh wa-refresh-icon" (click)="loadAccounts()" [disabled]="isLoading() || isLoadingAccounts()" title="تحديث حالة الاتصال" aria-label="تحديث">
         <i class="bi bi-arrow-clockwise" [class.spin]="isLoading() || isLoadingAccounts()"></i>
       </button>
@@ -25,7 +21,7 @@
   <div class="wa-nav-tabs" role="tablist">
     <button class="nav-tab-btn" [class.active]="activeTab() === 'accounts'" (click)="setTab('accounts')">
       <i class="bi bi-phone"></i>
-      <span>الأرقام ({{ accounts().length }})</span>
+      <span>رقم الواتساب</span>
       <span class="status-indicator-dot" [class.connected]="hasConnectedAccount()"></span>
     </button>
     <button class="nav-tab-btn" [class.active]="activeTab() === 'gateway'" (click)="setTab('gateway')">
@@ -552,17 +548,17 @@
       } @else if (accounts().length === 0) {
         <div class="empty-state-box glass-panel">
           <i class="bi bi-phone text-muted"></i>
-          <h4>لا توجد أرقام واتساب مسجلة</h4>
-          <p>اضغط على «ربط رقم جديد» لبدء تشغيل أول رقم واتساب للمتجر.</p>
-          <button class="btn-action-primary mt-3" (click)="openAddAccountModal()">
-            <i class="bi bi-plus-lg"></i>
-            <span>ربط رقم جديد</span>
+          <h4>جاري تجهيز جلسة واتساب المتجر...</h4>
+          <p>اضغط على «تحديث» لتهيئة معرف الجلسة الخاص بالمتجر.</p>
+          <button class="btn-action-primary mt-3" (click)="loadAccounts()">
+            <i class="bi bi-arrow-clockwise"></i>
+            <span>تهيئة الجلسة</span>
           </button>
         </div>
       } @else {
-        <div class="accounts-cards-grid">
+        <div class="single-wa-card-wrap">
           @for (acc of accounts(); track acc.sessionId) {
-            <div class="account-card glass-panel" [class.is-default]="acc.isDefaultNotifications" [class.connected]="acc.connectionStatus === 'connected'" [title]="'Session: ' + acc.sessionId">
+            <div class="account-card glass-panel" [class.is-default]="true" [class.connected]="acc.connectionStatus === 'connected'">
               <!-- Card Top Header -->
               <div class="account-card-header">
                 <div class="account-title-box">
@@ -570,7 +566,7 @@
                     <i class="bi bi-whatsapp"></i>
                   </div>
                   <div class="account-name-wrap">
-                    <h4 class="account-name">{{ acc.displayName }}</h4>
+                    <h4 class="account-name">{{ acc.displayName || 'رقم واتساب المتجر' }}</h4>
                     <span class="account-phone-sub" dir="ltr">{{ acc.phoneNumber || 'لم يتم ربط رقم بعد' }}</span>
                   </div>
                 </div>
@@ -601,24 +597,18 @@
                       </span>
                     }
                   }
-                  @if (acc.isDefaultNotifications) {
-                    <span class="badge-default-notif">
-                      <i class="bi bi-star-fill"></i>
-                      <span>الافتراضي</span>
-                    </span>
-                  }
                 </div>
               </div>
 
               <!-- Phone Details Strip -->
               <div class="account-metrics-strip">
                 <div class="metric-cell">
-                  <span class="metric-lbl">قيد الإرسال</span>
-                  <strong class="metric-val">{{ acc.queueLength }} رسالة</strong>
+                  <span class="metric-lbl">معرّف الجلسة</span>
+                  <strong class="metric-val session-id-chip" dir="ltr">{{ acc.sessionId }}</strong>
                 </div>
                 <div class="metric-cell">
-                  <span class="metric-lbl">الدور</span>
-                  <strong class="metric-val">{{ acc.isDefaultNotifications ? 'رقم الإشعارات' : 'رقم إضافي' }}</strong>
+                  <span class="metric-lbl">قيد الإرسال</span>
+                  <strong class="metric-val">{{ acc.queueLength }} رسالة</strong>
                 </div>
               </div>
 
@@ -636,12 +626,6 @@
                   <span>{{ acc.connectionStatus === 'connected' ? 'فحص / إعادة ربط' : 'ربط عبر QR' }}</span>
                 </button>
 
-                @if (!acc.isDefaultNotifications && acc.connectionStatus === 'connected') {
-                  <button class="btn-set-default" (click)="setDefaultAccount(acc)" title="تعيين كرقم الإشعارات الافتراضي">
-                    <i class="bi bi-star-fill"></i>
-                  </button>
-                }
-
                 <button class="btn-account-restart" (click)="restartAccount(acc)" title="إعادة تشغيل الجلسة" aria-label="إعادة تشغيل">
                   <i class="bi bi-arrow-repeat"></i>
                 </button>
@@ -652,8 +636,8 @@
                   </button>
                 }
 
-                <button class="btn-account-delete text-danger" (click)="deleteAccount(acc)" title="حذف الحساب" aria-label="حذف">
-                  <i class="bi bi-trash3"></i>
+                <button class="btn-account-delete text-danger" (click)="deleteAccount(acc)" title="توليد جلسة جديدة (تصفير الربط)" aria-label="إعادة تعيين الجلسة">
+                  <i class="bi bi-arrow-counterclockwise"></i>
                 </button>
               </div>
             </div>
@@ -765,18 +749,20 @@
             <h5 class="test-title">
               <i class="bi bi-send-check text-success me-1"></i> إرسال رسالة تجريبية
             </h5>
-            <div class="form-group mb-2">
-              <label class="form-label small text-muted mb-1">
-                <i class="bi bi-phone me-1"></i> الإرسال عبر حساب/رقم:
-              </label>
-              <select class="form-control-custom form-select" [(ngModel)]="testSessionId">
-                @for (acc of accounts(); track acc.sessionId) {
-                  <option [value]="acc.sessionId">
-                    {{ acc.displayName }} ({{ acc.phoneNumber || acc.sessionId }}) {{ acc.connectionStatus === 'connected' ? '✅' : '❌' }}
-                  </option>
-                }
-              </select>
-            </div>
+            @if (accounts().length > 1) {
+              <div class="form-group mb-2">
+                <label class="form-label small text-muted mb-1">
+                  <i class="bi bi-phone me-1"></i> الإرسال عبر حساب/رقم:
+                </label>
+                <select class="form-control-custom form-select" [(ngModel)]="testSessionId">
+                  @for (acc of accounts(); track acc.sessionId) {
+                    <option [value]="acc.sessionId">
+                      {{ acc.displayName }} ({{ acc.phoneNumber || acc.sessionId }}) {{ acc.connectionStatus === 'connected' ? '✅' : '❌' }}
+                    </option>
+                  }
+                </select>
+              </div>
+            }
             <div class="form-group mb-2">
               <input
                 type="text"
