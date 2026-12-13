@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, Inject, PLATFORM_ID, inject, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { ToastComponent } from './shared/components/toast/toast.component';
 import { SettingsService } from './core/services/settings.service';
 import { ApiService } from './core/services/api.service';
 import { LanguageService } from './core/services/language.service';
+import { isPlatformContext } from './core/services/store-context';
 
 @Component({
   selector: 'app-root',
@@ -16,7 +17,7 @@ import { LanguageService } from './core/services/language.service';
   styleUrls: ['./app.scss']
 })
 export class App implements OnInit, OnDestroy {
-  title = 'المتجر';
+  title = '';
   private modalObserver?: MutationObserver;
   private routerSub?: Subscription;
 
@@ -29,14 +30,13 @@ export class App implements OnInit, OnDestroy {
     @Inject(PLATFORM_ID) private platformId: Object
   ) {}
 
+  readonly isWaitingForStoreSettings = computed(
+    () => isPlatformBrowser(this.platformId) && !isPlatformContext() && !this.settingsService.isLoaded()
+  );
+
   ngOnInit(): void {
-    // Load dynamic restaurant settings & theme variables
-    this.settingsService.loadSettings().subscribe({
-      next: (settings) => {
-        if (settings) {
-          this.settingsService.applyTheme(settings);
-        }
-      },
+    // Load dynamic restaurant settings & theme variables before rendering tenant storefront
+    this.settingsService.ensureLoaded().subscribe({
       error: (err) => {
         console.warn('Could not load dynamic settings initially:', err);
       }
@@ -121,7 +121,9 @@ export class App implements OnInit, OnDestroy {
       this.routerSub = this.router.events
         .pipe(filter(event => event instanceof NavigationEnd))
         .subscribe((event: any) => {
-          this.settingsService.applyTheme(this.settingsService.settings());
+          if (this.settingsService.isLoaded()) {
+            this.settingsService.applyTheme(this.settingsService.settings());
+          }
           recordUrlVisit(event.urlAfterRedirects || event.url);
         });
     } catch {

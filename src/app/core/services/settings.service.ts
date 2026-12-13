@@ -2,7 +2,7 @@ import { isPlatformContext } from './store-context';
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { StorefrontSettings } from '../models/models';
-import { tap, catchError, of, map, Observable, shareReplay, finalize } from 'rxjs';
+import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -105,6 +105,7 @@ export class SettingsService {
   loadSettings() {
     this.isLoading.set(true);
     return this.api.get<StorefrontSettings>('storefront/settings').pipe(
+      timeout(12000),
       map(data => {
         if (!data || isPlatformContext()) return data;
         const clean = { ...data };
@@ -149,7 +150,7 @@ export class SettingsService {
           this.isStoreUnavailable.set(false);
           this.storeUnavailableReason.set(null);
           this.settings.set(data);
-          this.applyCssThemeVariables(data);
+          this.applyTheme(data);
         }
         this.isLoaded.set(true);
         this.isLoading.set(false);
@@ -213,7 +214,7 @@ export class SettingsService {
 
     // Clear optional overrides before applying a complete identity, including live previews.
     // Empty settings must restore defaults rather than retain an earlier store or preset.
-    for (const key of ['--navbar-bg', '--navbar-text', '--footer-bg', '--footer-text', '--card-bg', '--surface-white', '--border-color', '--line', '--btn-primary-bg', '--btn-primary-text', '--btn-accent-bg', '--btn-accent-text', '--success-color', '--error-color', '--warning-color', '--radius-card', '--radius-box', '--radius-modal', '--radius-control', '--font-size-base', '--font-family-base']) root.style.removeProperty(key);
+    for (const key of ['--page-bg', '--navbar-bg', '--navbar-text', '--footer-bg', '--footer-text', '--card-bg', '--surface-white', '--border-color', '--line', '--btn-primary-bg', '--btn-primary-text', '--btn-accent-bg', '--btn-accent-text', '--success-color', '--error-color', '--warning-color', '--radius-card', '--radius-box', '--radius-modal', '--radius-control', '--font-size-base', '--font-family-base']) root.style.removeProperty(key);
     document.body.style.removeProperty('font-family');
     root.style.removeProperty('font-size');
 

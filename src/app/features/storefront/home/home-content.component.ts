@@ -149,7 +149,7 @@ export class HomeContentComponent implements OnInit, OnDestroy {
   readonly loadingCategories = signal(true);
 
   ngOnInit() {
-    this.settingsService.loadSettings().subscribe(settings => {
+    this.settingsService.ensureLoaded().subscribe(settings => {
       this.loadingSettings.set(false);
       if (!this.settingsService.isStoreUnavailable() && !settings?.storeLayout?.useCustomHome) {
         this.fetchFeaturedProducts();

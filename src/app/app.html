@@ -1,2 +1,8 @@
 <app-toast></app-toast>
-<router-outlet></router-outlet>
+@if (isWaitingForStoreSettings()) {
+  <div class="store-boot-screen" aria-busy="true" aria-label="جاري التحميل">
+    <div class="store-boot-spinner"></div>
+  </div>
+} @else {
+  <router-outlet></router-outlet>
+}

@@ -13,6 +13,29 @@
   <meta name="author" content="MeCart Platform">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="theme-color" content="#00b259">
+  <script>
+    (function () {
+      try {
+        var host = (window.location.hostname || '').toLowerCase();
+        var params = new URLSearchParams(window.location.search || '');
+        var path = (window.location.pathname || '').toLowerCase();
+        var isPlatformHost = host === 'localhost' || host === '127.0.0.1' || host === 'mecart.app' || host === 'www.mecart.app' || host.endsWith('.vercel.app') || host.indexOf('vercel.app') !== -1;
+        var isTenant = params.has('tenant') || (!path.startsWith('/admin') && params.has('store')) || !isPlatformHost;
+        if (!isTenant) return;
+        if (/منصة مي كارت|MeCart/i.test(document.title || '')) {
+          document.title = '\u200E';
+        }
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.setAttribute('content', '#ffffff');
+        var blankIcon = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>";
+        ['icon', 'shortcut icon', 'apple-touch-icon'].forEach(function (rel) {
+          var l = document.querySelector('link[rel="' + rel + '"]');
+          if (l) l.setAttribute('href', blankIcon);
+        });
+        document.documentElement.style.setProperty('--page-bg', '#ffffff');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:type" content="website">
@@ -45,6 +68,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Alexandria:wght@300;400;500;600;700;800&family=Almarai:wght@300;400;700;800&family=Cairo:wght@300;400;500;600;700;800;900&family=El+Messiri:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="mc-boot-screen" style="position:fixed;inset:0;background:#ffffff;display:flex;align-items:center;justify-content:center;z-index:99999;">
+      <div style="width:34px;height:34px;border-radius:50%;border:3px solid #e2e8f0;border-top-color:#64748b;animation:mc-spin .75s linear infinite;"></div>
+    </div>
+    <style>@keyframes mc-spin{to{transform:rotate(360deg)}}</style>
+  </app-root>
 </body>
 </html>
