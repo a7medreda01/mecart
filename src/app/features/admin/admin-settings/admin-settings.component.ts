@@ -855,10 +855,13 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const showMobileBottomNav = s.showMobileBottomNav !== false && layout.showMobileBottomNav !== false;
     const showHomeSearch = s.showSearchBar !== false && layout.showHomeSearch !== false;
     const showNavbarSearch = s.showNavbarSearch === true || layout.showNavbarSearch === true;
+    const checkoutEnableLocation = layout.checkoutEnableLocation !== false;
     layout.showMobileBottomNav = showMobileBottomNav;
     layout.showHomeSearch = showHomeSearch;
     layout.showNavbarSearch = showNavbarSearch;
     layout.enableImageCompression = layout.enableImageCompression !== false;
+    layout.checkoutEnableLocation = checkoutEnableLocation;
+    layout.checkoutRequireLocation = checkoutEnableLocation && layout.checkoutRequireLocation === true;
     normalized.showMobileBottomNav = showMobileBottomNav;
     normalized.showSearchBar = showHomeSearch;
     normalized.showNavbarSearch = showNavbarSearch;
@@ -986,11 +989,14 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     const showOrdersPage = layout.showOrdersPage !== false;
     const showNavbarSearch = layout.showNavbarSearch === true;
     const requireWhatsAppOtp = layout.requireWhatsAppOtp === true;
+    const checkoutEnableLocation = layout.checkoutEnableLocation !== false;
     layout.showMobileBottomNav = showMobileBottomNav;
     layout.showHomeSearch = showHomeSearch;
     layout.showOrdersPage = showOrdersPage;
     layout.showNavbarSearch = showNavbarSearch;
     layout.requireWhatsAppOtp = requireWhatsAppOtp;
+    layout.checkoutEnableLocation = checkoutEnableLocation;
+    layout.checkoutRequireLocation = checkoutEnableLocation && layout.checkoutRequireLocation === true;
     current.showMobileBottomNav = showMobileBottomNav;
     current.showSearchBar = showHomeSearch;
     current.showNavbarSearch = showNavbarSearch;

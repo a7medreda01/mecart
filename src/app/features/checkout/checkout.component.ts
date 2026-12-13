@@ -5,7 +5,7 @@ import { CommerceService } from '../../core/services/commerce.service';
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
 import { GuestOrdersService } from '../../core/services/guest-orders.service';
 import { PaymentGatewayService, StorefrontPaymentGatewayInfo } from '../../core/services/payment-gateway.service';
-import { Component, OnInit, inject, signal, effect } from '@angular/core';
+import { Component, OnInit, inject, signal, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -99,6 +99,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   prescriptionToken='';prescriptionBusy=false;
   get requiresPrescription(){return this.checkoutItems.some(i=>i.product.commerce?.prescriptionRequired);}
   get requiresDelivery(){return this.checkoutItems.some(i=>!['Booking','Digital','Subscription'].includes(i.product.commerce?.mode||'Physical'));}
+  get deliveryEnabled(): boolean { return this.settingsService.settings().checkoutEnableDelivery !== false; }
+  get pickupEnabled(): boolean { return this.settingsService.settings().checkoutEnablePickup !== false; }
+  get schedulingEnabled(): boolean { return this.settingsService.settings().checkoutEnableScheduled !== false; }
+  get checkoutLocationEnabled(): boolean { return this.deliveryEnabled && this.settingsService.settings().storeLayout?.checkoutEnableLocation !== false; }
+  get checkoutLocationRequired(): boolean { return this.checkoutLocationEnabled && this.settingsService.settings().storeLayout?.checkoutRequireLocation === true; }
+  get showFulfillmentSection(): boolean { return this.requiresDelivery && (this.deliveryEnabled || this.pickupEnabled); }
   get isDigitalOnly(){return this.checkoutItems.length>0&&this.checkoutItems.every(i=>['Digital','Subscription'].includes(i.product.commerce?.mode||''));}
   uploadPrescription(event:Event){const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;this.prescriptionToken="";this.prescriptionBusy=true;this.commerceApi.uploadPrescription(file).pipe(finalize(()=>this.commerceCdr.markForCheck())).subscribe({next:r=>{this.prescriptionBusy=false;this.prescriptionToken=r.token;this.toast.success('تم رفع الروشتة بشكل خاص');},error:e=>{this.prescriptionBusy=false;this.prescriptionToken='';this.toast.error(e.error?.message||'تعذر رفع الروشتة');}});}
   customerName: string = '';
@@ -133,8 +139,51 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const settings = this.settingsService.settings();
-      if (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) this.paymentMethod = 'CashOnDelivery';
-      if (this.paymentMethod === 'CashOnDelivery' && settings.paymentEnableCOD === false && this.canPayByTransfer) this.paymentMethod = 'WalletTransfer';
+      const gw = this.storefrontGateway();
+      const isCodEnabled = settings.paymentEnableCOD !== false;
+      const isWalletEnabled = this.canPayByTransfer;
+      const isOnlineEnabled = !!gw?.isOnlinePaymentAvailable;
+      const currentPaymentValid =
+        (this.paymentMethod === 'CashOnDelivery' && isCodEnabled) ||
+        (this.paymentMethod === 'WalletTransfer' && isWalletEnabled) ||
+        (this.paymentMethod === 'OnlinePayment' && isOnlineEnabled);
+      if (!currentPaymentValid) {
+        if (isCodEnabled) this.paymentMethod = 'CashOnDelivery';
+        else if (isWalletEnabled) this.paymentMethod = 'WalletTransfer';
+        else if (isOnlineEnabled) untracked(() => this.onSelectOnlinePayment());
+      }
+
+      const requiresDel = untracked(() => this.requiresDelivery);
+      const delEnabled = settings.checkoutEnableDelivery !== false;
+      const pickEnabled = settings.checkoutEnablePickup !== false;
+      const locEnabled = delEnabled && settings.storeLayout?.checkoutEnableLocation !== false;
+      const schedEnabled = settings.checkoutEnableScheduled !== false;
+
+      const desiredOrderType: OrderType =
+        (!requiresDel || !delEnabled) ? 'Pickup'
+        : (!pickEnabled ? 'Delivery' : this.orderType);
+
+      if (desiredOrderType !== this.orderType) {
+        this.orderType = desiredOrderType;
+        if (desiredOrderType === 'Pickup') {
+          this.isResolvingZone.set(false);
+          this.resolvedZoneName.set(null);
+          this.zoneResolutionMessage.set('');
+          this.clearLocation();
+        }
+        if (untracked(() => this.checkoutItems.length > 0)) {
+          untracked(() => this.fetchQuote());
+        }
+      }
+
+      if (!locEnabled) {
+        this.clearLocation();
+        this.showLocationPicker.set(false);
+      }
+
+      if (!schedEnabled && untracked(() => this.prepTimingType() === 'Scheduled')) {
+        untracked(() => this.selectInstantPrep());
+      }
     });
 
     effect(() => {
@@ -346,7 +395,11 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       }
     }
 
-    if(!this.requiresDelivery)this.orderType='Pickup';
+    if (!this.requiresDelivery || !this.deliveryEnabled) {
+      this.orderType = 'Pickup';
+    } else if (!this.pickupEnabled) {
+      this.orderType = 'Delivery';
+    }
     if (this.checkoutItems.length === 0) {
       return;
     }
@@ -369,13 +422,20 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       error: () => {}
     });
 
-    this.orderService.getDeliveryZones().subscribe(zones => {
-      this.deliveryZones.set(zones || []);
-      if (zones && zones.length > 0) {
-        this.selectedZoneId = zones[0].id;
-        this.fetchQuote();
-      }
-    });
+    if (this.deliveryEnabled && this.requiresDelivery) {
+      this.orderService.getDeliveryZones().subscribe({
+        next: zones => {
+          this.deliveryZones.set(zones || []);
+          if (zones && zones.length > 0) {
+            this.selectedZoneId = zones[0].id;
+          }
+          this.fetchQuote();
+        },
+        error: () => this.fetchQuote()
+      });
+    } else {
+      this.fetchQuote();
+    }
   }
 
   loadSavedAddresses(identifier?: number | string) {
@@ -436,6 +496,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   }
 
   setOrderType(type: OrderType) {
+    if (type === 'Delivery' && !this.deliveryEnabled) return;
+    if (type === 'Pickup' && !this.pickupEnabled && this.deliveryEnabled) return;
     this.orderType = type;
     this.fetchQuote();
   }
@@ -542,9 +604,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       specialInstructions: i.pipeMeters ? `${i.specialInstructions ? i.specialInstructions + ' | ' : ''}[خدمات إضافية: ${i.pipeMeters} وحدة]` : i.specialInstructions
     }));
 
+    const effectiveOrderType: OrderType = this.deliveryEnabled ? this.orderType : 'Pickup';
     this.quoteRequest = this.orderService.calculateQuote({
-      orderType: this.orderType,
-      deliveryZoneId: this.orderType === 'Delivery' ? (this.selectedZoneId ?? undefined) : undefined,
+      orderType: effectiveOrderType,
+      deliveryZoneId: effectiveOrderType === 'Delivery' ? (this.selectedZoneId ?? undefined) : undefined,
       couponCode: this.appliedCouponCode() || undefined,
       items
     }).subscribe({
@@ -678,13 +741,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (!this.hasPaymentMethod) { this.toast.error('لا توجد وسيلة دفع متاحة حاليًا. يرجى التواصل مع المتجر.'); return; }
 
 
-    if (this.orderType === 'Delivery') {
+    if (this.orderType === 'Delivery' && this.deliveryEnabled) {
       if (!this.streetAddress.trim()) {
         this.toast.error('يرجى إدخال العنوان بالتفصيل للتوصيل.');
         return;
       }
       if (!this.selectedZoneId) {
         this.toast.error('يرجى اختيار منطقة التوصيل.');
+        return;
+      }
+      if (this.checkoutLocationRequired && (this.deliveryLatitude() === null || this.deliveryLongitude() === null)) {
+        this.toast.error('يرجى تحديد موقعك على الخريطة أو باستخدام GPS لإتمام الطلب.');
         return;
       }
     }
@@ -968,7 +1035,8 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (!this.hasPaymentMethod || (this.paymentMethod === 'CashOnDelivery' && this.settingsService.settings().paymentEnableCOD === false) || (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) || (this.paymentMethod === 'OnlinePayment' && !this.storefrontGateway()?.isOnlinePaymentAvailable)) { this.toast.error('وسيلة الدفع المختارة غير متاحة.'); return; }
     this.isSubmitting.set(true);
 
-    const isSched = this.prepTimingType() === 'Scheduled' && !!this.scheduledForDate();
+    const isDeliveryOrder = this.orderType === 'Delivery' && this.deliveryEnabled;
+    const isSched = this.schedulingEnabled && this.prepTimingType() === 'Scheduled' && !!this.scheduledForDate();
     
     let noteParts: string[] = [];
     if (this.paymentMethod === 'WalletTransfer') {
@@ -987,12 +1055,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       customerId: this.authService.currentCustomer()?.userId,
       customerName: this.customerName.trim(),
       customerPhone: this.customerPhone.trim(),
-      orderType: this.orderType,
+      orderType: isDeliveryOrder ? 'Delivery' : 'Pickup',
       paymentMethod: this.paymentMethod,
-      deliveryZoneId: this.orderType === 'Delivery' ? (this.selectedZoneId ?? undefined) : undefined,
-      deliveryAddress: this.orderType === 'Delivery' ? this.fullFormattedAddress : undefined,
-      deliveryLatitude: this.orderType === 'Delivery' ? (this.deliveryLatitude() ?? undefined) : undefined,
-      deliveryLongitude: this.orderType === 'Delivery' ? (this.deliveryLongitude() ?? undefined) : undefined,
+      deliveryZoneId: isDeliveryOrder ? (this.selectedZoneId ?? undefined) : undefined,
+      deliveryAddress: isDeliveryOrder ? this.fullFormattedAddress : undefined,
+      deliveryLatitude: isDeliveryOrder && this.checkoutLocationEnabled ? (this.deliveryLatitude() ?? undefined) : undefined,
+      deliveryLongitude: isDeliveryOrder && this.checkoutLocationEnabled ? (this.deliveryLongitude() ?? undefined) : undefined,
       notes: finalNotes,
       couponCode: this.appliedCouponCode() || undefined,
       scheduledFor: isSched ? this.scheduledForDate()! : undefined,
@@ -1059,7 +1127,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.toast.success('تم استلام طلبك بنجاح. احتفظ برابط متابعة الطلب.');
 
         // Auto-save new address to profile automatically as 'موقع المشروع / المقر'
-        if (this.authService.currentCustomer() && this.orderType === 'Delivery' && (this.isCustomAddress() || !this.selectedAddressId())) {
+        if (this.authService.currentCustomer() && this.orderType === 'Delivery' && this.deliveryEnabled && (this.isCustomAddress() || !this.selectedAddressId())) {
           const user = this.authService.currentCustomer();
           const identifier = user?.userId || user?.usernameOrPhone || this.customerPhone.trim();
           if (identifier && this.streetAddress.trim()) {

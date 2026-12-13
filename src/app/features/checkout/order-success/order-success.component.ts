@@ -33,7 +33,7 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
         <h1 class="success-title">
           {{ isPaidOnline()
             ? languageService.text('تم الدفع وتأكيد طلبك بنجاح!', 'Payment Confirmed & Order Placed!')
-            : languageService.text('تم استلام طلبك بنجاح!', 'Order Received Successfully!') }}
+            : languageService.text(settings().checkoutSuccessMessage || 'تم استلام طلبك بنجاح!', 'Order Received Successfully!') }}
         </h1>
 
         <p class="success-subtitle">

@@ -90,7 +90,8 @@ export class ProductPageComponent implements OnInit, OnDestroy {
 
   get isOnlinePaymentEnabled(): boolean {
     const s = this.settingsService.settings();
-    const hasWallet = s.paymentEnableWalletTransfer !== false && Boolean(s.vodafoneCashNumber?.trim() || s.instaPayAccount?.trim());
+    const hasCustomTransfer = (s.storeLayout?.customPaymentMethods || []).some(m => m?.name?.trim() && m?.number?.trim());
+    const hasWallet = s.paymentEnableWalletTransfer !== false && Boolean(s.vodafoneCashNumber?.trim() || s.instaPayAccount?.trim() || hasCustomTransfer);
     const hasCard = s.paymentEnableOnlineCard === true;
     return hasWallet || hasCard;
   }

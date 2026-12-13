@@ -149,7 +149,7 @@
       <div class="empty-icon-bubble">
         <i class="bi bi-search"></i>
       </div>
-      <h3 class="empty-title">{{ languageService.text('لم نجد أصنافاً مطابقة لبحثك', 'No matching products found') }}</h3>
+      <h3 class="empty-title">{{ languageService.text(layout?.emptySearchText || 'لم نجد أصنافاً مطابقة لبحثك', layout?.emptySearchTextEn || 'No matching products found') }}</h3>
       <p class="empty-subtitle">{{ languageService.text('جرّب البحث باسم صنف آخر أو تصفح الأقسام المميزة أعلاه.', 'Try searching with another keyword or browse featured categories above.') }}</p>
       <button type="button" class="btn-clear-search-action" (click)="searchQuery.set(''); onSearchChange(''); selectCategory(null)">
         <i class="bi bi-arrow-clockwise me-2"></i>
@@ -209,6 +209,11 @@
           <h4 class="hotline-title">{{ languageService.text('خدمة العملاء وطلبات المساعدة', 'Customer Support & Help') }}</h4>
         </div>
         <p class="hotline-sub mb-0">{{ languageService.text('فريق الدعم متاح للإجابة على جميع استفساراتكم ومساعدتكم', 'Our support team is available to assist and answer your inquiries') }}</p>
+        @if (settingsService.settings().storeLayout?.showCustomerServicePhone && settingsService.settings().phone) {
+          <div class="hotline-phone-text mt-1 fw-bold" dir="ltr">
+            <i class="bi bi-telephone-fill me-1"></i>{{ settingsService.settings().phone }}
+          </div>
+        }
       </div>
       <a [href]="'tel:' + settingsService.settings().phone" class="btn-call-action">
         <i class="bi bi-telephone-outbound-fill"></i>

@@ -163,6 +163,8 @@ export interface StoreLayout {
     showOrdersPage?: boolean;
     showNavbarSearch?: boolean;
     requireWhatsAppOtp?: boolean;
+    checkoutEnableLocation?: boolean;
+    checkoutRequireLocation?: boolean;
     guestCheckout?: boolean;
     showFooterStoreName?: boolean;
     showFooterSeoDescription?: boolean;
@@ -186,7 +188,7 @@ export interface StoreLayout {
     useCustomHome: boolean;
     sections: HomeSection[];
 }
-export const defaultStoreLayout = (): StoreLayout => ({ homeTheme: 'classic', mobileColumns: 2, cardImageFit: 'cover', cardImagePadding: 0, cardImageRadius: -1, cardImageAspect: 'square', detailImageFit: 'contain', detailImageAspect: 'square', productPageImageHeight: 400, enableProductPageAnimations: true, enableProductCardAnimations: true, enableHomeSectionAnimations: true, enableImageCompression: true, maxImageCompressionKb: 150, showCustomerServicePhone: false, showHomeSearch: true, showMobileBottomNav: true, showOrdersPage: true, requireWhatsAppOtp: false, productCardStyle: 'modern', discountBadgeMode: 'percent', stickyHeader: true, promoBannerLink: '/menu', useCustomHome: false, sections: [] });
+export const defaultStoreLayout = (): StoreLayout => ({ homeTheme: 'classic', mobileColumns: 2, cardImageFit: 'cover', cardImagePadding: 0, cardImageRadius: -1, cardImageAspect: 'square', detailImageFit: 'contain', detailImageAspect: 'square', productPageImageHeight: 400, enableProductPageAnimations: true, enableProductCardAnimations: true, enableHomeSectionAnimations: true, enableImageCompression: true, maxImageCompressionKb: 150, showCustomerServicePhone: false, showHomeSearch: true, showMobileBottomNav: true, showOrdersPage: true, requireWhatsAppOtp: false, checkoutEnableLocation: true, checkoutRequireLocation: false, productCardStyle: 'modern', discountBadgeMode: 'percent', stickyHeader: true, promoBannerLink: '/menu', useCustomHome: false, sections: [] });
 export function newHomeSection(kind: HomeSection['kind']): HomeSection {
     const titles: Record<HomeSection['kind'], string> = {
         classic_hero: '',

@@ -27,7 +27,9 @@
       @if (isBuyNowMode()) {
         {{ languageService.text('شراء مباشر لهذا المنتج فقط — لن تتأثر المنتجات الموجودة في سلتك', 'Direct purchase for this item only — your existing cart will not be affected') }}
       } @else {
-        {{ languageService.text(settingsService.settings().checkoutPageSubtitle || 'أدخل بيانات التوصيل لتأكيد الطلب', 'Enter your delivery details to confirm your order') }}
+        @let rawSubtitle = (settingsService.settings().checkoutPageSubtitle || '').trim();
+        @let fallbackSubtitle = deliveryEnabled ? languageService.text('أدخل بيانات التوصيل لتأكيد الطلب', 'Enter your delivery details to confirm your order') : (pickupEnabled ? languageService.text('أدخل بياناتك لتأكيد طلب الاستلام من الفرع', 'Enter your details to confirm store pickup') : languageService.text('أدخل بياناتك لتأكيد الطلب', 'Enter your details to confirm your order'));
+        {{ (!deliveryEnabled && (!rawSubtitle || rawSubtitle === 'أدخل بيانات التوصيل لتأكيد الطلب')) ? fallbackSubtitle : languageService.text(rawSubtitle || fallbackSubtitle, fallbackSubtitle) }}
       }
     </p>
   </div>
@@ -69,13 +71,14 @@
         </div>
       </div>
 
-      @let deliveryEnabled = settingsService.settings().checkoutEnableDelivery !== false;
-      @let pickupEnabled = settingsService.settings().checkoutEnablePickup !== false;
+      @let locationEnabled = checkoutLocationEnabled;
+      @let locationRequired = checkoutLocationRequired;
+      @let showFulfillment = showFulfillmentSection;
       @let hasMultipleOrderTypes = deliveryEnabled && pickupEnabled;
-      @let schedulingEnabled = settingsService.settings().checkoutEnableScheduled !== false;
-      @let paymentStepNum = 2 + (requiresDelivery ? 1 : 0) + (requiresDelivery && schedulingEnabled ? 1 : 0);
+      @let scheduleStepNum = 2 + (showFulfillment ? 1 : 0);
+      @let paymentStepNum = 2 + (showFulfillment ? 1 : 0) + (requiresDelivery && schedulingEnabled ? 1 : 0);
       @let notesStepNum = paymentStepNum + 1;
-      @if(requiresDelivery){<!-- 2. Order Type / Delivery Address -->
+      @if (showFulfillment) {<!-- 2. Order Type / Delivery Address -->
       <div class="checkout-card glass-panel">
         <h3 class="card-title">
           @if (hasMultipleOrderTypes) {
@@ -115,7 +118,7 @@
         }
 
         <!-- Warehouse Pickup Info Box -->
-        @if (orderType === 'Pickup') {
+        @if (orderType === 'Pickup' && pickupEnabled) {
           <div class="warehouse-box animate-fade-in p-2.5 mt-2">
             <div class="d-flex align-items-center gap-2 mb-1.5">
               <div class="icon-avatar blue"><i class="bi bi-geo-alt-fill text-primary"></i></div>
@@ -135,11 +138,11 @@
         }
 
         <!-- Address Fields if Delivery -->
-        @if (orderType === 'Delivery') {
+        @if (orderType === 'Delivery' && deliveryEnabled) {
           <div class="address-box animate-fade-in">
             <div class="form-group mb-2">
               <label for="cStreet">{{ languageService.text('العنوان بالتفصيل *', 'Detailed Address *') }}</label>
-              <div class="address-field-card" [class.has-pinned-loc]="deliveryLatitude() !== null && deliveryLongitude() !== null">
+              <div class="address-field-card" [class.has-pinned-loc]="locationEnabled && deliveryLatitude() !== null && deliveryLongitude() !== null">
                 <textarea
                   id="cStreet"
                   rows="2"
@@ -150,6 +153,7 @@
                   (blur)="onAddressChange()"
                 ></textarea>
 
+                @if (locationEnabled) {
                 <div class="address-loc-toolbar">
                   @if (deliveryLatitude() !== null && deliveryLongitude() !== null) {
                     <div class="loc-pinned-status">
@@ -169,6 +173,9 @@
                     <span class="loc-toolbar-hint">
                       <i class="bi bi-pin-map"></i>
                       {{ languageService.text('دقة التوصيل:', 'Pin location:') }}
+                      @if (locationRequired) {
+                        <span class="text-danger fw-bold ms-1">{{ languageService.text('(مطلوب) *', '(Required) *') }}</span>
+                      }
                     </span>
                     <div class="loc-toolbar-btns">
                       <button type="button" class="loc-mini-pill" (click)="detectCurrentLocation()" [disabled]="isDetectingGps()">
@@ -186,6 +193,7 @@
                     </div>
                   }
                 </div>
+                }
               </div>
             </div>
 
@@ -226,11 +234,12 @@
           </div>
         }
       </div>
+      }
 
       <!-- 3. Prep Timing (Only shown when scheduled orders are enabled) -->
-      @if (schedulingEnabled) {
+      @if (requiresDelivery && schedulingEnabled) {
       <div class="checkout-card glass-panel">
-        <h3 class="card-title">{{ languageService.text('3. موعد الاستلام', '3. Pickup / Delivery Time') }}</h3>
+        <h3 class="card-title">{{ scheduleStepNum }}. {{ languageService.text('موعد الاستلام', deliveryEnabled ? 'Pickup / Delivery Time' : 'Pickup / Order Time') }}</h3>
         
         <div class="order-type-tabs timing-tabs">
           <button
@@ -263,7 +272,7 @@
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
               <div class="sched-info">
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 mb-1">
-                  <i class="bi bi-alarm-fill me-1"></i> {{ languageService.text('موعد مجدول للتوصيل', 'Scheduled Time') }}
+                  <i class="bi bi-alarm-fill me-1"></i> {{ (orderType === 'Delivery' && deliveryEnabled) ? languageService.text('موعد مجدول للتوصيل', 'Scheduled Delivery') : languageService.text('موعد مجدول للاستلام', 'Scheduled Time') }}
                 </span>
                 <div class="sched-time-text fw-bold text-dark small">
                   <i class="bi bi-calendar3 me-1 text-primary"></i>
@@ -279,15 +288,23 @@
           <div class="timing-badge-compact animate-fade-in">
             <i class="bi bi-clock-history text-primary fs-5 me-2 flex-shrink-0"></i>
             <div class="timing-badge-text">
-              <span>{{ languageService.text('الموعد المتوقع:', 'Estimated time:') }} <strong>{{ orderType === 'Pickup' ? languageService.text('تجهيز للاستلام من الفرع', 'Prepare for store pickup') : languageService.text('تجهيز الطلب للتوصيل', 'Prepare for delivery') }}</strong></span>
-              <small class="text-muted d-block mt-0.5">{{ orderType === 'Pickup' ? languageService.text('سنبلغك عند جاهزية الطلب للاستلام', 'We will notify you when your order is ready for pickup') : languageService.text('سيتم التواصل معك لتنسيق التوصيل', 'We will contact you to coordinate delivery') }}</small>
+              @if (orderType === 'Delivery' && deliveryEnabled) {
+                <span>{{ languageService.text('الموعد المتوقع:', 'Estimated time:') }} <strong>{{ languageService.text('تجهيز الطلب للتوصيل', 'Prepare for delivery') }}</strong></span>
+                <small class="text-muted d-block mt-0.5">{{ languageService.text('سيتم التواصل معك لتنسيق التوصيل', 'We will contact you to coordinate delivery') }}</small>
+              } @else if (pickupEnabled) {
+                <span>{{ languageService.text('الموعد المتوقع:', 'Estimated time:') }} <strong>{{ languageService.text('تجهيز للاستلام من الفرع', 'Prepare for store pickup') }}</strong></span>
+                <small class="text-muted d-block mt-0.5">{{ languageService.text('سنبلغك عند جاهزية الطلب للاستلام', 'We will notify you when your order is ready for pickup') }}</small>
+              } @else {
+                <span>{{ languageService.text('الموعد المتوقع:', 'Estimated time:') }} <strong>{{ languageService.text('تجهيز الطلب في أقرب وقت', 'Prepare order as soon as possible') }}</strong></span>
+                <small class="text-muted d-block mt-0.5">{{ languageService.text('سنتواصل معك لتأكيد جاهزية الطلب', 'We will contact you once your order is ready') }}</small>
+              }
             </div>
           </div>
         }
       </div>
       }
 
-      }<!-- Payment Method -->
+      <!-- Payment Method -->
       <div class="checkout-card glass-panel">
         <h3 class="card-title mb-3">
           {{ paymentStepNum }}. {{ languageService.text('طريقة الدفع', 'Payment Method') }}
@@ -301,8 +318,8 @@
               <i class="bi bi-cash-stack fs-4"></i>
             </div>
             <div class="pay-info flex-1">
-              <strong class="d-block text-dark">{{ isDigitalOnly ? languageService.text('الدفع بالتنسيق مع المتجر', 'Pay directly with store') : languageService.text('الدفع عند الاستلام', 'Cash on Delivery') }}</strong>
-              <small class="text-muted">{{ isDigitalOnly ? languageService.text('التسليم أو التفعيل بعد تأكيد استلام الدفع', 'Delivery or activation after payment confirmation') : orderType === 'Pickup' ? languageService.text('الدفع في الفرع عند الاستلام', 'Pay at branch on pickup') : languageService.text('الدفع للمندوب عند الاستلام', 'Pay courier upon delivery') }}</small>
+              <strong class="d-block text-dark">{{ (isDigitalOnly || (!deliveryEnabled && !pickupEnabled)) ? languageService.text('الدفع بالتنسيق مع المتجر', 'Pay directly with store') : languageService.text('الدفع عند الاستلام', 'Cash on Delivery') }}</strong>
+              <small class="text-muted">{{ (isDigitalOnly || (!deliveryEnabled && !pickupEnabled)) ? languageService.text('التسليم أو التفعيل بعد تأكيد استلام الدفع', 'Completion after payment confirmation') : (orderType === 'Pickup' || !deliveryEnabled) ? languageService.text('الدفع في الفرع عند الاستلام', 'Pay at branch on pickup') : languageService.text('الدفع للمندوب عند الاستلام', 'Pay courier upon delivery') }}</small>
             </div>
             <div class="pay-check-circle">
               <i class="bi" [class.bi-check-circle-fill]="paymentMethod === 'CashOnDelivery'" [class.bi-circle]="paymentMethod !== 'CashOnDelivery'"></i>
@@ -438,7 +455,7 @@
             [attr.aria-label]="languageService.text('ملاحظات إضافية', 'Additional notes')" id="ordNotes"
             rows="2"
             class="form-control checkout-notes-textarea"
-            [placeholder]="paymentMethod === 'WalletTransfer' ? languageService.text('اكتب هنا رقم المحفظة المحول منها أو اسم المحول وأي تعليمات خاصة...', 'Enter the sender wallet number or name and any special instructions...') : languageService.text('مثال: رقم الشقة، علامة مميزة، أو تعليمات خاصة بمندوب التوصيل...', 'e.g., Apartment number, landmark, or delivery instructions...')"
+            [placeholder]="paymentMethod === 'WalletTransfer' ? languageService.text('اكتب هنا رقم المحفظة المحول منها أو اسم المحول وأي تعليمات خاصة...', 'Enter the sender wallet number or name and any special instructions...') : (orderType === 'Delivery' && deliveryEnabled ? languageService.text('مثال: رقم الشقة، علامة مميزة، أو تعليمات خاصة بمندوب التوصيل...', 'e.g., Apartment number, landmark, or delivery instructions...') : languageService.text('أضف أي ملاحظات أو تعليمات خاصة بطلبك...', 'Add any special notes or instructions for your order...'))"
             [(ngModel)]="notes"
           ></textarea>
         </div>
@@ -464,7 +481,7 @@
               <span class="val">{{ serverQuote()!.estimatedSubtotal }} {{ currencySymbol }}</span>
             </div>
 
-            @if (orderType === 'Delivery') {
+            @if (orderType === 'Delivery' && deliveryEnabled) {
               <div class="t-row flex-between">
                 <span>{{ languageService.text('التوصيل:', 'Delivery:') }}</span>
                 @if (serverQuote()!.isFreeDelivery || serverQuote()!.deliveryFee === 0) {
@@ -558,7 +575,7 @@
         @if (serverQuote() && !serverQuote()!.meetsMinimumOrder) {
           <div class="min-order-alert">
             <i class="bi bi-exclamation-octagon-fill me-1"></i>
-            <span>{{ languageService.text('الحد الأدنى لقيمة المنتجات (قبل التوصيل) هو', 'Minimum order subtotal (before delivery) is') }} {{ serverQuote()!.minimumOrderRequired }} {{ currencySymbol }} ({{ languageService.text('إجمالي منتجاتك الحالي:', 'Your current subtotal:') }} {{ serverQuote()!.estimatedSubtotal }} {{ currencySymbol }}). {{ languageService.text('يرجى إضافة أصناف أخرى لإكمال الطلب.', 'Please add more items to complete your order.') }}</span>
+            <span>{{ deliveryEnabled ? languageService.text('الحد الأدنى لقيمة المنتجات (قبل التوصيل) هو', 'Minimum order subtotal (before delivery) is') : languageService.text('الحد الأدنى لقيمة الطلب هو', 'Minimum order subtotal is') }} {{ serverQuote()!.minimumOrderRequired }} {{ currencySymbol }} ({{ languageService.text('إجمالي منتجاتك الحالي:', 'Your current subtotal:') }} {{ serverQuote()!.estimatedSubtotal }} {{ currencySymbol }}). {{ languageService.text('يرجى إضافة أصناف أخرى لإكمال الطلب.', 'Please add more items to complete your order.') }}</span>
           </div>
         }
 
@@ -792,7 +809,7 @@
     <section class="order-review-dialog" appStoreDialog [attr.aria-label]="languageService.text('مراجعة الطلب', 'Order Review')"
       (dialogDismiss)="closeOrderReview()" (click)="$event.stopPropagation()">
       <header class="order-review-header">
-        <div><h2>{{ languageService.text('مراجعة الطلب', 'Order Review') }}</h2><p>{{ languageService.text('راجع الأصناف وبيانات الاستلام قبل التأكيد.', 'Review your items and delivery details before confirming.') }}</p></div>
+        <div><h2>{{ languageService.text('مراجعة الطلب', 'Order Review') }}</h2><p>{{ deliveryEnabled ? languageService.text('راجع الأصناف وبيانات الاستلام قبل التأكيد.', 'Review your items and delivery details before confirming.') : languageService.text('راجع الأصناف وبيانات الطلب قبل التأكيد.', 'Review your items and order details before confirming.') }}</p></div>
         <button type="button" class="order-review-close" [attr.aria-label]="languageService.text('إغلاق', 'Close')" (click)="closeOrderReview()" [disabled]="isSubmitting()">
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
@@ -801,7 +818,9 @@
         <ng-container [ngTemplateOutlet]="orderItems" />
         <dl class="order-review-details">
           <div><dt>{{ languageService.text('العميل', 'Customer') }}</dt><dd>{{ customerName }} · <bdi>{{ customerPhone }}</bdi></dd></div>
-          <div><dt>{{ languageService.text('الاستلام', 'Delivery') }}</dt><dd>{{ orderType === 'Delivery' ? fullFormattedAddress : (requiresDelivery ? languageService.text('استلام من الفرع', 'Store Pickup') : languageService.text('طلب بدون توصيل', 'No delivery required')) }}</dd></div>
+          @if (showFulfillmentSection) {
+            <div><dt>{{ deliveryEnabled ? languageService.text('الاستلام', 'Delivery') : languageService.text('الاستلام', 'Pickup') }}</dt><dd>{{ orderType === 'Delivery' && deliveryEnabled ? fullFormattedAddress : (settingsService.settings().pickupLocationLabel || languageService.text('استلام من الفرع', 'Store Pickup')) }}</dd></div>
+          }
           <div><dt>{{ languageService.text('الدفع', 'Payment') }}</dt><dd>{{ paymentLabels[paymentMethod] }}</dd></div>
         </dl>
         @if (serverQuote(); as quote) {
@@ -936,7 +955,7 @@
 
         <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-0">
           <i class="bi bi-info-circle-fill me-2 fs-5 flex-shrink-0"></i>
-          <span>{{ orderType === 'Pickup' ? languageService.text('يرجى انتظار تأكيد المتجر على جاهزية الطلب قبل التوجه للفرع.', 'Please wait for store confirmation that your order is ready before heading to the branch.') : languageService.text('سيتم التواصل معك لتنسيق موعد التوصيل.', 'We will contact you to coordinate the delivery time.') }}</span>
+          <span>{{ !deliveryEnabled && !pickupEnabled ? languageService.text('سيتم التواصل معك لتأكيد جاهزية الطلب.', 'We will contact you when your order is ready.') : (orderType === 'Pickup' || !deliveryEnabled) ? languageService.text('يرجى انتظار تأكيد المتجر على جاهزية الطلب قبل التوجه للفرع.', 'Please wait for store confirmation that your order is ready before heading to the branch.') : languageService.text('سيتم التواصل معك لتنسيق موعد التوصيل.', 'We will contact you to coordinate the delivery time.') }}</span>
         </div>
       </div>
 
@@ -954,7 +973,7 @@
 }
 
 <!-- Interactive Map Location Picker Modal -->
-@if (showLocationPicker()) {
+@if (showLocationPicker() && checkoutLocationEnabled) {
   <app-location-picker-modal
     [initialLat]="deliveryLatitude()"
     [initialLng]="deliveryLongitude()"

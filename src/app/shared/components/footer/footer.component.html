@@ -16,6 +16,7 @@
       </div>
 
       <!-- Col 2: Social Media Links -->
+      @if (settingsService.settings().showSocialMediaInFooter !== false) {
       <div class="footer-social-box">
         <span class="social-label">{{ languageService.text('تابعونا وتواصلوا معنا', 'Follow & Contact Us') }}</span>
         <div class="social-icons-group">
@@ -55,7 +56,7 @@
             <i class="bi bi-snapchat"></i>
           </a>
           }
-          @if (settingsService.settings().locationUrl) {
+          @if (settingsService.settings().locationUrl && settingsService.settings().showLocationInFooter !== false) {
           <a [href]="settingsService.settings().locationUrl" target="_blank" rel="noopener noreferrer"
             class="social-btn location" title="موقعنا على الخريطة" aria-label="Google Maps Location">
             <i class="bi bi-geo-alt-fill"></i>
@@ -69,12 +70,15 @@
           }
         </div>
       </div>
+      }
 
       <!-- Col 3: Address & Working Hours -->
+      @if ((settingsService.settings().showLocationInFooter !== false && languageService.getStoreAddress()) || settingsService.settings().pickupWorkingHours) {
       <div class="footer-info-box">
-        @if (languageService.getStoreAddress()) { <p class="info-item"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> {{ languageService.getStoreAddress() }}</p> }
+        @if (settingsService.settings().showLocationInFooter !== false && languageService.getStoreAddress()) { <p class="info-item"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> {{ languageService.getStoreAddress() }}</p> }
         @if (settingsService.settings().pickupWorkingHours) { <p class="info-item"><i class="bi bi-clock" aria-hidden="true"></i> {{ languageService.getPickupWorkingHours() }}</p> }
       </div>
+      }
     </div>
 
     @if (settingsService.settings().storeLayout?.showFooterSeoDescription && (settingsService.settings().seoDescription || settingsService.settings().description)) {
