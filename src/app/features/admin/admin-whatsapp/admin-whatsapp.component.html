@@ -1310,119 +1310,171 @@
   <!-- MODAL: CONNECT / PAIR ACCOUNT -->
   <!-- ============================================================= -->
   @if (selectedAccountForConnect(); as acc) {
-    <div class="modal-backdrop-custom" (click)="closeConnectAccountModal()">
-      <div class="modal-card modal-lg glass-panel" (click)="$event.stopPropagation()">
-        <div class="modal-header-custom">
-          <h4>
-            <i class="bi bi-qr-code-scan text-primary me-2"></i> ربط الرقم: {{ acc.displayName }}
-          </h4>
-          <button class="btn-close-modal" (click)="closeConnectAccountModal()">
+    <div class="modal-backdrop-custom wa-connect-backdrop" (click)="closeConnectAccountModal()">
+      <div class="modal-card modal-lg wa-connect-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="waConnectModalTitle">
+        <div class="wa-connect-header">
+          <div class="wa-connect-title-group">
+            <div class="wa-header-icon-badge">
+              <i class="bi bi-qr-code-scan"></i>
+            </div>
+            <div class="wa-connect-title-text">
+              <h4 id="waConnectModalTitle">ربط رقم الواتساب</h4>
+              <span class="wa-connect-subtitle">{{ acc.displayName }}</span>
+            </div>
+          </div>
+          <button type="button" class="wa-close-btn" (click)="closeConnectAccountModal()" aria-label="إغلاق">
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
 
-        <div class="modal-body-custom">
-          @if (accountConnectionError()) {
-            <div class="alert alert-warning" role="alert">{{ accountConnectionError() }} <button type="button" class="btn-outline-custom" (click)="refreshAccountsSilently()">إعادة فحص الاتصال</button></div>
-          }
-          <div class="account-connect-grid">
-            <!-- QR Section -->
-            <div class="connect-col-qr">
-              <h5 class="connect-subtitle">
-                <i class="bi bi-camera me-1"></i> الطريقة الأولى: مسح الـ QR كود بالكاميرا
-              </h5>
-              <p class="qr-instructions small">
-                افتح واتساب > الأجهزة المرتبطة > ربط جهاز، ووجه الكاميرا نحو الكود:
-              </p>
+        <div class="modal-body-custom wa-connect-body">
+          <!-- Live Connection Status Bar -->
+          <div class="wa-connect-status-bar">
+            <div class="wa-status-bar-item">
+              <span class="wa-status-bar-label">حالة الاتصال الحالية</span>
+              @if (acc.connectionStatus === 'connected') {
+                <span class="wa-live-pill is-connected">
+                  <span class="wa-pill-dot"></span>
+                  <span>متصل بنجاح</span>
+                </span>
+              } @else if (acc.connectionStatus === 'qr_ready') {
+                <span class="wa-live-pill is-waiting">
+                  <span class="wa-pill-dot"></span>
+                  <span>بانتظار مسح الكود</span>
+                </span>
+              } @else if (acc.connectionStatus === 'connecting') {
+                <span class="wa-live-pill is-connecting">
+                  <span class="wa-pill-dot"></span>
+                  <span>جارٍ تأكيد الربط مع واتساب</span>
+                </span>
+              } @else if (acc.connectionStatus === 'offline') {
+                <span class="wa-live-pill is-disconnected">
+                  <span class="wa-pill-dot"></span>
+                  <span>تعذر الوصول للبوابة</span>
+                </span>
+              } @else {
+                <span class="wa-live-pill is-disconnected">
+                  <span class="wa-pill-dot"></span>
+                  <span>غير متصل</span>
+                </span>
+              }
+            </div>
 
-              <div class="qr-image-container">
+            @if (acc.phoneNumber) {
+              <div class="wa-phone-chip">
+                <i class="bi bi-telephone"></i>
+                <span dir="ltr">{{ acc.phoneNumber }}</span>
+              </div>
+            }
+          </div>
+
+          @if (accountConnectionError()) {
+            <div class="wa-connect-error-banner" role="alert">
+              <div class="wa-error-content">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>{{ accountConnectionError() }}</span>
+              </div>
+              <button type="button" class="wa-retry-btn" (click)="refreshAccountsSilently()">
+                <i class="bi bi-arrow-clockwise"></i>
+                <span>إعادة فحص الاتصال</span>
+              </button>
+            </div>
+          }
+
+          <div class="wa-connect-grid">
+            <!-- Card 1: QR Code -->
+            <div class="wa-method-card wa-method-qr">
+              <div class="wa-method-head">
+                <span class="wa-method-badge is-qr">
+                  <i class="bi bi-qr-code"></i>
+                </span>
+                <div class="wa-method-titles">
+                  <h5>مسح رمز QR بالكاميرا</h5>
+                  <p>افتح واتساب ← الأجهزة المرتبطة ← ربط جهاز، ثم وجّه الكاميرا نحو الرمز.</p>
+                </div>
+              </div>
+
+              <div class="wa-qr-stage">
                 @if (isLoadingAccountQr()) {
-                  <div class="qr-loading">
-                    <i class="bi bi-arrow-clockwise spin"></i>
-                    <span>جاري توليد الكود...</span>
+                  <div class="wa-qr-state">
+                    <div class="wa-state-icon is-loading">
+                      <i class="bi bi-arrow-clockwise spin"></i>
+                    </div>
+                    <span class="wa-state-title">جاري توليد الرمز...</span>
                   </div>
                 } @else if (selectedAccountQrUrl()) {
-                  <img [src]="selectedAccountQrUrl()" alt="WhatsApp QR Code" class="qr-code-img" />
+                  <img [src]="selectedAccountQrUrl()" alt="WhatsApp QR Code" class="wa-qr-img" />
                 } @else {
-                  <div class="qr-loading">
+                  <div class="wa-qr-state">
                     @if (acc.connectionStatus === 'connected') {
-                      <i class="bi bi-check-circle-fill text-success" style="font-size: 2.5rem;"></i>
-                      <span class="text-success fw-bold mt-2">هذا الرقم متصل بالفعل ✅</span>
+                      <div class="wa-state-icon is-success">
+                        <i class="bi bi-check-lg"></i>
+                      </div>
+                      <span class="wa-state-title is-success">هذا الرقم متصل بالفعل</span>
+                      <span class="wa-state-hint">يمكنك إغلاق النافذة أو تحديث الرمز لإعادة الربط.</span>
                     } @else {
-                      <i class="bi bi-hourglass-split"></i>
-                      <span>بانتظار تجهيز الكود...</span>
+                      <div class="wa-state-icon is-waiting">
+                        <i class="bi bi-hourglass-split"></i>
+                      </div>
+                      <span class="wa-state-title">بانتظار تجهيز الرمز...</span>
                     }
                   </div>
                 }
               </div>
 
-              <div class="text-center mt-2">
-                <button class="btn-outline-custom btn-sm" (click)="refreshAccountQr(acc.sessionId)" [disabled]="isLoadingAccountQr()">
-                  <i class="bi bi-arrow-clockwise" [class.spin]="isLoadingAccountQr()"></i>
-                  <span>تحديث رمز الـ QR</span>
-                </button>
-              </div>
+              <button type="button" class="wa-btn-refresh-qr" (click)="refreshAccountQr(acc.sessionId)" [disabled]="isLoadingAccountQr()">
+                <i class="bi bi-arrow-clockwise" [class.spin]="isLoadingAccountQr()"></i>
+                <span>تحديث رمز QR</span>
+              </button>
             </div>
 
-            <!-- Pairing Code Section -->
-            <div class="connect-col-code">
-              <h5 class="connect-subtitle">
-                <i class="bi bi-key-fill text-accent me-1"></i> الطريقة الثانية: كود الاقتران (بدون كاميرا)
-              </h5>
-              <p class="small text-muted mb-3">
-                أدخل رقم الهاتف المراد ربطه للحصول على كود مكوّن من 8 خانات لتأكيد الاتصال من هاتفك مباشرة.
-              </p>
+            <!-- Card 2: Pairing Code -->
+            <div class="wa-method-card wa-method-code">
+              <div class="wa-method-head">
+                <span class="wa-method-badge is-code">
+                  <i class="bi bi-key"></i>
+                </span>
+                <div class="wa-method-titles">
+                  <h5>كود الاقتران (بدون كاميرا)</h5>
+                  <p>أدخل رقم الهاتف المراد ربطه للحصول على كود من 8 خانات لتأكيد الاتصال من هاتفك مباشرة.</p>
+                </div>
+              </div>
 
-              <div class="pairing-form mb-3">
+              <div class="wa-pair-form">
+                <label class="wa-pair-input-label" for="waPairPhoneInput">رقم الهاتف</label>
                 <input
-                  type="text"
-                  class="form-control-custom"
+                  id="waPairPhoneInput"
+                  type="tel"
+                  class="wa-pair-input"
                   [(ngModel)]="accountPairPhone"
-                  placeholder="رقم الهاتف (مثل: 01010415774)"
+                  placeholder="مثال: 01010415774"
                   dir="ltr"
                 />
-                <button class="btn-request-code" (click)="requestAccountPairCode()" [disabled]="isRequestingAccountPairCode()">
+                <button type="button" class="wa-btn-request-code" (click)="requestAccountPairCode()" [disabled]="isRequestingAccountPairCode()">
                   @if (isRequestingAccountPairCode()) {
                     <i class="bi bi-arrow-clockwise spin"></i>
                   } @else {
                     <i class="bi bi-send"></i>
                   }
-                  <span>طلب الكود</span>
+                  <span>طلب كود الاقتران</span>
                 </button>
               </div>
 
               @if (accountPairingCode()) {
-                <div class="pairing-result-box">
-                  <span class="pairing-label">كود الاقتران الخاص بك:</span>
-                  <strong class="pairing-digits" dir="ltr">{{ accountPairingCode() }}</strong>
-                  <small class="text-muted d-block mt-1">أدخل هذا الكود في إشعار الواتساب على هاتفك لتأكيد الربط.</small>
+                <div class="wa-pair-result">
+                  <span class="wa-pair-result-label">كود الاقتران الخاص بك</span>
+                  <strong class="wa-pair-digits" dir="ltr">{{ accountPairingCode() }}</strong>
+                  <span class="wa-pair-result-hint">أدخل هذا الكود في إشعار الواتساب على هاتفك لتأكيد الربط.</span>
                 </div>
               }
-
-              <!-- Status card -->
-              <div class="connect-status-mini-card mt-3">
-                <div class="d-flex justify-content-between align-items-center">
-                  <span>حالة الاتصال الحالية:</span>
-                  @if (acc.connectionStatus === 'connected') {
-                    <span class="badge bg-success">متصل بنجاح ✅</span>
-                  } @else if (acc.connectionStatus === 'qr_ready') {
-                    <span class="badge bg-warning text-dark">بانتظار المسح ⏳</span>
-                  } @else {
-                    <span class="badge bg-secondary">{{ acc.connectionStatus === 'connecting' ? 'جارٍ تأكيد الربط مع واتساب' : acc.connectionStatus === 'offline' ? 'تعذر الوصول للبوابة' : 'غير متصل' }}</span>
-                  }
-                </div>
-                @if (acc.phoneNumber) {
-                  <div class="mt-2 text-muted small">
-                    رقم الهاتف: <strong dir="ltr">{{ acc.phoneNumber }}</strong>
-                  </div>
-                }
-              </div>
             </div>
           </div>
         </div>
 
-        <div class="modal-footer-custom">
-          <button class="btn-action-primary" (click)="closeConnectAccountModal()">إتمام وإغلاق</button>
+        <div class="wa-connect-footer">
+          <button type="button" class="wa-btn-done" (click)="closeConnectAccountModal()">
+            <span>إتمام وإغلاق</span>
+          </button>
         </div>
       </div>
     </div>
