@@ -81,8 +81,7 @@ export class SettingsService {
   }
 
   isOnlineOrderingEnabled(): boolean {
-    const s = this.settings();
-    return s?.isOrdersOpen !== false && s?.storeLayout?.onlineOrdering !== false;
+    return this.settings()?.isOrdersOpen !== false;
   }
 
   getPauseMessage(lang: 'ar' | 'en' = 'ar'): string {

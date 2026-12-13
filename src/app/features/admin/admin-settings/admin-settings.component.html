@@ -763,8 +763,8 @@
                   </div>
                 </div>
                 <fieldset class="mt-3">
-                  <legend class="fs-6 fw-bold">أبعاد اللوجو</legend>
-                  <p class="text-muted small">الأبعاد بالبكسل. استخدم 0 للمقاس الافتراضي.</p>
+                  <legend class="fs-6 fw-bold">أبعاد اللوجو في الهيدر</legend>
+                  <p class="text-muted small">الأبعاد بالبكسل. استخدم 0 للمقاس الافتراضي (لإعدادات لوجو واسم الفوتر انتقل لقسم الفوتر).</p>
                   <div class="row g-2">
                     <label class="col-6">عرض اللوجو في شريط التنقل
                       <input class="form-control" type="number" min="0" max="240" step="1" [(ngModel)]="layoutOptions.navbarLogoWidth">
@@ -772,17 +772,7 @@
                     <label class="col-6">ارتفاع اللوجو في شريط التنقل
                       <input class="form-control" type="number" min="0" max="100" step="1" [(ngModel)]="layoutOptions.navbarLogoHeight">
                     </label>
-                    <label class="col-6">عرض اللوجو في التذييل
-                      <input class="form-control" type="number" min="0" max="320" step="1" [(ngModel)]="layoutOptions.footerLogoWidth">
-                    </label>
-                    <label class="col-6">ارتفاع اللوجو في التذييل
-                      <input class="form-control" type="number" min="0" max="160" step="1" [(ngModel)]="layoutOptions.footerLogoHeight">
-                    </label>
                   </div>
-                  <label class="mt-2">
-                    <input type="checkbox" [ngModel]="layoutOptions.showFooterStoreName !== false" (ngModelChange)="layoutOptions.showFooterStoreName=$event">
-                    إظهار اسم المتجر في التذييل
-                  </label>
                 </fieldset>
               </div>
             </div>
@@ -796,73 +786,8 @@
 
         </details>
 
-        <!-- 1.2 IMAGE COMPRESSION & PERFORMANCE SETTINGS -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-file-earmark-zip text-primary me-2"></i> 2. ضغط الصور وتحسين سرعة وأداء المتجر <small>{{ layoutOptions.enableImageCompression !== false ? (layoutOptions.maxImageCompressionKb || 150) + ' KB' : 'معطل' }}</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في تفعيل ضغط الصور التلقائي عند الرفع وتحديد الحجم الأقصى بالكيلوبايت (KB) لتسريع تحميل المتجر وتقليل استهلاك باقة الإنترنت للعملاء.</p>
-          </div>
-
-          <div class="compression-settings-box p-3 border rounded-3 bg-light">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-              <label class="checkbox-label d-flex align-items-center gap-2 m-0 cursor-pointer">
-                <input type="checkbox" [ngModel]="layoutOptions.enableImageCompression !== false" (ngModelChange)="layoutOptions.enableImageCompression = $event" />
-                <span class="fw-bold fs-6">تفعيل ضغط الصور التلقائي عند الرفع (موصى به)</span>
-              </label>
-              @if (layoutOptions.enableImageCompression !== false) {
-                <span class="badge bg-success px-3 py-2"><i class="bi bi-check-circle-fill me-1"></i> ضغط الصور مُفعّل</span>
-              } @else {
-                <span class="badge bg-secondary px-3 py-2"><i class="bi bi-dash-circle me-1"></i> الضغط معطّل (رفع بحجم أصلي)</span>
-              }
-            </div>
-
-            <p class="text-muted small mb-3">
-              عند التفعيل، يتم ضغط صور المنتجات والأقسام والبانرات وتحويلها لصيغة WebP فائقة السرعة فور اختيارها من جهازك دون أي تشويه ملحوظ بالجودة.
-            </p>
-
-            @if (layoutOptions.enableImageCompression !== false) {
-              <div class="compression-controls border-top pt-3">
-                <div class="row g-3 align-items-center mb-3">
-                  <div class="col-12 col-md-5">
-                    <label class="form-label fw-bold mb-1">الحد الأقصى لحجم الصورة (كيلوبايت - KB):</label>
-                    <div class="input-group">
-                      <input
-                        type="number"
-                        class="form-control"
-                        min="10"
-                        max="10000"
-                        step="10"
-                        [(ngModel)]="layoutOptions.maxImageCompressionKb"
-                        placeholder="150"
-                      />
-                      <span class="input-group-text">KB</span>
-                    </div>
-                  </div>
-                  <div class="col-12 col-md-7">
-                    <label class="form-label text-muted small d-block mb-1">أحجام سريعة مقترحة:</label>
-                    <div class="d-flex flex-wrap gap-2">
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="layoutOptions.maxImageCompressionKb === 50" [class.btn-outline-secondary]="layoutOptions.maxImageCompressionKb !== 50" (click)="setImageCompressionKb(50)">50 KB (سرعة فائقة)</button>
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="layoutOptions.maxImageCompressionKb === 100" [class.btn-outline-secondary]="layoutOptions.maxImageCompressionKb !== 100" (click)="setImageCompressionKb(100)">100 KB (سريع ومتوازن)</button>
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="!layoutOptions.maxImageCompressionKb || layoutOptions.maxImageCompressionKb === 150" [class.btn-outline-secondary]="layoutOptions.maxImageCompressionKb && layoutOptions.maxImageCompressionKb !== 150" (click)="setImageCompressionKb(150)">150 KB (الافتراضي)</button>
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="layoutOptions.maxImageCompressionKb === 300" [class.btn-outline-secondary]="layoutOptions.maxImageCompressionKb !== 300" (click)="setImageCompressionKb(300)">300 KB (دقة عالية)</button>
-                      <button type="button" class="btn btn-sm" [class.btn-primary]="layoutOptions.maxImageCompressionKb === 500" [class.btn-outline-secondary]="layoutOptions.maxImageCompressionKb !== 500" (click)="setImageCompressionKb(500)">500 KB (أقصى وضوح)</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="alert alert-info py-2 px-3 mb-0 small">
-                  <i class="bi bi-info-circle me-1"></i> الصور الأكبر من {{ layoutOptions.maxImageCompressionKb || 150 }} كيلوبايت سيتم تقليص حجمها وأبعادها تدريجياً وبدقة لتصبح أقل من أو مساوية للحجم المحدد فوراً قبل رفعها.
-                </div>
-              </div>
-            } @else {
-              <div class="alert alert-warning py-2 px-3 mb-0 small">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i> تنبيه: عند تعطيل الضغط، ستُرفع الصور بحجمها وأبعادها الأصلية الكاملة، مما قد يستهلك سعة التخزين ويبطئ تحميل المتجر على أجهزة العملاء.
-              </div>
-            }
-          </div>
-        </details>
-
         <!-- 2. BRAND PRESENTATION MODE IN NAVBAR -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-window-dock text-primary me-2"></i> 3. الهيدر وطريقة عرض العلامة التجارية والشريط السفلي <small>Navbar & Bottom Nav</small></summary>
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-window-dock text-primary me-2"></i> 2. الهيدر وطريقة عرض العلامة التجارية والشريط السفلي <small>Navbar & Bottom Nav</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">حدد كيف يظهر اسم المتجر واللوجو في شريط الهيدر العلوي، والتحكم في ظهور عناصر الواجهة.</p>
           </div>
@@ -905,16 +830,12 @@
               <input type="checkbox" [ngModel]="layoutOptions.showMobileBottomNav !== false" (ngModelChange)="onMobileBottomNavToggle($event)" />
               <span class="ms-2">إظهار شريط التنقل السفلي في الموبايل (Bottom Navbar)</span>
             </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.showOrdersPage !== false" (ngModelChange)="layoutOptions.showOrdersPage = $event" />
-              <span class="ms-2">إظهار أيقونة الحساب وطلباتي (علامة الشخص) في الهيدر والقوائم</span>
-            </label>
           </div>
         </details>
 
-        <!-- 4. FOOTER SETTINGS -->
+        <!-- 3. FOOTER SETTINGS -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-layout-text-window text-primary me-2"></i> 4. إعدادات الفوتر (Footer) <small>اسم المتجر، اللوجو، العنوان والمواعيد</small></summary>
+          <summary><i class="bi bi-layout-text-window text-primary me-2"></i> 3. إعدادات الفوتر (Footer) <small>اسم المتجر، اللوجو، العنوان والمواعيد</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم في ما يظهر في تذييل الموقع (Footer): اسم المتجر، أبعاد اللوجو، العنوان، وساعات العمل.</p>
           </div>
@@ -952,8 +873,8 @@
           </div>
         </details>
 
-        <!-- 5. EXTENDED COLOR STUDIO -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-palette-fill text-primary me-2"></i> 5. استوديو الألوان الموسّع (Color Studio) <small>ألوان الهوية والهيدر والأزرار</small></summary>
+        <!-- 4. EXTENDED COLOR STUDIO -->
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-palette-fill text-primary me-2"></i> 4. استوديو الألوان الموسّع (Color Studio) <small>ألوان الهوية والهيدر والأزرار</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم كامل في لوحة الألوان عبر الموقع بالكامل. التغييرات تُطبق فورياً في المتجر.</p>
           </div>
@@ -1204,8 +1125,8 @@
 
 }
 @if (activeTab() === 'branding') {
-        <!-- 6. ELEMENTS VISIBILITY & FLOATING ACTION BUTTON (FAB) -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-sliders2 text-primary me-2"></i> 8. التحكم في ظهور عناصر الواجهة والأزرار العائمة <small>المفضلة، واتساب العائم، شراء الآن</small></summary>
+        <!-- 7. ELEMENTS VISIBILITY & FLOATING ACTION BUTTON (FAB) -->
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-sliders2 text-primary me-2"></i> 7. التحكم في ظهور عناصر الواجهة والأزرار العائمة <small>المفضلة، واتساب العائم، شراء الآن</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم في إظهار أو إخفاء عناصر الصفحة الرئيسية والمفضلة وزر الواتساب العائم على الشاشة.</p>
           </div>
@@ -1463,7 +1384,7 @@
                   <input type="text" class="form-control" [(ngModel)]="settings()!.pickupLocationAddress" placeholder="مثال: القاهرة - مدينة نصر - شارع النصر" />
                 </div>
                 <div class="form-group flex-1">
-                  <label>ساعات عمل الاستلام:</label>
+                  <label>ساعات عمل الاستلام (نفس مواعيد الفوتر):</label>
                   <input type="text" class="form-control" [(ngModel)]="settings()!.pickupWorkingHours" placeholder="مثال: يومياً من 8 ص حتى 11 م" />
                 </div>
                 <div class="form-group flex-1">
@@ -1687,8 +1608,8 @@
 <div class="row g-3 mt-1"><div class="col-md-6"><label class="form-group">نمط وتصميم كارت المنتج (Card Style Preset)<select class="form-control" [(ngModel)]="layoutOptions.productCardStyle" (ngModelChange)="onColorChange()"><option value="modern">عصري بارز مع ظل ناعم (Modern Floating)</option><option value="bordered">محدد بإطار أنيق هادئ (Bordered Minimal)</option><option value="minimal">شفاف بسيط بدون حدود (Ultra Minimal)</option></select></label></div><div class="col-md-6"><label class="form-group">طريقة عرض شارة الخصم (Discount Badge)<select class="form-control" [(ngModel)]="layoutOptions.discountBadgeMode" (ngModelChange)="onColorChange()"><option value="percent">نسبة مئوية (مثال: خصم 20%)</option><option value="amount">مبلغ التوفير (مثال: وفر 50 ج.م)</option><option value="both">النسبة والمبلغ معاً</option></select></label></div></div>
 <label class="form-group d-flex align-items-center gap-2 mt-3 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductPageAnimations !== false" (ngModelChange)="layoutOptions.enableProductPageAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن وحركات الدخول في صفحة المنتج (Entrance Animations)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductCardAnimations !== false" (ngModelChange)="layoutOptions.enableProductCardAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن تركيز وظهور صور المنتجات في الرئيسية وصفحة الأصناف (Card Image Focus Animation)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableHomeSectionAnimations !== false" (ngModelChange)="layoutOptions.enableHomeSectionAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن حركات ظهور أقسام الصفحة الرئيسية (Fade In Up: الظهور مع الطلوع من تحت)</span></label></details>
         <app-store-layout-editor mode="cards" [layout]="layoutOptions" (layoutChange)="settings()!.storeLayout=$event"></app-store-layout-editor>
-        <!-- 5. CUSTOM LABELS -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-input-cursor-text text-primary me-2"></i> 5. تخصيص مسميات المنتجات والأقسام والبحث <small>Custom Labels</small></summary>
+        <!-- 4. CUSTOM LABELS -->
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-input-cursor-text text-primary me-2"></i> 4. تخصيص مسميات المنتجات والأقسام والبحث <small>Custom Labels</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تخصيص كامل لمسميات الأقسام والصفحات والأزرار لتناسب علامتك ونوع نشاطك التجاري.</p>
           </div>
@@ -1761,7 +1682,7 @@
 }
 @if (activeTab() === 'checkout') {
 <details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-tags text-primary me-2"></i> 2. مسميات خيارات التسليم (التوصيل والاستلام) <small>تخصيص النصوص</small></summary>
+  <summary><i class="bi bi-tags text-primary me-2"></i> 4. مسميات خيارات التسليم (التوصيل والاستلام) <small>تخصيص النصوص</small></summary>
   <div class="form-row">
     <label class="form-group flex-1">مسمى التوصيل<input class="form-control" [(ngModel)]="settings()!.labelDelivery" placeholder="توصيل للعنوان"></label>
     <label class="form-group flex-1">مسمى الاستلام<input class="form-control" [(ngModel)]="settings()!.labelPickup" placeholder="استلام من الفرع"></label>
@@ -1770,11 +1691,11 @@
 }
 @if (activeTab() === 'branding') {
 <details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-heart text-danger me-2"></i> 9. مسمى قائمة المفضلة <small>{{ settings()!.labelWishlist || 'المفضلة' }}</small></summary>
+  <summary><i class="bi bi-heart text-danger me-2"></i> 8. مسمى قائمة المفضلة <small>{{ settings()!.labelWishlist || 'المفضلة' }}</small></summary>
   <label class="form-group">مسمى المفضلة في القوائم والواجهة<input class="form-control" [(ngModel)]="settings()!.labelWishlist" placeholder="المفضلة"></label>
 </details>
 }
-@if (activeTab() === 'branding' || activeTab() === 'menu' || activeTab() === 'cart' || activeTab() === 'checkout') {
+@if (activeTab() === 'branding' || activeTab() === 'menu' || activeTab() === 'cart') {
         <!-- Unified Save Button for Branding & UI -->
         <div class="tab-save-footer mt-3 flex-between">
           <div class="save-hint text-muted small">
@@ -1796,13 +1717,13 @@
     @if (activeTab() === 'checkout') {
       <div class="tab-content animate-fade-in">
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-person-lines-fill text-primary me-2"></i> 1. إعدادات صفحة الحساب وطلباتي <small>{{ layoutOptions.showOrdersPage !== false ? 'ظاهرة للعملاء' : 'مخفية' }}</small></summary>
+            <summary><i class="bi bi-person-lines-fill text-primary me-2"></i> 5. إعدادات صفحة الحساب وطلباتي <small>{{ layoutOptions.showOrdersPage !== false ? 'ظاهرة للعملاء' : 'مخفية' }}</small></summary>
             <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light"><input type="checkbox" [ngModel]="layoutOptions.showOrdersPage !== false" (ngModelChange)="layoutOptions.showOrdersPage=$event"> <span>إظهار صفحة طلباتي وحساب العميل في قوائم المتجر</span></label>
             <p class="text-muted small mb-0 mt-2">عند إيقافها يُخفى رابط «حسابي وطلباتي» وأيقونة الحساب من الهيدر والقوائم، وتظل روابط تتبع الطلبات التي يفتحها العميل مباشرة متاحة.</p>
           </details>
 
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-whatsapp text-success me-2"></i> 2. تأكيد رقم الهاتف بكود واتساب (WhatsApp OTP) <small>{{ layoutOptions.requireWhatsAppOtp === true ? 'مفعّل' : 'غير مفعّل' }}</small></summary>
+            <summary><i class="bi bi-whatsapp text-success me-2"></i> 6. تأكيد رقم الهاتف بكود واتساب (WhatsApp OTP) <small>{{ layoutOptions.requireWhatsAppOtp === true ? 'مفعّل' : 'غير مفعّل' }}</small></summary>
             <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
               <input type="checkbox" [ngModel]="layoutOptions.requireWhatsAppOtp === true" (ngModelChange)="layoutOptions.requireWhatsAppOtp = $event" />
               <span>تفعيل إرسال كود تأكيد رقم الهاتف عبر واتساب عند تسجيل الدخول</span>
@@ -1816,15 +1737,15 @@
           </details>
 
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-person-check text-primary me-2"></i> 3. السماح بالطلب كضيف بدون تسجيل دخول <small>{{ layoutOptions.guestCheckout !== false ? 'الطلب كضيف متاح' : 'يتطلب تسجيل دخول' }}</small></summary>
+            <summary><i class="bi bi-person-check text-primary me-2"></i> 7. السماح بالطلب كضيف بدون تسجيل دخول <small>{{ layoutOptions.guestCheckout !== false ? 'الطلب كضيف متاح' : 'يتطلب تسجيل دخول' }}</small></summary>
             <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.guestCheckout !== false" (ngModelChange)="layoutOptions.guestCheckout=$event" [disabled]="layoutOptions.onlineOrdering === false">
+              <input type="checkbox" [ngModel]="layoutOptions.guestCheckout !== false" (ngModelChange)="layoutOptions.guestCheckout=$event" [disabled]="!settings()!.isOrdersOpen">
               <span>السماح بالطلب كضيف بدون تسجيل دخول</span>
             </label>
             <p class="text-muted small mb-0 mt-2">عند السماح للضيف، يمكن إتمام الطلب دون إنشاء حساب. بيانات الطلب تظل قابلة للمتابعة من رابط الطلب.</p>
           </details>
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-shield-check text-primary me-2"></i> 1. سياسات العمل واستقبال الطلبات والحد الأدنى <small>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح' : 'المتجر مغلق مؤقتاً' }}</small></summary>
+            <summary><i class="bi bi-shield-check text-primary me-2"></i> 8. سياسات العمل واستقبال الطلبات والحد الأدنى <small>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح' : 'المتجر مغلق مؤقتاً' }}</small></summary>
 
             <div class="form-group mb-4">
               <div class="store-status-toggle-box p-3 rounded d-flex align-items-center justify-content-between">
@@ -1908,7 +1829,7 @@
           </details>
 
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-hash text-primary me-2"></i> 2. نظام ترقيم الطلبات وبداية التسلسل <small>تخصيص أرقام الفواتير</small></summary>
+            <summary><i class="bi bi-hash text-primary me-2"></i> 9. نظام ترقيم الطلبات وبداية التسلسل <small>تخصيص أرقام الفواتير</small></summary>
             <div class="form-row">
               <label class="form-group flex-1">طريقة ترقيم الطلبات
                 <select class="form-control" [(ngModel)]="layoutOptions.orderNumberMode">
@@ -1928,7 +1849,7 @@
           </details>
 
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-magic text-primary me-2"></i> 3. قوالب الإعداد السريع حسب النشاط <small>ملابس أو سوبر ماركت</small></summary>
+            <summary><i class="bi bi-magic text-primary me-2"></i> 10. قوالب الإعداد السريع حسب النشاط <small>ملابس أو سوبر ماركت</small></summary>
             <p class="text-muted small mb-3">القالب يجهّز نوع النشاط وطريقة عرض المنتج والكروت للمراجعة قبل الحفظ.</p>
             <div class="d-flex flex-wrap gap-2 mb-3">
               <button type="button" class="btn-outline" (click)="applyStorePreset('clothing')">قالب الملابس</button>
@@ -2238,17 +2159,7 @@
               <textarea class="form-control" rows="4" [(ngModel)]="settings()!.seoDescription" 
                 placeholder="اكتب نبذة غنية وموجزة عن نشاطك والخدمات والمنتجات ومناطق التوصيل لمساعدة محركات البحث في فهرستك..."></textarea>
               <div class="form-text text-muted small">
-                هذا الوصف مخصص لمحركات البحث (جوجل وواتساب ومواقع التواصل) لمساعدتك في الأرشفة، <strong>ولا يظهر في تصميم واجهة المتجر</strong> للحفاظ على جمالية التصميم.
-              </div>
-              <div class="mt-2 p-2 rounded bg-light border">
-                <label class="form-check form-switch d-flex align-items-center gap-2 mb-0">
-                  <input class="form-check-input" type="checkbox" 
-                    [ngModel]="layoutOptions.showFooterSeoDescription" 
-                    (ngModelChange)="layoutOptions.showFooterSeoDescription = $event">
-                  <span class="form-check-label small fw-bold">
-                    (اختياري للتاجر) إظهار هذا النص التعريفي بأناقة في أسفل الفوتر (Footer) لزوار المتجر
-                  </span>
-                </label>
+                هذا الوصف مخصص لمحركات البحث (جوجل وواتساب ومواقع التواصل) لمساعدتك في الأرشفة، ويمكن التحكم في إظهاره بأسفل الفوتر من تبويب «الهوية والتصميم ← إعدادات الفوتر».
               </div>
             </div>
 

@@ -997,6 +997,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     layout.requireWhatsAppOtp = requireWhatsAppOtp;
     layout.checkoutEnableLocation = checkoutEnableLocation;
     layout.checkoutRequireLocation = checkoutEnableLocation && layout.checkoutRequireLocation === true;
+    layout.onlineOrdering = current.isOrdersOpen !== false;
     current.showMobileBottomNav = showMobileBottomNav;
     current.showSearchBar = showHomeSearch;
     current.showNavbarSearch = showNavbarSearch;
@@ -1007,21 +1008,12 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
       showMobileBottomNav,
       enableBuyNow: !!current.enableBuyNow,
       storeLayout: layout,
-      restaurantNameEn: layout.restaurantNameEn || current.restaurantNameEn || '',
-      taglineEn: layout.taglineEn || current.taglineEn || '',
-      descriptionEn: layout.descriptionEn || current.descriptionEn || '',
-      currencySymbolEn: layout.currencySymbolEn || current.currencySymbolEn || '',
-      addressEn: layout.addressEn || current.addressEn || '',
-      cityEn: layout.cityEn || current.cityEn || '',
-      estimatedWeightDisclaimerEn: layout.estimatedWeightDisclaimerEn || current.estimatedWeightDisclaimerEn || '',
       timeZone: current.timeZone || 'Africa/Cairo',
       locale: current.locale || 'ar-EG',
       countryCode: current.countryCode || 'EG',
       phoneCountryCode: current.phoneCountryCode || '+20',
       fontFamily: current.fontFamily || 'Cairo',
-      whatsApp: current.whatsapp || (current as any).whatsApp || '',
-      WhatsApp: current.whatsapp || (current as any).whatsApp || '',
-      whatsapp: current.whatsapp || (current as any).whatsApp || ''
+      whatsApp: current.whatsapp || (current as any).whatsApp || ''
     };
 
     const colorFields = [
