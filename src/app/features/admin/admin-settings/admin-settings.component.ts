@@ -441,7 +441,6 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   importErrorMsg = signal<string>('');
   cleanBeforeImport = signal<boolean>(false);
   includeOrdersInExport = signal<boolean>(false);
-  isReseeding = signal<boolean>(false);
 
   brandModes = [
     { id: 'both', label: 'لوجو + الاسم والشعار', icon: 'bi-window-dock', desc: 'يعرض اللوجو واسم المتجر والـ Tagline معاً' },
@@ -1321,29 +1320,6 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
         this.importErrorMsg.set(msg);
         input.value = '';
         this.toast.error('حدث خطأ أثناء استيراد الحزمة: ' + msg);
-        console.error(err);
-      }
-    });
-  }
-
-  onResetAndReseed(): void {
-    if (!confirm('هل أنت متأكد من رغبتك في إعادة تهيئة بيانات المتجر إلى القالب الافتراضي النظيف؟')) {
-      return;
-    }
-
-    this.isReseeding.set(true);
-    this.toast.info('جاري إعادة تهيئة وحقن البيانات النظيفة للمتجر...');
-
-    this.adminService.reseedSampleData().subscribe({
-      next: () => {
-        this.isReseeding.set(false);
-        this.toast.success('تمت إعادة تهيئة البيانات الافتراضية بنجاح!');
-        this.loadSettings();
-        this.loadPackageStats();
-      },
-      error: err => {
-        this.isReseeding.set(false);
-        this.toast.error('فشلت عملية إعادة التهيئة.');
         console.error(err);
       }
     });

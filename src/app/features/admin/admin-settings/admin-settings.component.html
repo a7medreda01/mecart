@@ -1468,9 +1468,9 @@
                 type="button"
                 role="tab"
                 class="gateway-tab-btn"
-                [class.is-selected]="selectedGateway()?.providerCode === item.providerCode"
+                [class.is-selected]="selectedGateway().providerCode === item.providerCode"
                 [class.is-enabled]="item.isEnabled"
-                [attr.aria-selected]="selectedGateway()?.providerCode === item.providerCode"
+                [attr.aria-selected]="selectedGateway().providerCode === item.providerCode"
                 (click)="selectedGatewayCode.set(item.providerCode)">
                 <span class="gateway-tab-title">
                   @if (item.isEnabled) {
@@ -2123,7 +2123,7 @@
                   type="text"
                   class="domain-input"
                   [(ngModel)]="domainInput"
-                  placeholder="مثال: gandovly.com"
+                  placeholder="مثال: mystore.com"
                   dir="ltr"
                   [disabled]="domainBusy()"
                 >

@@ -17,7 +17,7 @@ import { CatalogService } from '../../../../core/services/catalog.service';
   template: `
 <section class="content-section"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false">
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false">
   <header>
     <h2>{{ title() }}</h2>
     @if (subtitle()) { <p>{{ subtitle() }}</p> }

@@ -31,7 +31,6 @@ export class AdminPackagesComponent implements OnInit {
   importTotalMb = signal<string>('0.0');
   importSummary = signal<any>(null);
   importErrorMsg = signal<string>('');
-  isReseeding = signal<boolean>(false);
   cleanBeforeImport = signal<boolean>(false);
   includeOrdersInExport = signal<boolean>(false);
   showGuideModal = signal<boolean>(false);
@@ -156,28 +155,6 @@ export class AdminPackagesComponent implements OnInit {
         this.importErrorMsg.set(msg);
         input.value = '';
         this.toast.error('حدث خطأ أثناء استيراد الحزمة: ' + msg);
-        console.error(err);
-      }
-    });
-  }
-
-  onResetAndReseed(): void {
-    if (!confirm('تحذير: هل تريد إعادة تهيئة وحقن قاعدة البيانات بقالب السوبرماركت الافتراضي النظيف؟')) {
-      return;
-    }
-
-    this.isReseeding.set(true);
-    this.toast.info('جاري إعادة تهيئة البيانات وحقن قالب التجزئة النظيف...');
-
-    this.adminService.reseedSampleData().subscribe({
-      next: () => {
-        this.isReseeding.set(false);
-        this.toast.success('تمت إعادة تهيئة البيانات الافتراضية بنجاح!');
-        this.loadStats();
-      },
-      error: err => {
-        this.isReseeding.set(false);
-        this.toast.error('فشلت عملية إعادة التهيئة.');
         console.error(err);
       }
     });

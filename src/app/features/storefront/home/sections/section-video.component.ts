@@ -51,7 +51,7 @@ import { environment } from '../../../../../environments/environment';
   template: `
 <section class="video-section container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false">
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false">
   <div class="video-header">
     <h2 class="video-title">{{ title() }}</h2>
     @if (subtitle()) {

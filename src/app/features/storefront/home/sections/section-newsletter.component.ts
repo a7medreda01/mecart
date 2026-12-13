@@ -75,7 +75,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   template: `
 <section class="newsletter-card container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null"
   [style.color]="effectiveTextColor()"
   [style.--nl-text]="effectiveTextColor()">

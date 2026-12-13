@@ -2,7 +2,6 @@ import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../core/services/language.service';
-import { RUNX_LOGO_BASE64 } from '../../../core/constants/runx-logo.base64';
 import { buildWhatsAppUrl } from './platform-content';
 
 @Component({
@@ -14,7 +13,7 @@ import { buildWhatsAppUrl } from './platform-content';
 })
 export class PlatformFooterComponent {
   readonly language = inject(LanguageService);
-  readonly runxLogo = RUNX_LOGO_BASE64;
+  readonly runxLogo = '/assets/images/runx-logo.png';
   readonly whatsappUrl = computed(() => buildWhatsAppUrl(this.language.currentLang()));
   readonly currentYear = new Date().getFullYear();
 

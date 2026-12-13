@@ -4,7 +4,6 @@ import { CommonModule } from '@angular/common';
 import { HomeSection } from '../../../../core/models/store-layout';
 import { StorefrontSettings, Product } from '../../../../core/models/models';
 import { ImageUrlPipe } from '../../../../shared/pipes/image-url.pipe';
-import { ImageRevealDirective } from '../../../../shared/directives/image-reveal.directive';
 import { ScrollAnimateDirective } from '../../../../shared/directives/scroll-animate.directive';
 import { LanguageService } from '../../../../core/services/language.service';
 
@@ -15,7 +14,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   selector: 'app-section-product-carousel',
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [CommonModule, RouterLink, ImageUrlPipe, ImageRevealDirective, ScrollAnimateDirective],
+  imports: [CommonModule, RouterLink, ImageUrlPipe, ScrollAnimateDirective],
   styles: [`
     .carousel-section {
       padding: 2.25rem 1.25rem;
@@ -211,7 +210,7 @@ import { LanguageService } from '../../../../core/services/language.service';
 @if (products.length) {
 <section class="carousel-section container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null"
   (mouseenter)="pauseAutoplay()"
   (mouseleave)="resumeAutoplay()">

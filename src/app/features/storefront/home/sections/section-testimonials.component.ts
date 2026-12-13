@@ -40,7 +40,7 @@ import { LanguageService } from '../../../../core/services/language.service';
 @if (reviews().length) {
 <section class="testimonials-section"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null"
   [style.color]="effectiveTextColor()"
   [style.--t-text]="effectiveTextColor()"

@@ -1,6 +1,4 @@
 import { LanguageService } from '../../../../../core/services/language.service';
-import { ImageRevealDirective } from '../../../../../shared/directives/image-reveal.directive';
-import { ScrollAnimateDirective } from '../../../../../shared/directives/scroll-animate.directive';
 import { HomeSkeletonComponent } from '../../home-skeleton.component';
 import { Subscription } from 'rxjs';
 import { NotificationService } from '../../../../../core/services/notification.service';
@@ -14,8 +12,6 @@ import { SettingsService } from '../../../../../core/services/settings.service';
 import { CatalogService } from '../../../../../core/services/catalog.service';
 import { HomeSection } from '../../../../../core/models/store-layout';
 import { Product } from '../../../../../core/models/models';
-import { ImageUrlPipe } from '../../../../../shared/pipes/image-url.pipe';
-import { ProductCardComponent } from '../../../../../shared/components/product-card/product-card.component';
 import { ProductDetailModalComponent } from '../../../../../shared/components/product-detail-modal/product-detail-modal.component';
 import { HomeSectionsComponent } from '../../home-sections.component';
 
@@ -42,8 +38,8 @@ import { SectionMarkdownComponent } from '../../sections/section-markdown.compon
   encapsulation: ViewEncapsulation.None,
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterLink, ImageUrlPipe, ProductCardComponent, ProductDetailModalComponent,
-    HomeSkeletonComponent, ImageRevealDirective, ScrollAnimateDirective,
+    CommonModule, FormsModule, RouterLink, ProductDetailModalComponent,
+    HomeSkeletonComponent,
     SectionHeroComponent, SectionProductsComponent, SectionBannerComponent,
     SectionFeaturesComponent, SectionBrandsComponent, SectionCategoriesComponent,
     SectionProductCarouselComponent, SectionTestimonialsComponent,

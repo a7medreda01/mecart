@@ -1,13 +1,11 @@
 import { LanguageService } from '../../../core/services/language.service';
-import { ImageRevealDirective } from '../../../shared/directives/image-reveal.directive';
-import { ScrollAnimateDirective } from '../../../shared/directives/scroll-animate.directive';
 import { HomeSkeletonComponent } from './home-skeleton.component';
 import { Subscription, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { NotificationService } from '../../../core/services/notification.service';
 import { Component, DestroyRef, inject, signal, computed, ViewEncapsulation, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '../../../core/services/api.service';
 import { SettingsService } from '../../../core/services/settings.service';
@@ -15,7 +13,6 @@ import { CatalogService } from '../../../core/services/catalog.service';
 import { HomeSection } from '../../../core/models/store-layout';
 import { Product } from '../../../core/models/models';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
-import { ProductCardComponent } from '../../../shared/components/product-card/product-card.component';
 import { ProductDetailModalComponent } from '../../../shared/components/product-detail-modal/product-detail-modal.component';
 import { SectionHeroComponent } from './sections/section-hero.component';
 import { SectionClassicHeroComponent } from './sections/section-classic-hero.component';
@@ -41,8 +38,8 @@ import { SectionMarkdownComponent } from './sections/section-markdown.component'
   encapsulation: ViewEncapsulation.None,
   standalone: true,
   imports: [
-    ImageRevealDirective, ScrollAnimateDirective, HomeSkeletonComponent,
-    CommonModule, FormsModule, RouterLink, ImageUrlPipe, ProductCardComponent,
+    HomeSkeletonComponent,
+    CommonModule, FormsModule, ImageUrlPipe,
     ProductDetailModalComponent,
     SectionHeroComponent, SectionClassicHeroComponent, SectionProductsComponent, SectionBannerComponent,
     SectionFeaturesComponent, SectionBrandsComponent, SectionCategoriesComponent,

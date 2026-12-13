@@ -99,7 +99,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   template: `
 <section class="countdown-section container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null"
   [style.color]="effectiveTextColor()"
   [style.--cd-text]="effectiveTextColor()">

@@ -16,7 +16,7 @@ import { ProductCardComponent } from '../../../../shared/components/product-card
 @if (products.length) {
 <section class="collection"
   [class.first-collection]="isFirst"
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false && !isFirst"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false && !isFirst"
   appScrollAnimate>
   <header>
     <div>

@@ -73,7 +73,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   template: `
 <section class="cta-full-wrap container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null"
   [style.color]="s.textColor || null">
   @if (eyebrow()) {

@@ -220,17 +220,9 @@ export class AdminService {
     return this.api.put<WhatsAppGatewaySettings>('admin/notifications/gateway-settings', dto);
   }
 
-  sendTestNotification(recipientPhone: string, messageText: string) {
-    return this.api.post<boolean>('admin/notifications/test', { recipientPhone, messageText });
-  }
-
-  // Local WhatsApp Gateway & Multi-Session Accounts
+  // Local WhatsApp Gateway & Session Accounts
   getWhatsAppAccounts(): Observable<any> {
     return this.api.get<any>('admin/whatsapp/accounts');
-  }
-
-  createWhatsAppAccount(data: { displayName: string; sessionId?: string }): Observable<any> {
-    return this.api.post<any>('admin/whatsapp/accounts', data);
   }
 
   getWhatsAppAccountQr(sessionId: string): Observable<any> {
@@ -239,10 +231,6 @@ export class AdminService {
 
   requestWhatsAppAccountPairCode(sessionId: string, phoneNumber: string): Observable<any> {
     return this.api.post<any>(`admin/whatsapp/accounts/${sessionId}/pair-code`, { phoneNumber });
-  }
-
-  setDefaultWhatsAppAccount(sessionId: string): Observable<any> {
-    return this.api.post<any>(`admin/whatsapp/accounts/${sessionId}/set-default`, {});
   }
 
   logoutWhatsAppAccount(sessionId: string): Observable<any> {
@@ -262,95 +250,16 @@ export class AdminService {
     return this.api.get<any>(url);
   }
 
-  getWhatsAppQr(sessionId?: string) {
-    const url = sessionId ? `admin/whatsapp/qr?sessionId=${encodeURIComponent(sessionId)}` : 'admin/whatsapp/qr';
-    return this.api.get<any>(url);
-  }
-
-  requestWhatsAppPairCode(phoneNumber: string, sessionId?: string) {
-    const url = sessionId ? `admin/whatsapp/pair-code?sessionId=${encodeURIComponent(sessionId)}` : 'admin/whatsapp/pair-code';
-    return this.api.post<any>(url, { phoneNumber });
-  }
-
-  logoutWhatsApp(sessionId?: string) {
-    const url = sessionId ? `admin/whatsapp/logout?sessionId=${encodeURIComponent(sessionId)}` : 'admin/whatsapp/logout';
-    return this.api.post<any>(url, {});
-  }
-
-  restartWhatsApp(sessionId?: string) {
-    const url = sessionId ? `admin/whatsapp/restart?sessionId=${encodeURIComponent(sessionId)}` : 'admin/whatsapp/restart';
-    return this.api.post<any>(url, {});
-  }
-
   sendWhatsAppTestMessage(recipientPhone: string, messageText: string, sessionId?: string) {
     return this.api.post<any>('admin/whatsapp/test-send', { recipientPhone, messageText, sessionId });
   }
 
-  // WhatsApp Marketing Campaigns & Sheets
-  previewContactsSheet(file: File): Observable<any> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<{ success: boolean; data: any; message: string }>(`${this.api.baseUrl}/admin/whatsapp-campaigns/preview-sheet`, formData)
-      .pipe(map(res => res.data));
-  }
-
-  importContactsSheet(file: File): Observable<any> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<{ success: boolean; data: any; message: string }>(`${this.api.baseUrl}/admin/whatsapp-campaigns/import-sheet`, formData)
-      .pipe(map(res => res.data));
-  }
-
-  getMarketingContacts(page = 1, pageSize = 50, search = ''): Observable<any> {
-    return this.api.get<any>(`admin/whatsapp-campaigns/contacts?page=${page}&pageSize=${pageSize}&search=${encodeURIComponent(search)}`);
-  }
-
-  getContactsStats(): Observable<any> {
-    return this.api.get<any>('admin/whatsapp-campaigns/contacts/stats');
-  }
-
-  createWhatsAppCampaign(req: any): Observable<any> {
-    return this.api.post<any>('admin/whatsapp-campaigns', req);
-  }
-
-  getWhatsAppCampaigns(): Observable<any[]> {
-    return this.api.get<any[]>('admin/whatsapp-campaigns');
-  }
-
-  getWhatsAppCampaignDetails(campaignId: number): Observable<any> {
-    return this.api.get<any>(`admin/whatsapp-campaigns/${campaignId}`);
-  }
-
-  getWhatsAppDashboardStats(): Observable<any> {
-    return this.api.get<any>('admin/whatsapp-campaigns/dashboard');
-  }
-
-  syncWebCustomers(): Observable<any> {
-    return this.api.post<any>('admin/whatsapp-campaigns/sync-web-customers', {});
-  }
-
-  updateWhatsAppCampaign(campaignId: number, req: any): Observable<any> {
-    return this.api.put<any>(`admin/whatsapp-campaigns/${campaignId}`, req);
-  }
-
-  pauseWhatsAppCampaign(campaignId: number): Observable<boolean> {
-    return this.api.put<boolean>(`admin/whatsapp-campaigns/${campaignId}/pause`, {});
-  }
-
-  resumeWhatsAppCampaign(campaignId: number): Observable<boolean> {
-    return this.api.put<boolean>(`admin/whatsapp-campaigns/${campaignId}/resume`, {});
-  }
-
-  cancelWhatsAppCampaign(campaignId: number): Observable<boolean> {
-    return this.api.delete<boolean>(`admin/whatsapp-campaigns/${campaignId}`);
-  }
-
   getPostDeliverySettings(): Observable<any> {
-    return this.api.get<any>('admin/whatsapp-campaigns/post-delivery-settings');
+    return this.api.get<any>('admin/whatsapp/post-delivery-settings');
   }
 
   updatePostDeliverySettings(settings: any): Observable<any> {
-    return this.api.put<any>('admin/whatsapp-campaigns/post-delivery-settings', settings);
+    return this.api.put<any>('admin/whatsapp/post-delivery-settings', settings);
   }
 
   // Traffic & Visits Analytics
@@ -400,15 +309,6 @@ export class AdminService {
     return this.http.get(url, {
       responseType: 'blob'
     });
-  }
-
-  importStorePackage(file: File, cleanFirst = false, tenantId?: string): Observable<any> {
-    const formData = new FormData();
-    formData.append('packageFile', file);
-    const url = tenantId
-      ? `${this.api.baseUrl}/admin/tenants/${tenantId}/import?cleanFirst=${cleanFirst}`
-      : `${this.api.baseUrl}/admin/store-package/import?cleanFirst=${cleanFirst}`;
-    return this.http.post<any>(url, formData);
   }
 
   importStorePackageWithProgress(file: File, cleanFirst = false, tenantId?: string): Observable<
@@ -478,10 +378,6 @@ export class AdminService {
         if (xhr.readyState !== XMLHttpRequest.DONE) xhr.abort();
       };
     });
-  }
-
-  reseedSampleData(): Observable<boolean> {
-    return this.api.post<boolean>('admin/settings/reset-and-reseed', {});
   }
 }
 

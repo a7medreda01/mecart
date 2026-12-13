@@ -104,7 +104,7 @@ import { CatalogService } from '../../../../core/services/catalog.service';
   template: `
 <section class="collections-section container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false">
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false">
   <div class="collections-header">
     <span class="collections-eyebrow">{{ eyebrow() }}</span>
     <h2 class="collections-title">{{ title() }}</h2>

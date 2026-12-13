@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LanguageService } from '../../../core/services/language.service';
-import { RUNX_LOGO_BASE64 } from '../../../core/constants/runx-logo.base64';
 import { buildWhatsAppUrl } from './platform-content';
 
 @Component({
@@ -13,7 +12,7 @@ import { buildWhatsAppUrl } from './platform-content';
 })
 export class PlatformNavComponent implements OnInit, OnDestroy {
   readonly language = inject(LanguageService);
-  readonly runxLogo = RUNX_LOGO_BASE64;
+  readonly runxLogo = '/assets/images/runx-logo.png';
 
   readonly scrolled = signal(false);
   readonly menuOpen = signal(false);

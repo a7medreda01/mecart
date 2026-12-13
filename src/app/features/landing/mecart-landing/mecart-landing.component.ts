@@ -12,7 +12,6 @@ import {
 import { RouterLink } from '@angular/router';
 import { LanguageService } from '../../../core/services/language.service';
 import { ProjectsService } from '../../../core/services/projects.service';
-import { RUNX_LOGO_BASE64 } from '../../../core/constants/runx-logo.base64';
 import { AntigravityCanvasComponent } from '../shared/antigravity-canvas.component';
 import { PlatformFooterComponent } from '../shared/platform-footer.component';
 import { PlatformNavComponent } from '../shared/platform-nav.component';
@@ -38,7 +37,7 @@ export class MecartLandingComponent implements OnInit, AfterViewInit, OnDestroy 
   readonly language = inject(LanguageService);
   private readonly projectsService = inject(ProjectsService);
 
-  readonly runxLogo = RUNX_LOGO_BASE64;
+  readonly runxLogo = '/assets/images/runx-logo.png';
   readonly metrics = PLATFORM_METRICS;
   readonly industries = PLATFORM_INDUSTRIES;
 

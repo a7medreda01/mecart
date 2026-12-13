@@ -178,7 +178,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   template: `
 <section class="stats-section container"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   [style.background]="s.backgroundColor || null">
   <div class="stats-header">
     <span class="stats-badge"><i class="bi bi-award-fill"></i> {{ lang.text('ريادة وجودة موثوقة', 'Trusted Quality & Excellence') }}</span>

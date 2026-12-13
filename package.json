@@ -7,7 +7,6 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:TngProject": "node dist/TngProject/server/server.mjs",
     "postbuild": "node scripts/prepare-hosting.mjs",
     "test:commerce": "node tests/commerce-services.mjs",
     "build:standalone": "ng build --configuration standalone",

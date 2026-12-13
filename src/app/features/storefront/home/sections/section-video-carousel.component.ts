@@ -319,7 +319,7 @@ import { environment } from '../../../../../environments/environment';
   [style.--vcar-aspect]="aspectCss(s.videoAspect || '9/16')"
   [style.--vcar-fit]="s.videoFit || 'cover'"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   (mouseenter)="pauseAutoplay()"
   (mouseleave)="resumeAutoplay()">
 

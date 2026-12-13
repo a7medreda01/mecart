@@ -4,7 +4,6 @@ import { CommonModule } from '@angular/common';
 import { HomeSection, HomeSectionSlide } from '../../../../core/models/store-layout';
 import { StorefrontSettings } from '../../../../core/models/models';
 import { ImageUrlPipe } from '../../../../shared/pipes/image-url.pipe';
-import { ImageRevealDirective } from '../../../../shared/directives/image-reveal.directive';
 import { ScrollAnimateDirective } from '../../../../shared/directives/scroll-animate.directive';
 import { LanguageService } from '../../../../core/services/language.service';
 
@@ -21,7 +20,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   selector: 'app-section-hero-slider',
   encapsulation: ViewEncapsulation.None,
   standalone: true,
-  imports: [CommonModule, RouterLink, ImageUrlPipe, ImageRevealDirective, ScrollAnimateDirective],
+  imports: [CommonModule, RouterLink, ImageUrlPipe, ScrollAnimateDirective],
   styles: [`
     .hero-slider-wrap {
       position: relative;
@@ -251,7 +250,7 @@ import { LanguageService } from '../../../../core/services/language.service';
   template: `
 <section class="hero-slider-wrap"
   appScrollAnimate
-  [class.has-fade-in-up]="settings?.storeLayout?.enableHomeSectionAnimations !== false"
+  [class.has-fade-in-up]="settings.storeLayout?.enableHomeSectionAnimations !== false"
   (touchstart)="onTouchStart($event)"
   (touchmove)="onTouchMove($event)"
   (touchend)="onTouchEnd()"

@@ -747,7 +747,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.isRequestingOtp.set(false);
         if (res && res.existingCustomerName) {
           this.authFullName = res.existingCustomerName;
-          if (!this.customerName.trim() || this.customerName.trim() === 'عميل' || this.customerName.trim() === 'عميل شرق الوادي') {
+          if (!this.customerName.trim() || this.customerName.trim() === 'عميل' || this.customerName.trim() === 'عميل المتجر') {
             this.customerName = res.existingCustomerName;
           }
         }
@@ -770,7 +770,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         const existingName = err?.error?.data?.existingCustomerName;
         if (existingName) {
           this.authFullName = existingName;
-          if (!this.customerName.trim() || this.customerName.trim() === 'عميل' || this.customerName.trim() === 'عميل شرق الوادي') {
+          if (!this.customerName.trim() || this.customerName.trim() === 'عميل' || this.customerName.trim() === 'عميل المتجر') {
             this.customerName = existingName;
           }
         }
