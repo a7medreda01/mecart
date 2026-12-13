@@ -777,11 +777,11 @@
             </div>
 
             <!-- Pricing Row (2 columns on mobile so Price & Old Price stay side-by-side!) -->
-            <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+            <div class="editor-pricing-header">
               <span class="small fw-bold text-dark"><i class="bi bi-tag-fill text-success me-1"></i> السعر والمخزون</span>
-              <div class="btn-group btn-group-sm" role="group" aria-label="نوع التسعير">
-                <button type="button" class="btn py-0 px-2" [class.btn-primary]="productForm.pricingType !== 'ByWeight'" [class.btn-outline-secondary]="productForm.pricingType === 'ByWeight'" (click)="productForm.pricingType = 'FixedPerUnit'">بالقطعة</button>
-                <button type="button" class="btn py-0 px-2" [class.btn-primary]="productForm.pricingType === 'ByWeight'" [class.btn-outline-secondary]="productForm.pricingType !== 'ByWeight'" (click)="productForm.pricingType = 'ByWeight'">بالوزن (كجم)</button>
+              <div class="editor-pricing-toggle" role="group" aria-label="نوع التسعير">
+                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType !== 'ByWeight'" (click)="productForm.pricingType = 'FixedPerUnit'">بالقطعة</button>
+                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType === 'ByWeight'" (click)="productForm.pricingType = 'ByWeight'">بالوزن (كجم)</button>
               </div>
             </div>
 
@@ -858,17 +858,20 @@
             </summary>
 
             <div class="editor-accordion-body">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="editor-subhead-stack mb-2">
                 <small class="text-muted">أضف مقاسات فقط، أو ألوان فقط، أو مقاس مرتبط بلون:</small>
-                <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-primary btn-sm px-3" (click)="addVariant('size')">
-                    <i class="bi bi-plus-lg me-1"></i> مقاس فقط
+                <div class="editor-variant-actions">
+                  <button type="button" class="editor-compact-btn is-primary" (click)="addVariant('size')">
+                    <i class="bi bi-plus-lg"></i>
+                    <span>مقاس فقط</span>
                   </button>
-                  <button type="button" class="btn btn-outline-primary btn-sm px-3" (click)="addVariant('color')">
-                    <i class="bi bi-palette me-1"></i> لون فقط
+                  <button type="button" class="editor-compact-btn is-outline" (click)="addVariant('color')">
+                    <i class="bi bi-palette"></i>
+                    <span>لون فقط</span>
                   </button>
-                  <button type="button" class="btn btn-outline-secondary btn-sm px-3" (click)="addVariant('both')">
-                    <i class="bi bi-intersect me-1"></i> مقاس + لون
+                  <button type="button" class="editor-compact-btn is-outline" (click)="addVariant('both')">
+                    <i class="bi bi-intersect"></i>
+                    <span>مقاس + لون</span>
                   </button>
                 </div>
               </div>
@@ -999,11 +1002,11 @@
             </summary>
 
             <div class="editor-accordion-body">
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                 <small class="text-muted">اختر المجموعات المرتبطة أو أنشئ إضافات جديدة فوراً:</small>
-                <button type="button" class="btn btn-sm btn-success" (click)="toggleQuickModifierPanel()">
+                <button type="button" class="editor-compact-btn is-primary" (click)="toggleQuickModifierPanel()">
                   <i class="bi" [class.bi-plus-circle]="!showQuickModifierPanel()" [class.bi-dash-circle]="showQuickModifierPanel()"></i>
-                  {{ showQuickModifierPanel() ? 'إغلاق' : '+ إضافة خيارات جديدة' }}
+                  <span>{{ showQuickModifierPanel() ? 'إغلاق' : 'إضافة خيارات جديدة' }}</span>
                 </button>
               </div>
 
@@ -1025,7 +1028,7 @@
                           <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label small fw-bold text-dark mb-0">اسم المجموعة *</label>
                             @if (showEnglishInputs) {
-                              <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="showQuickGroupEn || quickGroupNameEn" [class.btn-light]="!showQuickGroupEn && !quickGroupNameEn" (click)="showQuickGroupEn = !showQuickGroupEn">EN</button>
+                              <button type="button" class="editor-en-toggle" [class.active]="showQuickGroupEn || quickGroupNameEn" (click)="showQuickGroupEn = !showQuickGroupEn">EN</button>
                             }
                           </div>
                           <input type="text" class="form-control form-control-sm" placeholder="مثال: الحجم، الإضافات..." [(ngModel)]="quickGroupNameAr" />
@@ -1056,7 +1059,7 @@
                                 <input type="text" class="form-control form-control-sm" placeholder="اسم الخيار (مثال: كبير، جبنة...)" [(ngModel)]="opt.nameAr" />
                               </div>
                               @if (showEnglishInputs) {
-                                <button type="button" class="btn btn-sm border px-2 flex-shrink-0" [class.btn-primary]="opt.showEn || opt.nameEn" [class.btn-light]="!opt.showEn && !opt.nameEn" (click)="opt.showEn = !opt.showEn">EN</button>
+                                <button type="button" class="editor-en-toggle flex-shrink-0" [class.active]="opt.showEn || opt.nameEn" (click)="opt.showEn = !opt.showEn">EN</button>
                               }
                               <div style="width: 115px; flex-shrink: 0;">
                                 <div class="input-group input-group-sm">
@@ -1101,7 +1104,7 @@
                           <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label small fw-bold text-dark mb-0">اسم الخيار *</label>
                             @if (showEnglishInputs) {
-                              <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="showQuickExistingEn || quickExistingOptionNameEn" [class.btn-light]="!showQuickExistingEn && !quickExistingOptionNameEn" (click)="showQuickExistingEn = !showQuickExistingEn">EN</button>
+                              <button type="button" class="editor-en-toggle" [class.active]="showQuickExistingEn || quickExistingOptionNameEn" (click)="showQuickExistingEn = !showQuickExistingEn">EN</button>
                             }
                           </div>
                           <input type="text" class="form-control form-control-sm" placeholder="مثال: زيادة صوص..." [(ngModel)]="quickExistingOptionNameAr" />
@@ -1282,7 +1285,7 @@
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="mb-0">ملاحظات الحساسية والمكونات</label>
                     @if (showEnglishInputs) {
-                      <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="specEnExpanded['allergyNotice'] || productForm.allergyNoticeEn" [class.btn-light]="!specEnExpanded['allergyNotice'] && !productForm.allergyNoticeEn" (click)="specEnExpanded['allergyNotice'] = !specEnExpanded['allergyNotice']" title="إدخال بالإنجليزية">EN</button>
+                      <button type="button" class="editor-en-toggle" [class.active]="specEnExpanded['allergyNotice'] || productForm.allergyNoticeEn" (click)="specEnExpanded['allergyNotice'] = !specEnExpanded['allergyNotice']" title="إدخال بالإنجليزية">EN</button>
                     }
                   </div>
                   <input type="text" class="form-control" placeholder="مثال: يحتوي على مكسرات، غلوتين، مشتقات حليب..." [(ngModel)]="productForm.allergyNotice" />
@@ -1300,7 +1303,7 @@
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="mb-0">المقاس / الأبعاد / السعة</label>
                     @if (showEnglishInputs) {
-                      <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="specEnExpanded['unitSize'] || productForm.unitSizeEn" [class.btn-light]="!specEnExpanded['unitSize'] && !productForm.unitSizeEn" (click)="specEnExpanded['unitSize'] = !specEnExpanded['unitSize']" title="إدخال بالإنجليزية">EN</button>
+                      <button type="button" class="editor-en-toggle" [class.active]="specEnExpanded['unitSize'] || productForm.unitSizeEn" (click)="specEnExpanded['unitSize'] = !specEnExpanded['unitSize']" title="إدخال بالإنجليزية">EN</button>
                     }
                   </div>
                   <input type="text" class="form-control" placeholder="مثال: 180×85×90 سم، XL، طقم 6 قطع" [(ngModel)]="productForm.unitSize" />
@@ -1312,7 +1315,7 @@
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="mb-0">فترة الضمان المعتمد</label>
                     @if (showEnglishInputs) {
-                      <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="specEnExpanded['warrantyYears'] || productForm.warrantyYearsEn" [class.btn-light]="!specEnExpanded['warrantyYears'] && !productForm.warrantyYearsEn" (click)="specEnExpanded['warrantyYears'] = !specEnExpanded['warrantyYears']" title="إدخال بالإنجليزية">EN</button>
+                      <button type="button" class="editor-en-toggle" [class.active]="specEnExpanded['warrantyYears'] || productForm.warrantyYearsEn" (click)="specEnExpanded['warrantyYears'] = !specEnExpanded['warrantyYears']" title="إدخال بالإنجليزية">EN</button>
                     }
                   </div>
                   <input type="text" class="form-control" placeholder="مثال: 3 سنوات ضد عيوب الصناعة" [(ngModel)]="productForm.warrantyYears" />
@@ -1324,7 +1327,7 @@
                   <div class="d-flex justify-content-between align-items-center mb-1">
                     <label class="mb-0">بلد المنشأ والتصنيع</label>
                     @if (showEnglishInputs) {
-                      <button type="button" class="btn btn-xs py-0 px-1.5 rounded border" [class.btn-primary]="specEnExpanded['originCountry'] || productForm.originCountryEn" [class.btn-light]="!specEnExpanded['originCountry'] && !productForm.originCountryEn" (click)="specEnExpanded['originCountry'] = !specEnExpanded['originCountry']" title="إدخال بالإنجليزية">EN</button>
+                      <button type="button" class="editor-en-toggle" [class.active]="specEnExpanded['originCountry'] || productForm.originCountryEn" (click)="specEnExpanded['originCountry'] = !specEnExpanded['originCountry']" title="إدخال بالإنجليزية">EN</button>
                     }
                   </div>
                   <input type="text" class="form-control" placeholder="مثال: مصر، إيطاليا، تركيا، محلي" [(ngModel)]="productForm.originCountry" />
@@ -1337,18 +1340,19 @@
 
             <!-- Suggested Domain Specs Quick Chips -->
             @if (suggestedSpecs().length > 0) {
-              <div class="quick-specs-box p-2 mt-3 bg-white rounded-2 border">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="small fw-bold text-dark d-flex align-items-center gap-1">
+              <div class="quick-specs-box mt-3">
+                <div class="editor-quick-specs-head">
+                  <span class="quick-specs-title">
                     <i class="bi bi-stars text-primary"></i>
-                    مواصفات سريعة مقترحة لنشاط متجرك:
+                    مواصفات سريعة مقترحة لنشاط متجرك
                   </span>
                   <small class="text-muted">اضغط على الخاصية لإضافتها فوراً</small>
                 </div>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="editor-quick-chips">
                   @for (specKey of suggestedSpecs(); track specKey) {
-                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill font-small" (click)="addQuickSpec(specKey)" title="إضافة هذه الخاصية للجدول">
-                      <i class="bi bi-plus-lg me-1"></i> {{ specKey }}
+                    <button type="button" class="editor-quick-spec-chip" (click)="addQuickSpec(specKey)" title="إضافة هذه الخاصية للجدول">
+                      <i class="bi bi-plus-lg"></i>
+                      <span>{{ specKey }}</span>
                     </button>
                   }
                 </div>
@@ -1361,8 +1365,9 @@
                 <label class="form-label mb-0 small fw-bold text-muted">
                   <i class="bi bi-plus-square text-primary me-1"></i> خصائص إضافية مخصصة
                 </label>
-                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" (click)="addCustomSpec()">
-                  <i class="bi bi-plus-lg me-1"></i> إضافة خاصية
+                <button type="button" class="editor-mini-outline-btn" (click)="addCustomSpec()">
+                  <i class="bi bi-plus-lg"></i>
+                  <span>إضافة خاصية</span>
                 </button>
               </div>
 
@@ -1401,9 +1406,9 @@
             </div>
 
               <!-- Advanced Commerce Mode (Tucked neatly at bottom, only opened if needed) -->
-              <details class="mt-3 pt-2 border-top" [open]="productCommerce.mode && productCommerce.mode !== 'Physical'">
-                <summary class="small fw-bold text-muted cursor-pointer py-1">
-                  <i class="bi bi-gear me-1"></i> إعدادات تشغيل متقدمة (حجز موعد، منتج رقمي، اشتراك، مدة تحضير)
+              <details class="editor-advanced-details mt-3 pt-2 border-top" [open]="productCommerce.mode && productCommerce.mode !== 'Physical'">
+                <summary class="editor-advanced-summary">
+                  <span><i class="bi bi-gear me-1"></i> إعدادات تشغيل متقدمة (حجز موعد، منتج رقمي، اشتراك، مدة تحضير)</span>
                 </summary>
                 <div class="row g-2 mt-2">
                   <div class="col-12 col-md-6">
