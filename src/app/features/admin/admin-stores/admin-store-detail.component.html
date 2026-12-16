@@ -98,10 +98,9 @@
             <div class="form-group">
               <label for="storePlanSelect">الباقة</label>
               <select id="storePlanSelect" name="plan" [(ngModel)]="draft.plan">
-                <option value="Trial">Trial (تجريبية)</option>
-                <option value="Growth">Growth (النمو)</option>
-                <option value="Pro">Pro (المحترفين)</option>
-                <option value="Enterprise">Enterprise (المؤسسات)</option>
+                <option value="Trial">تجريبية (14 يوم مجاناً)</option>
+                <option value="Monthly">باقة شهرية (اشتراك شهري)</option>
+                <option value="Ownership">شراء وتمليك كامل (+ استضافة سنة مجاناً)</option>
               </select>
             </div>
 
@@ -137,8 +136,25 @@
             </div>
             <div class="detail-item">
               <dt>الباقة الحالية</dt>
-              <dd><span class="badge-plan">{{ s.plan }}</span></dd>
+              <dd><span class="badge-plan">{{ s.planLabelAr || s.plan }}</span></dd>
             </div>
+            @if (s.id !== '1') {
+              <div class="detail-item">
+                <dt>حالة الصلاحية</dt>
+                <dd>
+                  @if (s.subscriptionStatus === 'Expired') { <span class="badge bg-danger">منتهي</span> }
+                  @else if (s.subscriptionStatus === 'GracePeriod') { <span class="badge bg-warning text-dark">فترة سماح</span> }
+                  @else if (s.subscriptionStatus === 'ExpiringSoon') { <span class="badge bg-warning text-dark">قرب الانتهاء ({{ s.daysRemaining }} يوم)</span> }
+                  @else { <span class="badge bg-success">ساري @if (s.daysRemaining !== null && s.daysRemaining !== undefined) { ({{ s.daysRemaining }} يوم) }</span> }
+                </dd>
+              </div>
+              @if (s.effectiveExpiresAt) {
+                <div class="detail-item">
+                  <dt>{{ s.expiryTypeLabelAr || 'تاريخ الاستحقاق' }}</dt>
+                  <dd dir="ltr">{{ s.effectiveExpiresAt | date:'yyyy/MM/dd' }}</dd>
+                </div>
+              }
+            }
             <div class="detail-item">
               <dt>إجمالي المنتجات</dt>
               <dd>{{ s.productsCount }} منتج</dd>
@@ -158,6 +174,72 @@
           </dl>
         }
       </section>
+
+      <!-- Card 1.5: Subscription & Hosting Management -->
+      @if (s.id !== '1') {
+        <section class="admin-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
+              <h2>إدارة الباقة والاستضافة والتنبيهات</h2>
+            </div>
+          </div>
+
+          <dl class="details-list mb-3">
+            <div class="detail-item">
+              <dt>نوع الباقة</dt>
+              <dd><strong>{{ s.planLabelAr || s.plan }}</strong></dd>
+            </div>
+            @if (s.planStartedAt) {
+              <div class="detail-item">
+                <dt>تاريخ التفعيل</dt>
+                <dd dir="ltr">{{ s.planStartedAt | date:'yyyy/MM/dd' }}</dd>
+              </div>
+            }
+            @if (s.effectiveExpiresAt) {
+              <div class="detail-item">
+                <dt>{{ s.expiryTypeLabelAr || 'تاريخ التجديد' }}</dt>
+                <dd dir="ltr">{{ s.effectiveExpiresAt | date:'yyyy/MM/dd' }}</dd>
+              </div>
+            }
+            @if (s.lastExpiryReminderSentAt) {
+              <div class="detail-item">
+                <dt>آخر تذكير بالإيميل</dt>
+                <dd dir="ltr">{{ s.lastExpiryReminderSentAt | date:'yyyy/MM/dd HH:mm' }}</dd>
+              </div>
+            }
+          </dl>
+
+          <div class="d-flex flex-wrap gap-2">
+            @if (s.plan === 'Trial') {
+              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('extend_trial')">
+                <i class="bi bi-plus-circle me-1"></i> تمديد التجربة (+7 أيام)
+              </button>
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
+                <i class="bi bi-calendar-check me-1"></i> تفعيل اشتراك شهري (+30 يوم)
+              </button>
+            } @else if (s.plan === 'Ownership') {
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_hosting_year')">
+                <i class="bi bi-arrow-repeat me-1"></i> تجديد الاستضافة السنوية (+سنة)
+              </button>
+            } @else {
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_month')">
+                <i class="bi bi-arrow-repeat me-1"></i> تجديد الاشتراك الشهري (+30 يوم)
+              </button>
+            }
+
+            @if (s.plan !== 'Ownership') {
+              <button type="button" class="btn btn-sm btn-success" [disabled]="subBusy" (click)="manageSubscription('upgrade_ownership')">
+                <i class="bi bi-patch-check-fill me-1"></i> ترقية لتمليك كامل (+سنة استضافة مجاناً)
+              </button>
+            }
+
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="emailBusy" (click)="sendExpiryEmail()">
+              <i class="bi bi-envelope-fill me-1"></i> {{ emailBusy ? 'جاري الإرسال...' : 'إرسال تذكير بالإيميل للعميل' }}
+            </button>
+          </div>
+        </section>
+      }
 
       <!-- Card 2: Domains & Subdomain Management -->
       <section class="admin-card">

@@ -35,8 +35,10 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
   dnsConfigured = signal<boolean | null>(null);
   dnsChecking = signal<boolean>(false);
 
-  // Store Status
+  // Store Status & Subscription
   statusBusy = false;
+  subBusy = false;
+  emailBusy = false;
 
   // Delete Store Modal & State
   isDeleteModalOpen = false;
@@ -326,6 +328,40 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
       error: e => {
         this.saving = false;
         this.notice.error(e.error?.message || 'تعذر حفظ البيانات.');
+      }
+    });
+  }
+
+  manageSubscription(action: 'extend_trial' | 'renew_month' | 'switch_monthly' | 'upgrade_ownership' | 'renew_hosting_year'): void {
+    const s = this.store();
+    if (!s || this.subBusy) return;
+    this.subBusy = true;
+    this.detailApi.post<StoreTenant>('admin/tenants/' + s.id + '/subscription', { action }).subscribe({
+      next: (updated) => {
+        this.subBusy = false;
+        this.stores.update(list => list.map(item => item.id === s.id ? { ...item, ...updated } : item));
+        this.notice.success('تم تحديث الباقة وصلاحية المتجر بنجاح.');
+      },
+      error: (e) => {
+        this.subBusy = false;
+        this.notice.error(e.error?.message || 'تعذر تحديث الباقة.');
+      }
+    });
+  }
+
+  sendExpiryEmail(): void {
+    const s = this.store();
+    if (!s || this.emailBusy) return;
+    this.emailBusy = true;
+    this.detailApi.post<any>('admin/tenants/' + s.id + '/send-expiry-email', {}).subscribe({
+      next: () => {
+        this.emailBusy = false;
+        this.loadStores();
+        this.notice.success('تم إرسال إيميل التذكير بالتجديد لصاحب المتجر بنجاح.');
+      },
+      error: (e) => {
+        this.emailBusy = false;
+        this.notice.error(e.error?.message || 'تعذر إرسال إيميل التذكير.');
       }
     });
   }

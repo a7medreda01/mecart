@@ -206,6 +206,35 @@
       </div>
     }
     @if (authService.currentAdmin()?.isSupportSession) { <div class="support-session-banner" role="status"><i class="bi bi-headset"></i> جلسة دعم مؤقتة — تنتهي {{ formatSupportSessionExpiry(authService.currentAdmin()?.expiresAt) }}</div> }
+    @if (!isPlatform() && workspaceStatus()?.subscription; as sub) {
+      @if (sub.subscriptionStatus === 'ExpiringSoon' || sub.subscriptionStatus === 'GracePeriod' || sub.subscriptionStatus === 'Expired') {
+        <div class="alert d-flex align-items-center justify-content-between flex-wrap gap-2 mx-3 mt-3 mb-0 py-2 px-3 rounded-3 border"
+          [class.alert-danger]="sub.subscriptionStatus === 'Expired'"
+          [class.alert-warning]="sub.subscriptionStatus !== 'Expired'"
+          role="alert">
+          <div class="d-flex align-items-center gap-2 small fw-bold">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <span>
+              @if (sub.subscriptionStatus === 'Expired') {
+                انتهت صلاحية {{ sub.expiryTypeLabelAr }} وتم إيقاف الواجهة العامة مؤقتاً. يرجى التجديد لإعادة التشغيل.
+              } @else if (sub.subscriptionStatus === 'GracePeriod') {
+                متجرك في فترة السماح — موعد {{ sub.expiryTypeLabelAr }} بتاريخ <span dir="ltr">{{ sub.effectiveExpiresAt | date:'yyyy/MM/dd' }}</span>. جدد الآن لتجنب التوقف.
+              } @else {
+                تنبيه: متبقي {{ sub.daysRemaining }} يوم على {{ sub.expiryTypeLabelAr }} ({{ sub.effectiveExpiresAt | date:'yyyy/MM/dd' }}).
+              }
+            </span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <a routerLink="/admin/users" class="btn btn-sm btn-outline-dark fw-bold">التفاصيل والسيرفر</a>
+            @if (workspaceStatus()?.support?.whatsAppUrl) {
+              <a [href]="workspaceStatus().support.whatsAppUrl" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-bold">
+                <i class="bi bi-whatsapp me-1"></i> تجديد عبر واتساب
+              </a>
+            }
+          </div>
+        </div>
+      }
+    }
     <div class="admin-content"><router-outlet></router-outlet></div>
   </main>
 </div>

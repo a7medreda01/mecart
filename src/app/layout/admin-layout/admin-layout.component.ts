@@ -1,8 +1,9 @@
-import { Component, HostListener, inject, computed, signal } from '@angular/core';
+import { Component, HostListener, inject, computed, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { AdminOrderAlertService } from '../../core/services/admin-order-alert.service';
@@ -15,11 +16,13 @@ import { isPlatformContext } from '../../core/services/store-context';
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })
-export class AdminLayoutComponent {
+export class AdminLayoutComponent implements OnInit {
+  private readonly api = inject(ApiService);
   readonly authService = inject(AuthService);
   readonly settingsService = inject(SettingsService);
   readonly orderAlert = inject(AdminOrderAlertService);
   private readonly router = inject(Router);
+  readonly workspaceStatus = signal<any>(null);
 
   isNotificationMenuOpen = false;
 
@@ -53,6 +56,15 @@ export class AdminLayoutComponent {
       takeUntilDestroyed()
     ).subscribe(e => this.currentUrl.set(e.urlAfterRedirects));
   }
+
+  ngOnInit(): void {
+    if (!this.isPlatform() && this.authService.currentAdmin()) {
+      this.api.get<any>('admin/workspace-status').subscribe({
+        next: res => this.workspaceStatus.set(res),
+        error: () => {}
+      });
+    }
+  }
   readonly canManageUsers = computed(() => {
     const admin = this.authService.currentAdmin();
     if (!admin) return false;
@@ -70,13 +82,13 @@ export class AdminLayoutComponent {
       { path: 'analytics', icon: 'graph-up', label: 'الزيارات والتحليلات' },
       { path: 'notifications', icon: 'bell', label: 'الإشعارات وواتساب' },
       { path: 'settings', icon: 'sliders', label: 'إعدادات المتجر' },
-      { path: 'users', icon: 'people', label: 'المستخدمين والصلاحيات' }
+      { path: 'users', icon: 'hdd-stack', label: 'الفريق والسيرفر والاشتراك' }
     ];
   });
 
   get pageTitle(): string {
     const path = this.router.url.split('?')[0].split('/').pop();
-    return ({ stores: 'المتاجر', dashboard: 'نظرة عامة', packages: 'القوالب والبيانات', users: 'المستخدمين والصلاحيات' } as Record<string, string>)[path || '']
+    return ({ stores: 'المتاجر', dashboard: 'نظرة عامة', packages: 'القوالب والبيانات', users: this.isPlatform() ? 'المستخدمين والصلاحيات' : 'الفريق والسيرفر والاشتراك' } as Record<string, string>)[path || '']
       || this.storeLinks().find(link => link.path === path)?.label || 'لوحة الإدارة';
   }
 

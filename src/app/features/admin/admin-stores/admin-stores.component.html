@@ -8,7 +8,7 @@
     <div class="store-metric"><div class="metric-top"><span>النطاقات المخصصة</span><i class="bi bi-globe2"></i></div><strong>{{ isLoading() ? '—' : customDomainsCount() }}</strong><small>نطاقات مرتبطة بمتاجرها</small></div>
   </div>
   <div class="registry-heading"><div><h2>سجل المتاجر <span>{{ totalStores() }}</span></h2><p>بيانات فعلية، ومساحة مستقلة لكل متجر.</p></div><a routerLink="/admin/packages"><i class="bi bi-box-seam"></i> إدارة القوالب والبيانات <i class="bi bi-arrow-up-left"></i></a></div>
-  <div class="registry-toolbar"><div class="store-search"><i class="bi bi-search"></i><input aria-label="البحث في المتاجر" placeholder="ابحث باسم المتجر، النطاق أو بيانات المالك..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); page.set(1)" /></div><select aria-label="تصفية حسب النشاط" [ngModel]="selectedDomainFilter()" (ngModelChange)="selectedDomainFilter.set($event); page.set(1)"><option value="all">جميع الأنشطة</option>@for (domain of businessDomainList; track domain.id) { <option [value]="domain.id">{{ domain.label }}</option> }</select><select aria-label="تصفية حسب الحالة" [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event); page.set(1)"><option value="all">جميع الحالات</option><option value="Active">نشط</option><option value="Suspended">موقوف</option></select></div>
+  <div class="registry-toolbar"><div class="store-search"><i class="bi bi-search"></i><input aria-label="البحث في المتاجر" placeholder="ابحث باسم المتجر، النطاق أو بيانات المالك..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); page.set(1)" /></div><select aria-label="تصفية حسب النشاط" [ngModel]="selectedDomainFilter()" (ngModelChange)="selectedDomainFilter.set($event); page.set(1)"><option value="all">جميع الأنشطة</option>@for (domain of businessDomainList; track domain.id) { <option [value]="domain.id">{{ domain.label }}</option> }</select><select aria-label="تصفية حسب الحالة" [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event); page.set(1)"><option value="all">جميع الحالات</option><option value="Active">نشط</option><option value="Suspended">موقوف</option><option value="Expiring">قرب ينتهي / منتهي</option></select></div>
   @if (isLoading()) { <div class="registry-loading" role="status"><i class="bi bi-arrow-repeat"></i> جاري تحديث سجل المتاجر…</div> }
   <!-- Stores Table Grid -->
   <div class="card border-0 shadow-sm" style="border-radius: 16px; background: #fff; overflow: hidden;">
@@ -64,11 +64,20 @@
               <!-- Plan & Status -->
               <td class="py-3">
                 <div class="d-flex flex-column gap-1">
-                  <span class="badge bg-light text-dark border align-self-start">{{ store.plan }} Plan</span>
-                  @if (store.status === 'Active') {
-                    <span class="badge bg-success align-self-start"><i class="bi bi-check-circle me-1"></i> نشط</span>
-                  } @else {
+                  <span class="badge bg-light text-dark border align-self-start">{{ store.planLabelAr || store.plan }}</span>
+                  @if (store.status !== 'Active') {
                     <span class="badge bg-danger align-self-start"><i class="bi bi-pause-circle me-1"></i> موقوف</span>
+                  } @else if (store.subscriptionStatus === 'Expired') {
+                    <span class="badge bg-danger align-self-start"><i class="bi bi-exclamation-octagon me-1"></i> منتهي الصلاحية</span>
+                  } @else if (store.subscriptionStatus === 'GracePeriod') {
+                    <span class="badge bg-warning text-dark align-self-start"><i class="bi bi-hourglass-split me-1"></i> فترة سماح</span>
+                  } @else if (store.subscriptionStatus === 'ExpiringSoon') {
+                    <span class="badge bg-warning text-dark align-self-start"><i class="bi bi-clock me-1"></i> متبقي {{ store.daysRemaining }} يوم</span>
+                  } @else {
+                    <span class="badge bg-success align-self-start">
+                      <i class="bi bi-check-circle me-1"></i>
+                      نشط @if (store.daysRemaining !== null && store.daysRemaining !== undefined) { ({{ store.daysRemaining }} يوم) }
+                    </span>
                   }
                 </div>
               </td>
@@ -226,13 +235,26 @@
           </div>
 
           <!-- Subscription Plan -->
-          <div class="col-12 col-md-6">
-            <label class="form-label fw-bold small">باقة الاشتراك *</label>
-            <select class="form-select py-2" [(ngModel)]="newStore.plan" name="plan">
+          <div class="col-12">
+            <label class="form-label fw-bold small">اختيار الباقة *</label>
+            <div class="row g-2">
               @for (p of plansList; track p.id) {
-                <option [value]="p.id">{{ p.label }}</option>
+                <div class="col-12 col-md-4">
+                  <label class="d-block p-2 border rounded-3 h-100 cursor-pointer"
+                    [class.border-primary]="newStore.plan === p.id"
+                    [class.bg-primary-subtle]="newStore.plan === p.id"
+                    [class.bg-light]="newStore.plan !== p.id"
+                    (click)="newStore.plan = p.id">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <span class="fw-bold small text-dark"><i class="bi {{ p.icon }} me-1 text-primary"></i>{{ p.label }}</span>
+                      <input type="radio" name="plan" [value]="p.id" [(ngModel)]="newStore.plan" />
+                    </div>
+                    <small class="text-muted d-block" style="font-size: 0.74rem; line-height: 1.4;">{{ p.desc }}</small>
+                  </label>
+                </div>
               }
-            </select>
+            </div>
+            <small class="text-primary d-block mt-2 fw-bold"><i class="bi bi-calendar-check me-1"></i> {{ getPlanSummaryHint(newStore.plan) }}</small>
           </div>
 
           <!-- Owner Phone -->

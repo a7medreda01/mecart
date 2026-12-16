@@ -3,17 +3,178 @@
   <div class="page-title-row flex-between mb-3">
     <div>
       <h1 class="page-heading">
-        <i class="bi bi-people-fill text-primary me-2"></i>
-        <span>فريق العمل</span>
+        <i class="bi text-primary me-2" [class.bi-hdd-stack-fill]="!isPlatform" [class.bi-people-fill]="isPlatform"></i>
+        <span>{{ isPlatform ? 'فريق العمل' : 'الفريق والسيرفر والاشتراك' }}</span>
       </h1>
-      <p class="page-sub">إدارة المديرين والموظفين وصلاحياتهم</p>
+      <p class="page-sub">{{ isPlatform ? 'إدارة المديرين والموظفين وصلاحياتهم' : 'متابعة حالة السيرفر، مساحة التخزين، صلاحية الباقة، وإدارة فريق العمل' }}</p>
     </div>
-    <button type="button" class="btn-primary" (click)="openAddModal()">
-      <i class="bi bi-person-plus-fill me-1"></i>
-      <span>إضافة مستخدم</span>
-    </button>
+    @if (isPlatform || activeTab() === 'users') {
+      <button type="button" class="btn-primary" (click)="openAddModal()">
+        <i class="bi bi-person-plus-fill me-1"></i>
+        <span>إضافة مستخدم</span>
+      </button>
+    }
   </div>
 
+  @if (!isPlatform) {
+    <div class="workspace-tabs mb-3" role="tablist">
+      <button type="button" role="tab" class="ws-tab-btn" [class.active]="activeTab() === 'server'" (click)="activeTab.set('server')">
+        <span class="live-dot-green"></span>
+        <span>السيرفر والاشتراك والتخزين</span>
+      </button>
+      <button type="button" role="tab" class="ws-tab-btn" [class.active]="activeTab() === 'users'" (click)="activeTab.set('users')">
+        <i class="bi bi-people-fill"></i>
+        <span>المستخدمين والصلاحيات</span>
+        <span class="badge bg-light text-dark border ms-1">{{ users().length }}</span>
+      </button>
+    </div>
+  }
+
+  @if (!isPlatform && activeTab() === 'server') {
+    @if (isLoadingWorkspace() && !workspaceStatus()) {
+      <div class="loading-state text-center py-5">
+        <div class="spinner-border text-success" role="status"></div>
+        <p class="text-muted mt-2">جاري فحص السيرفر وحالة الاشتراك...</p>
+      </div>
+    } @else if (workspaceStatus(); as ws) {
+      <div class="workspace-cards-grid mb-4">
+        <!-- Card 1: Server Status & Domains -->
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <div class="d-flex align-items-center gap-2">
+              <div class="ws-icon ws-icon--green"><i class="bi bi-hdd-network-fill"></i></div>
+              <div>
+                <h5 class="mb-0 fw-bold">حالة السيرفر والاستضافة</h5>
+                <small class="text-muted">{{ ws.server.environment }}</small>
+              </div>
+            </div>
+            <span class="ws-status-pill ws-status-pill--green">
+              <span class="live-dot-green"></span>
+              {{ ws.server.statusLabelAr || 'متصل ويعمل بكفاءة' }}
+            </span>
+          </div>
+
+          <div class="ws-kv-list">
+            <div class="ws-kv-row">
+              <span>سرعة استجابة قاعدة البيانات</span>
+              <strong class="text-success" dir="ltr">{{ ws.server.dbLatencyMs }} ms</strong>
+            </div>
+            <div class="ws-kv-row">
+              <span>شهادة الأمان (SSL / HTTPS)</span>
+              <strong class="text-success"><i class="bi bi-shield-lock-fill me-1"></i> مفعّلة وآمنة</strong>
+            </div>
+            <div class="ws-kv-row">
+              <span>النطاق الأساسي</span>
+              <strong dir="ltr">{{ ws.server.subdomain }}.mecart.app</strong>
+            </div>
+            @if (ws.server.customDomain) {
+              <div class="ws-kv-row">
+                <span>الدومين المخصص</span>
+                <strong class="text-primary" dir="ltr">{{ ws.server.customDomain }}</strong>
+              </div>
+            }
+          </div>
+
+          <div class="mt-3 pt-2 border-top d-flex justify-content-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadWorkspaceStatus()" [disabled]="isLoadingWorkspace()">
+              <i class="bi bi-arrow-clockwise me-1"></i> تحديث الحالة
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Storage & Resources -->
+        <div class="ws-card">
+          <div class="ws-card-head">
+            <div class="d-flex align-items-center gap-2">
+              <div class="ws-icon ws-icon--blue"><i class="bi bi-pie-chart-fill"></i></div>
+              <div>
+                <h5 class="mb-0 fw-bold">التخزين والموارد</h5>
+                <small class="text-muted">المساحة المستخدمة للصور والملفات</small>
+              </div>
+            </div>
+            <span class="badge bg-light text-dark border fw-bold" dir="ltr">{{ ws.storage.usedMb }} / {{ ws.storage.limitMb }} MB</span>
+          </div>
+
+          <div class="ws-storage-wrap mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">نسبة الاستهلاك</span>
+              <strong dir="ltr">{{ ws.storage.usedPercent }}%</strong>
+            </div>
+            <div class="ws-storage-bar">
+              <div class="ws-storage-fill" [style.width.%]="ws.storage.usedPercent" [class.is-warn]="ws.storage.usedPercent >= 80"></div>
+            </div>
+            <small class="text-muted d-block mt-1">عدد ملفات الوسائط المرفوعة: <strong>{{ ws.storage.mediaFilesCount }}</strong> ملف</small>
+          </div>
+
+          <div class="ws-metrics-row">
+            <div class="ws-mini-stat"><strong>{{ ws.resources.productsCount }}</strong><span>المنتجات</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.categoriesCount }}</strong><span>الأقسام</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.ordersCount }}</strong><span>الطلبات</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.usersCount }}</strong><span>الفريق</span></div>
+          </div>
+        </div>
+
+        <!-- Card 3: Subscription & Hosting Renewal -->
+        <div class="ws-card ws-card--full">
+          <div class="ws-card-head">
+            <div class="d-flex align-items-center gap-2">
+              <div class="ws-icon ws-icon--teal"><i class="bi bi-patch-check-fill"></i></div>
+              <div>
+                <h5 class="mb-0 fw-bold">باقة المتجر وصلاحية الاشتراك</h5>
+                <small class="text-muted">{{ ws.subscription.planLabelAr }}</small>
+              </div>
+            </div>
+            @if (ws.subscription.subscriptionStatus === 'Expired') {
+              <span class="ws-status-pill ws-status-pill--red"><i class="bi bi-exclamation-octagon-fill"></i> منتهي الصلاحية</span>
+            } @else if (ws.subscription.subscriptionStatus === 'GracePeriod' || ws.subscription.subscriptionStatus === 'ExpiringSoon') {
+              <span class="ws-status-pill ws-status-pill--amber"><i class="bi bi-clock-fill"></i> قرب الانتهاء ({{ ws.subscription.daysRemaining ?? 0 }} يوم)</span>
+            } @else {
+              <span class="ws-status-pill ws-status-pill--green"><span class="live-dot-green"></span> اشتراك ساري</span>
+            }
+          </div>
+
+          <div class="ws-sub-grid mb-3">
+            <div class="ws-sub-box">
+              <span>نوع الباقة</span>
+              <strong>{{ ws.subscription.planLabelAr }}</strong>
+            </div>
+            @if (ws.subscription.planStartedAt) {
+              <div class="ws-sub-box">
+                <span>تاريخ التفعيل</span>
+                <strong dir="ltr">{{ ws.subscription.planStartedAt | date:'yyyy/MM/dd' }}</strong>
+              </div>
+            }
+            @if (ws.subscription.effectiveExpiresAt) {
+              <div class="ws-sub-box">
+                <span>{{ ws.subscription.expiryTypeLabelAr || 'تاريخ التجديد' }}</span>
+                <strong dir="ltr">{{ ws.subscription.effectiveExpiresAt | date:'yyyy/MM/dd' }}</strong>
+              </div>
+              <div class="ws-sub-box">
+                <span>المدة المتبقية</span>
+                <strong [class.text-danger]="ws.subscription.subscriptionStatus === 'Expired'" [class.text-success]="ws.subscription.subscriptionStatus === 'Active'">
+                  {{ ws.subscription.daysRemaining !== null && ws.subscription.daysRemaining !== undefined ? (ws.subscription.daysRemaining > 0 ? ws.subscription.daysRemaining + ' يوم' : 'منتهي') : 'غير محدود' }}
+                </strong>
+              </div>
+            }
+          </div>
+
+          <div class="ws-renew-footer">
+            <div class="small text-muted">
+              <i class="bi bi-envelope-check-fill text-primary me-1"></i>
+              تُرسل تنبيهات انتهاء الاشتراك أو الاستضافة تلقائياً على البريد المسجل:
+              <strong dir="ltr" class="text-dark">{{ ws.subscription.ownerEmail || '—' }}</strong>
+            </div>
+            <a [href]="ws.support.whatsAppUrl" target="_blank" rel="noopener noreferrer" class="ws-wa-btn">
+              <i class="bi bi-whatsapp"></i>
+              <span>تواصل مع الدعم للتجديد ({{ ws.support.whatsAppNumber }})</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  @if (isPlatform || activeTab() === 'users') {
   <!-- Role Notice Alert -->
   <div class="role-explanation-card mb-3">
     <div class="d-flex align-items-center gap-3">
@@ -233,6 +394,7 @@
         </div>
       }
     </div>
+  }
   }
 
   <!-- Modal: Add User -->

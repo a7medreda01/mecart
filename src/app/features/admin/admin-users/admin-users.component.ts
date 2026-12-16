@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AdminUserItem } from '../../../core/models/models';
@@ -14,9 +15,13 @@ import { isPlatformContext } from '../../../core/services/store-context';
   styleUrls: ['./admin-users.component.scss']
 })
 export class AdminUsersComponent implements OnInit {
+  private readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
 
+  activeTab = signal<'server' | 'users'>('server');
+  workspaceStatus = signal<any>(null);
+  isLoadingWorkspace = signal<boolean>(false);
   users = signal<AdminUserItem[]>([]);
   isLoading = signal<boolean>(true);
   isSaving = signal<boolean>(false);
@@ -50,6 +55,22 @@ export class AdminUsersComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadUsers();
+    if (!this.isPlatform) {
+      this.loadWorkspaceStatus();
+    }
+  }
+
+  loadWorkspaceStatus(): void {
+    this.isLoadingWorkspace.set(true);
+    this.api.get<any>('admin/workspace-status').subscribe({
+      next: (data) => {
+        this.workspaceStatus.set(data);
+        this.isLoadingWorkspace.set(false);
+      },
+      error: () => {
+        this.isLoadingWorkspace.set(false);
+      }
+    });
   }
 
   loadUsers(): void {

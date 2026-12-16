@@ -14,7 +14,18 @@ export interface StoreTenant {
   subdomain: string;
   customDomain?: string;
   businessDomain: 'Supermarket' | 'Restaurant' | 'Pharmacy' | 'AutoParts' | 'Electronics' | 'GeneralRetail';
-  plan: 'Trial' | 'Growth' | 'Pro' | 'Enterprise';
+  plan: 'Trial' | 'Monthly' | 'Ownership' | string;
+  planLabelAr?: string;
+  planStartedAt?: string | null;
+  planExpiresAt?: string | null;
+  hostingExpiresAt?: string | null;
+  effectiveExpiresAt?: string | null;
+  daysRemaining?: number | null;
+  subscriptionStatus?: 'Active' | 'ExpiringSoon' | 'GracePeriod' | 'Expired';
+  gracePeriodDays?: number;
+  expiryTypeLabelAr?: string;
+  lastExpiryReminderStage?: string | null;
+  lastExpiryReminderSentAt?: string | null;
   status: 'Active' | 'Suspended' | 'Pending';
   productsCount: number;
   ownerPhone: string;
@@ -60,7 +71,7 @@ export class AdminStoresComponent implements OnInit {
     customDomain: '',
     businessDomain: 'GeneralRetail' as StoreTenant['businessDomain'],
     activityPreset: 'all',
-    plan: 'Growth' as const,
+    plan: 'Trial' as 'Trial' | 'Monthly' | 'Ownership',
     seedTemplate: 'empty',
     ownerPhone: '',
     ownerEmail: '',
@@ -116,11 +127,24 @@ export class AdminStoresComponent implements OnInit {
   ];
 
   plansList = [
-    { id: 'Trial', label: 'باقة تجريبية (14 يوم مجاناً)' },
-    { id: 'Growth', label: 'باقة النمو (Growth) — 39$/شهرياً' },
-    { id: 'Pro', label: 'باقة المحترفين (Pro) — 79$/شهرياً' },
-    { id: 'Enterprise', label: 'باقة المؤسسات (Enterprise) — مخصصة' }
+    { id: 'Trial' as const, label: 'تجريبية (14 يوم مجاناً)', desc: 'تجربة كاملة للمتجر والدومين المخصص لمدة 14 يوماً', icon: 'bi-clock-history' },
+    { id: 'Monthly' as const, label: 'شهرية (اشتراك شهري)', desc: 'اشتراك شهري مرن مع تجديد كل 30 يوماً', icon: 'bi-calendar2-check' },
+    { id: 'Ownership' as const, label: 'شراء / تمليك كامل (+ استضافة سنة مجاناً)', desc: 'ملكية دائمة للمتجر مع استضافة 365 يوماً مجاناً وتجديد الاستضافة سنوياً فقط', icon: 'bi-patch-check-fill' }
   ];
+
+  getPlanSummaryHint(plan: string): string {
+    const now = new Date();
+    const target = new Date(now);
+    if (plan === 'Trial') target.setDate(target.getDate() + 14);
+    else if (plan === 'Ownership') target.setDate(target.getDate() + 365);
+    else target.setDate(target.getDate() + 30);
+    const formatted = target.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    return plan === 'Ownership'
+      ? `تمليك مدى الحياة — الاستضافة المجانية سارية حتى ${formatted}`
+      : plan === 'Trial'
+        ? `فترة تجربة 14 يوم — تنتهي بتاريخ ${formatted}`
+        : `اشتراك شهري 30 يوم — يتجدد بتاريخ ${formatted}`;
+  }
 
   filteredStores = computed(() => {
     let list = this.stores();
@@ -141,7 +165,9 @@ export class AdminStoresComponent implements OnInit {
       list = list.filter(s => s.businessDomain === domain);
     }
 
-    if (status !== 'all') {
+    if (status === 'Expiring') {
+      list = list.filter(s => s.subscriptionStatus === 'ExpiringSoon' || s.subscriptionStatus === 'GracePeriod' || s.subscriptionStatus === 'Expired');
+    } else if (status !== 'all') {
       list = list.filter(s => s.status === status);
     }
 
@@ -179,7 +205,7 @@ export class AdminStoresComponent implements OnInit {
       customDomain: '',
       businessDomain: 'GeneralRetail',
       activityPreset: 'all',
-      plan: 'Growth',
+      plan: 'Trial',
       seedTemplate: 'empty',
       ownerPhone: '',
       ownerEmail: '',
