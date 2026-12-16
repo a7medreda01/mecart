@@ -4,12 +4,12 @@
     <div>
       <h1 class="page-heading">
         <i class="bi text-primary me-2" [class.bi-hdd-stack-fill]="!isPlatform" [class.bi-people-fill]="isPlatform"></i>
-        <span>{{ isPlatform ? 'فريق العمل' : 'الفريق والسيرفر والاشتراك' }}</span>
+        <span>{{ isPlatform ? 'فريق العمل' : 'السيرفر والمستخدمين' }}</span>
       </h1>
-      <p class="page-sub">{{ isPlatform ? 'إدارة المديرين والموظفين وصلاحياتهم' : 'متابعة حالة السيرفر، مساحة التخزين، صلاحية الباقة، وإدارة فريق العمل' }}</p>
+      <p class="page-sub">{{ isPlatform ? 'إدارة المديرين والموظفين وصلاحياتهم' : 'متابعة حالة السيرفر، مساحة التخزين، ميعاد التجديد، وإدارة فريق العمل' }}</p>
     </div>
     @if (isPlatform || activeTab() === 'users') {
-      <button type="button" class="btn-primary" (click)="openAddModal()">
+      <button type="button" class="btn-primary btn-add-user" (click)="openAddModal()">
         <i class="bi bi-person-plus-fill me-1"></i>
         <span>إضافة مستخدم</span>
       </button>
@@ -177,16 +177,17 @@
   @if (isPlatform || activeTab() === 'users') {
   <!-- Role Notice Alert -->
   <div class="role-explanation-card mb-3">
-    <div class="d-flex align-items-center gap-3">
-      <div class="info-icon">
-        <i class="bi bi-shield-check"></i>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <div class="info-icon">
+          <i class="bi bi-shield-check"></i>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2 small text-muted">
+          <span class="role-chip"><strong>المدير:</strong> كامل الصلاحيات وإدارة الفريق</span>
+          <span class="role-chip"><strong>الموظف:</strong> إدارة الطلبات والمنتجات فقط</span>
+        </div>
       </div>
-      <div>
-        <ul class="role-list mb-0">
-          <li><strong>المدير:</strong> كامل الصلاحيات وإدارة الفريق.</li>
-          <li><strong>الموظف:</strong> إدارة الطلبات والمنتجات فقط.</li>
-        </ul>
-      </div>
+      <span class="badge bg-light text-dark border fw-bold">إجمالي المستخدمين: {{ users().length }}</span>
     </div>
   </div>
 

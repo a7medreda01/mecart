@@ -82,13 +82,13 @@ export class AdminLayoutComponent implements OnInit {
       { path: 'analytics', icon: 'graph-up', label: 'الزيارات والتحليلات' },
       { path: 'notifications', icon: 'bell', label: 'الإشعارات وواتساب' },
       { path: 'settings', icon: 'sliders', label: 'إعدادات المتجر' },
-      { path: 'users', icon: 'hdd-stack', label: 'الفريق والسيرفر والاشتراك' }
+      { path: 'users', icon: 'hdd-stack', label: 'السيرفر والمستخدمين' }
     ];
   });
 
   get pageTitle(): string {
     const path = this.router.url.split('?')[0].split('/').pop();
-    return ({ stores: 'المتاجر', dashboard: 'نظرة عامة', packages: 'القوالب والبيانات', users: this.isPlatform() ? 'المستخدمين والصلاحيات' : 'الفريق والسيرفر والاشتراك' } as Record<string, string>)[path || '']
+    return ({ stores: 'المتاجر', dashboard: 'نظرة عامة', packages: 'القوالب والبيانات', users: this.isPlatform() ? 'المستخدمين والصلاحيات' : 'السيرفر والمستخدمين' } as Record<string, string>)[path || '']
       || this.storeLinks().find(link => link.path === path)?.label || 'لوحة الإدارة';
   }
 
