@@ -260,6 +260,13 @@ export class AdminUsersComponent implements OnInit {
     document.body.removeChild(textArea);
   }
 
+  supportWhatsAppUrl(ws: any): string {
+    const storeName = ws?.server?.storeName || '';
+    const subdomain = ws?.server?.subdomain || '';
+    const text = `السلام عليكم، أرغب في تجديد/ترقية باقة متجر ${storeName} (${subdomain}).`;
+    return `https://wa.me/201080225502?text=${encodeURIComponent(text)}`;
+  }
+
   shareViaWhatsApp(link: string, name: string): void {
     const msg = `مرحباً ${name}، تم إنشاء حساب لك في لوحة تحكم المتجر. يمكنك تفعيل حسابك وتعيين كلمة المرور عبر الرابط التالي:\n${link}`;
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;

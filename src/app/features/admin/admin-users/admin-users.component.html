@@ -159,14 +159,9 @@
           </div>
 
           <div class="ws-renew-footer">
-            <div class="small text-muted">
-              <i class="bi bi-envelope-check-fill text-primary me-1"></i>
-              تُرسل تنبيهات انتهاء الاشتراك أو الاستضافة تلقائياً على البريد المسجل:
-              <strong dir="ltr" class="text-dark">{{ ws.subscription.ownerEmail || '—' }}</strong>
-            </div>
-            <a [href]="ws.support.whatsAppUrl" target="_blank" rel="noopener noreferrer" class="ws-wa-btn">
+            <a [href]="supportWhatsAppUrl(ws)" target="_blank" rel="noopener noreferrer" class="ws-wa-btn">
               <i class="bi bi-whatsapp"></i>
-              <span>تواصل مع الدعم للتجديد ({{ ws.support.whatsAppNumber }})</span>
+              <span>تواصل مع الدعم للتجديد</span>
             </a>
           </div>
         </div>

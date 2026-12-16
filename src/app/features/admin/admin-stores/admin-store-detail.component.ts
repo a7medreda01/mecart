@@ -19,11 +19,12 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly store = computed(() => this.stores().find(s => s.id === this.route.snapshot.paramMap.get('id')));
+  readonly activeTab = signal<'overview' | 'subscription' | 'domains' | 'operations' | 'danger'>('overview');
 
   // Registry Details Edit
   editing = false;
   saving = false;
-  draft = { name: '', plan: 'Growth', ownerPhone: '', ownerEmail: '' };
+  draft = { name: '', plan: 'Trial', ownerPhone: '', ownerEmail: '' };
 
   // Subdomain Management
   subdomainInput = '';
@@ -300,13 +301,28 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
     });
   }
 
-  // --- Registry Details ---
+  // --- Plan Helpers & Registry Details ---
+  normalizePlan(plan?: string | null): 'Trial' | 'Monthly' | 'Ownership' {
+    const p = (plan || '').trim().toLowerCase();
+    if (p === 'trial') return 'Trial';
+    if (p === 'ownership') return 'Ownership';
+    return 'Monthly';
+  }
+
+  getRenewalLabel(s: StoreTenant): string {
+    if (s.expiryTypeLabelAr) return s.expiryTypeLabelAr;
+    const p = this.normalizePlan(s.plan);
+    if (p === 'Trial') return 'انتهاء الفترة التجريبية (14 يوم)';
+    if (p === 'Ownership') return 'تجديد الاستضافة السنوية';
+    return 'تجديد الاشتراك الشهري';
+  }
+
   editDetails(): void {
     const s = this.store();
     if (s) {
       this.draft = {
         name: s.name,
-        plan: s.plan,
+        plan: this.normalizePlan(s.plan),
         ownerPhone: s.ownerPhone || '',
         ownerEmail: s.ownerEmail || ''
       };

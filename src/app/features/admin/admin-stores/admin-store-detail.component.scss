@@ -1195,3 +1195,31 @@
   .support-action-banner .btn { min-height: 46px; justify-content: center; }
 }
 .domain-disclosure-body > .domain-sub-section > .section-badge-title { display: none; }
+
+/* Tabs Navigation & Subscription Summary */
+.expiry-pill { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #ecfdf5; color: #059669; }
+.expiry-pill.warn { background: #fffbeb; color: #b45309; }
+.expiry-pill.expired { background: #fef2f2; color: #dc2626; }
+.store-detail-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 6px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(15,23,42,.03); }
+.store-tab-btn { border: none; background: transparent; padding: 10px 16px; border-radius: 11px; font-weight: 700; font-size: 13.5px; color: #475569; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; outline: none; transition: background .15s, color .15s; }
+.store-tab-btn:hover { background: #f8fafc; color: #0f172a; }
+.store-tab-btn:focus-visible { box-shadow: 0 0 0 2px #93c5fd; }
+.store-tab-btn.active { background: #0a3d62; color: #fff; box-shadow: 0 2px 8px rgba(10,61,98,.2); }
+.store-tab-btn.danger-tab { color: #b91c1c; }
+.store-tab-btn.danger-tab:hover { background: #fef2f2; }
+.store-tab-btn.danger-tab.active { background: #dc2626; color: #fff; box-shadow: 0 2px 8px rgba(220,38,38,.2); }
+.tab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.tab-dot.ok { background: #10b981; }
+.tab-dot.warn { background: #f59e0b; }
+.tab-dot.danger { background: #ef4444; }
+.tab-panel-single { display: block; }
+.sub-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.sub-stat-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.sub-stat-box.warn { background: #fffbeb; border-color: #fde68a; }
+.sub-stat-box.danger { background: #fef2f2; border-color: #fecaca; }
+.sub-stat-label { font-size: 12px; color: #64748b; font-weight: 600; }
+.sub-stat-value { font-size: 15px; color: #0f172a; font-weight: 800; }
+.sub-section-heading { font-size: 13.5px; font-weight: 700; color: #334155; margin: 0 0 10px; }
+.sub-email-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+@media (max-width: 768px) { .sub-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .sub-summary-grid { grid-template-columns: 1fr; } }

@@ -34,7 +34,13 @@
         <p class="store-meta-line">
           <span class="domain-pill">{{ getDomainLabel(s.businessDomain) }}</span>
           <span class="sep">•</span>
-          <span class="plan-tag">باقة: {{ s.plan }}</span>
+          <span class="plan-tag">{{ s.planLabelAr || s.plan }}</span>
+          @if (s.id !== '1' && s.daysRemaining !== null && s.daysRemaining !== undefined) {
+            <span class="sep">•</span>
+            <span class="expiry-pill" [class.warn]="s.daysRemaining <= 7 && s.daysRemaining > 0" [class.expired]="s.daysRemaining <= 0">
+              {{ s.daysRemaining > 0 ? ('متبقي ' + s.daysRemaining + ' يوم') : 'انتهى الاشتراك' }}
+            </span>
+          }
           <span class="sep">•</span>
           <span class="products-count">{{ s.productsCount }} منتج</span>
         </p>
@@ -68,233 +74,351 @@
       </div>
     </header>
 
-    <!-- Cards Grid -->
-    <div class="cards-grid">
+    <!-- Navigation Tabs -->
+    <nav class="store-detail-tabs" role="tablist" aria-label="أقسام إدارة المتجر">
+      <button
+        type="button"
+        role="tab"
+        class="store-tab-btn"
+        [class.active]="activeTab() === 'overview'"
+        [attr.aria-selected]="activeTab() === 'overview'"
+        (click)="activeTab.set('overview')"
+      >
+        <i class="bi bi-shop"></i>
+        <span>بيانات المتجر</span>
+      </button>
 
-      <!-- Card 1: Store Registry & Identity -->
-      <section class="admin-card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <h2>بيانات وهوية سجل المتجر</h2>
-          </div>
-          @if (!editing) {
-            <button class="btn btn-sm btn-outline" (click)="editDetails()">
-              تعديل البيانات
-            </button>
-          }
-        </div>
-
-        @if (editing) {
-          <form class="edit-details-form" (ngSubmit)="saveDetails()">
-            <div class="form-group">
-              <label for="storeNameInput">اسم المتجر</label>
-              <input id="storeNameInput" name="name" [(ngModel)]="draft.name" required maxlength="150">
-            </div>
-
-            <div class="form-group">
-              <label for="storePlanSelect">الباقة</label>
-              <select id="storePlanSelect" name="plan" [(ngModel)]="draft.plan">
-                <option value="Trial">تجريبية (14 يوم مجاناً)</option>
-                <option value="Monthly">باقة شهرية (اشتراك شهري)</option>
-                <option value="Ownership">شراء وتمليك كامل (+ استضافة سنة مجاناً)</option>
-              </select>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="ownerPhoneInput">هاتف المالك</label>
-                <input id="ownerPhoneInput" name="phone" [(ngModel)]="draft.ownerPhone" maxlength="40" dir="ltr" placeholder="+20...">
-              </div>
-              <div class="form-group">
-                <label for="ownerEmailInput">بريد المالك</label>
-                <input id="ownerEmailInput" type="email" name="email" [(ngModel)]="draft.ownerEmail" maxlength="254" dir="ltr" placeholder="owner@example.com">
-              </div>
-            </div>
-
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit" [disabled]="saving">
-                {{ saving ? 'جارٍ الحفظ…' : 'حفظ التعديلات' }}
-              </button>
-              <button class="btn btn-outline" type="button" (click)="editing = false" [disabled]="saving">
-                إلغاء
-              </button>
-            </div>
-          </form>
-        } @else {
-          <dl class="details-list">
-            <div class="detail-item">
-              <dt>اسم المتجر</dt>
-              <dd><strong>{{ s.name }}</strong></dd>
-            </div>
-            <div class="detail-item">
-              <dt>نوع النشاط</dt>
-              <dd>{{ getDomainLabel(s.businessDomain) }}</dd>
-            </div>
-            <div class="detail-item">
-              <dt>الباقة الحالية</dt>
-              <dd><span class="badge-plan">{{ s.planLabelAr || s.plan }}</span></dd>
-            </div>
-            @if (s.id !== '1') {
-              <div class="detail-item">
-                <dt>حالة الصلاحية</dt>
-                <dd>
-                  @if (s.subscriptionStatus === 'Expired') { <span class="badge bg-danger">منتهي</span> }
-                  @else if (s.subscriptionStatus === 'GracePeriod') { <span class="badge bg-warning text-dark">فترة سماح</span> }
-                  @else if (s.subscriptionStatus === 'ExpiringSoon') { <span class="badge bg-warning text-dark">قرب الانتهاء ({{ s.daysRemaining }} يوم)</span> }
-                  @else { <span class="badge bg-success">ساري @if (s.daysRemaining !== null && s.daysRemaining !== undefined) { ({{ s.daysRemaining }} يوم) }</span> }
-                </dd>
-              </div>
-              @if (s.effectiveExpiresAt) {
-                <div class="detail-item">
-                  <dt>{{ s.expiryTypeLabelAr || 'تاريخ الاستحقاق' }}</dt>
-                  <dd dir="ltr">{{ s.effectiveExpiresAt | date:'yyyy/MM/dd' }}</dd>
-                </div>
-              }
-            }
-            <div class="detail-item">
-              <dt>إجمالي المنتجات</dt>
-              <dd>{{ s.productsCount }} منتج</dd>
-            </div>
-            <div class="detail-item">
-              <dt>تاريخ الإنشاء</dt>
-              <dd>{{ s.createdAt | date:'yyyy/MM/dd - hh:mm a' }}</dd>
-            </div>
-            <div class="detail-item">
-              <dt>هاتف المالك</dt>
-              <dd dir="ltr">{{ s.ownerPhone || 'غير مسجل' }}</dd>
-            </div>
-            <div class="detail-item">
-              <dt>بريد المالك</dt>
-              <dd dir="ltr">{{ s.ownerEmail || 'غير مسجل' }}</dd>
-            </div>
-          </dl>
-        }
-      </section>
-
-      <!-- Card 1.5: Subscription & Hosting Management -->
       @if (s.id !== '1') {
+        <button
+          type="button"
+          role="tab"
+          class="store-tab-btn"
+          [class.active]="activeTab() === 'subscription'"
+          [attr.aria-selected]="activeTab() === 'subscription'"
+          (click)="activeTab.set('subscription')"
+        >
+          <i class="bi bi-calendar2-check"></i>
+          <span>الاشتراك والباقة</span>
+          @if (s.subscriptionStatus === 'Expired' || s.subscriptionStatus === 'GracePeriod') {
+            <span class="tab-dot danger" title="يحتاج تجديد"></span>
+          } @else if (s.subscriptionStatus === 'ExpiringSoon') {
+            <span class="tab-dot warn" title="قرب الانتهاء"></span>
+          } @else {
+            <span class="tab-dot ok" title="ساري"></span>
+          }
+        </button>
+      }
+
+      <button
+        type="button"
+        role="tab"
+        class="store-tab-btn"
+        [class.active]="activeTab() === 'domains'"
+        [attr.aria-selected]="activeTab() === 'domains'"
+        (click)="activeTab.set('domains')"
+      >
+        <i class="bi bi-globe2"></i>
+        <span>النطاقات والدومين</span>
+        @if (s.customDomain) {
+          <span class="tab-dot ok" title="دومين مخصص مربوط"></span>
+        }
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="store-tab-btn"
+        [class.active]="activeTab() === 'operations'"
+        [attr.aria-selected]="activeTab() === 'operations'"
+        (click)="activeTab.set('operations')"
+      >
+        <i class="bi bi-sliders2"></i>
+        <span>الدعم والبيانات</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="store-tab-btn danger-tab"
+        [class.active]="activeTab() === 'danger'"
+        [attr.aria-selected]="activeTab() === 'danger'"
+        (click)="activeTab.set('danger')"
+      >
+        <i class="bi bi-shield-exclamation"></i>
+        <span>العمليات الحساسة</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: Overview & Store Registry -->
+    @if (activeTab() === 'overview') {
+      <div class="tab-panel-single" role="tabpanel">
+        <section class="admin-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <h2>بيانات وهوية سجل المتجر</h2>
+            </div>
+            @if (!editing) {
+              <div class="d-flex flex-wrap gap-2">
+                @if (s.id !== '1') {
+                  <button type="button" class="btn btn-sm btn-outline" (click)="activeTab.set('subscription')">
+                    <i class="bi bi-calendar2-check"></i> إدارة الاشتراك
+                  </button>
+                }
+                <button type="button" class="btn btn-sm btn-outline" (click)="editDetails()">
+                  تعديل البيانات
+                </button>
+              </div>
+            }
+          </div>
+
+          @if (editing) {
+            <form class="edit-details-form" (ngSubmit)="saveDetails()">
+              <div class="form-group">
+                <label for="storeNameInput">اسم المتجر</label>
+                <input id="storeNameInput" name="name" [(ngModel)]="draft.name" required maxlength="150">
+              </div>
+
+              <div class="form-group">
+                <label for="storePlanSelect">الباقة</label>
+                <select id="storePlanSelect" name="plan" [(ngModel)]="draft.plan">
+                  <option value="Trial">تجريبية (14 يوم مجاناً)</option>
+                  <option value="Monthly">باقة شهرية (اشتراك شهري)</option>
+                  <option value="Ownership">شراء وتمليك كامل (+ استضافة سنة مجاناً)</option>
+                </select>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="ownerPhoneInput">هاتف المالك</label>
+                  <input id="ownerPhoneInput" name="phone" [(ngModel)]="draft.ownerPhone" maxlength="40" dir="ltr" placeholder="+20...">
+                </div>
+                <div class="form-group">
+                  <label for="ownerEmailInput">بريد المالك</label>
+                  <input id="ownerEmailInput" type="email" name="email" [(ngModel)]="draft.ownerEmail" maxlength="254" dir="ltr" placeholder="owner@example.com">
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" [disabled]="saving">
+                  {{ saving ? 'جارٍ الحفظ…' : 'حفظ التعديلات' }}
+                </button>
+                <button class="btn btn-outline" type="button" (click)="editing = false" [disabled]="saving">
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          } @else {
+            <dl class="details-list">
+              <div class="detail-item">
+                <dt>اسم المتجر</dt>
+                <dd><strong>{{ s.name }}</strong></dd>
+              </div>
+              <div class="detail-item">
+                <dt>نوع النشاط</dt>
+                <dd>{{ getDomainLabel(s.businessDomain) }}</dd>
+              </div>
+              <div class="detail-item">
+                <dt>الباقة الحالية</dt>
+                <dd><span class="badge-plan">{{ s.planLabelAr || s.plan }}</span></dd>
+              </div>
+              @if (s.id !== '1') {
+                <div class="detail-item">
+                  <dt>حالة الصلاحية</dt>
+                  <dd>
+                    @if (s.subscriptionStatus === 'Expired') { <span class="badge bg-danger">منتهي</span> }
+                    @else if (s.subscriptionStatus === 'GracePeriod') { <span class="badge bg-warning text-dark">فترة سماح</span> }
+                    @else if (s.subscriptionStatus === 'ExpiringSoon') { <span class="badge bg-warning text-dark">قرب الانتهاء ({{ s.daysRemaining }} يوم)</span> }
+                    @else { <span class="badge bg-success">ساري @if (s.daysRemaining !== null && s.daysRemaining !== undefined) { ({{ s.daysRemaining }} يوم) }</span> }
+                  </dd>
+                </div>
+                @if (s.effectiveExpiresAt) {
+                  <div class="detail-item">
+                    <dt>{{ getRenewalLabel(s) }}</dt>
+                    <dd dir="ltr">{{ s.effectiveExpiresAt | date:'yyyy/MM/dd' }}</dd>
+                  </div>
+                }
+              }
+              <div class="detail-item">
+                <dt>إجمالي المنتجات</dt>
+                <dd>{{ s.productsCount }} منتج</dd>
+              </div>
+              <div class="detail-item">
+                <dt>تاريخ الإنشاء</dt>
+                <dd>{{ s.createdAt | date:'yyyy/MM/dd - hh:mm a' }}</dd>
+              </div>
+              <div class="detail-item">
+                <dt>هاتف المالك</dt>
+                <dd dir="ltr">{{ s.ownerPhone || 'غير مسجل' }}</dd>
+              </div>
+              <div class="detail-item">
+                <dt>بريد المالك</dt>
+                <dd dir="ltr">{{ s.ownerEmail || 'غير مسجل' }}</dd>
+              </div>
+            </dl>
+          }
+        </section>
+      </div>
+    }
+
+    <!-- Tab 2: Dedicated Subscriptions & Hosting -->
+    @if (activeTab() === 'subscription' && s.id !== '1') {
+      <div class="tab-panel-single" role="tabpanel">
         <section class="admin-card">
           <div class="card-header">
             <div class="card-title-group">
               <i class="bi bi-calendar2-check-fill text-primary fs-5"></i>
-              <h2>إدارة الباقة والاستضافة والتنبيهات</h2>
+              <h2>إدارة الاشتراك والباقة والاستضافة</h2>
+            </div>
+            @if (s.subscriptionStatus === 'Expired') {
+              <span class="badge bg-danger px-3 py-2">الاشتراك منتهي</span>
+            } @else if (s.subscriptionStatus === 'GracePeriod') {
+              <span class="badge bg-warning text-dark px-3 py-2">فترة سماح</span>
+            } @else if (s.subscriptionStatus === 'ExpiringSoon') {
+              <span class="badge bg-warning text-dark px-3 py-2">قرب الانتهاء</span>
+            } @else {
+              <span class="badge bg-success px-3 py-2">اشتراك ساري</span>
+            }
+          </div>
+
+          <!-- 4-Card Subscription Summary -->
+          <div class="sub-summary-grid">
+            <div class="sub-stat-box">
+              <span class="sub-stat-label">الباقة الحالية</span>
+              <strong class="sub-stat-value">{{ s.planLabelAr || s.plan }}</strong>
+            </div>
+            <div class="sub-stat-box">
+              <span class="sub-stat-label">تاريخ بدء التفعيل</span>
+              <strong class="sub-stat-value" dir="ltr">{{ (s.planStartedAt || s.createdAt) | date:'yyyy/MM/dd' }}</strong>
+            </div>
+            <div class="sub-stat-box">
+              <span class="sub-stat-label">{{ getRenewalLabel(s) }}</span>
+              <strong class="sub-stat-value" dir="ltr">{{ s.effectiveExpiresAt ? (s.effectiveExpiresAt | date:'yyyy/MM/dd') : '—' }}</strong>
+            </div>
+            <div class="sub-stat-box" [class.warn]="s.daysRemaining != null && s.daysRemaining <= 7 && s.daysRemaining > 0" [class.danger]="s.daysRemaining != null && s.daysRemaining <= 0">
+              <span class="sub-stat-label">المدة المتبقية</span>
+              <strong class="sub-stat-value">
+                @if (s.daysRemaining !== null && s.daysRemaining !== undefined) {
+                  {{ s.daysRemaining > 0 ? (s.daysRemaining + ' يوم') : (s.daysRemaining === 0 ? 'ينتهي اليوم' : 'منتهي') }}
+                } @else {
+                  —
+                }
+              </strong>
             </div>
           </div>
 
-          <dl class="details-list mb-3">
-            <div class="detail-item">
-              <dt>نوع الباقة</dt>
-              <dd><strong>{{ s.planLabelAr || s.plan }}</strong></dd>
+          <!-- Renewal & Upgrade Quick Actions -->
+          <div class="sub-actions-section">
+            <h3 class="sub-section-heading">إجراءات التجديد والترقية السريعة</h3>
+            <div class="d-flex flex-wrap gap-2">
+              @if (normalizePlan(s.plan) === 'Trial') {
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('extend_trial')">
+                  <i class="bi bi-plus-circle me-1"></i> تمديد التجربة (+7 أيام)
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
+                  <i class="bi bi-calendar-check me-1"></i> تفعيل اشتراك شهري (+30 يوم)
+                </button>
+              } @else if (normalizePlan(s.plan) === 'Ownership') {
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_hosting_year')">
+                  <i class="bi bi-arrow-repeat me-1"></i> تجديد الاستضافة السنوية (+سنة)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
+                  <i class="bi bi-calendar-check me-1"></i> التحويل لاشتراك شهري (+30 يوم)
+                </button>
+              } @else {
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_month')">
+                  <i class="bi bi-arrow-repeat me-1"></i> تجديد الاشتراك الشهري (+30 يوم)
+                </button>
+              }
+
+              @if (normalizePlan(s.plan) !== 'Ownership') {
+                <button type="button" class="btn btn-sm btn-success" [disabled]="subBusy" (click)="manageSubscription('upgrade_ownership')">
+                  <i class="bi bi-patch-check-fill me-1"></i> ترقية لتمليك كامل (+سنة استضافة مجاناً)
+                </button>
+              }
             </div>
-            @if (s.planStartedAt) {
-              <div class="detail-item">
-                <dt>تاريخ التفعيل</dt>
-                <dd dir="ltr">{{ s.planStartedAt | date:'yyyy/MM/dd' }}</dd>
-              </div>
-            }
-            @if (s.effectiveExpiresAt) {
-              <div class="detail-item">
-                <dt>{{ s.expiryTypeLabelAr || 'تاريخ التجديد' }}</dt>
-                <dd dir="ltr">{{ s.effectiveExpiresAt | date:'yyyy/MM/dd' }}</dd>
-              </div>
-            }
-            @if (s.lastExpiryReminderSentAt) {
-              <div class="detail-item">
-                <dt>آخر تذكير بالإيميل</dt>
-                <dd dir="ltr">{{ s.lastExpiryReminderSentAt | date:'yyyy/MM/dd HH:mm' }}</dd>
-              </div>
-            }
-          </dl>
+          </div>
 
-          <div class="d-flex flex-wrap gap-2">
-            @if (s.plan === 'Trial') {
-              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('extend_trial')">
-                <i class="bi bi-plus-circle me-1"></i> تمديد التجربة (+7 أيام)
-              </button>
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
-                <i class="bi bi-calendar-check me-1"></i> تفعيل اشتراك شهري (+30 يوم)
-              </button>
-            } @else if (s.plan === 'Ownership') {
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_hosting_year')">
-                <i class="bi bi-arrow-repeat me-1"></i> تجديد الاستضافة السنوية (+سنة)
-              </button>
-            } @else {
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_month')">
-                <i class="bi bi-arrow-repeat me-1"></i> تجديد الاشتراك الشهري (+30 يوم)
-              </button>
-            }
+          <hr class="card-divider">
 
-            @if (s.plan !== 'Ownership') {
-              <button type="button" class="btn btn-sm btn-success" [disabled]="subBusy" (click)="manageSubscription('upgrade_ownership')">
-                <i class="bi bi-patch-check-fill me-1"></i> ترقية لتمليك كامل (+سنة استضافة مجاناً)
-              </button>
-            }
-
-            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="emailBusy" (click)="sendExpiryEmail()">
-              <i class="bi bi-envelope-fill me-1"></i> {{ emailBusy ? 'جاري الإرسال...' : 'إرسال تذكير بالإيميل للعميل' }}
+          <!-- Email Reminder Row -->
+          <div class="sub-email-row">
+            <div>
+              <strong>تنبيهات انتهاء الصلاحية عبر البريد الإلكتروني</strong>
+              <p class="section-desc mb-0">
+                البريد المسجل للمالك: <strong dir="ltr">{{ s.ownerEmail || 'غير مسجل' }}</strong>
+                @if (s.lastExpiryReminderSentAt) {
+                  <span> — آخر تذكير: <span dir="ltr">{{ s.lastExpiryReminderSentAt | date:'yyyy/MM/dd HH:mm' }}</span></span>
+                }
+              </p>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline" [disabled]="emailBusy || !s.ownerEmail" (click)="sendExpiryEmail()">
+              <i class="bi bi-envelope-fill"></i> {{ emailBusy ? 'جاري الإرسال...' : 'إرسال تذكير بالإيميل للعميل' }}
             </button>
           </div>
         </section>
-      }
+      </div>
+    }
 
-      <!-- Card 2: Domains & Subdomain Management -->
-      <section class="admin-card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="2" y1="12" x2="22" y2="12"></line>
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-            </svg>
-            <h2>إدارة النطاقات والدومين</h2>
-          </div>
-        </div>
-
-        <!-- 2.1 Subdomain Management -->
-        <div class="domain-sub-section">
-          <div class="section-badge-title">
-            <span class="sub-num">1</span>
-            <h3>النطاق الفرعي للمتجر (Subdomain)</h3>
-          </div>
-          <p class="section-desc">
-            الرابط السريع للمتجر على منصة مي كارت. يمكنك تغييره في أي وقت، وسيتم تحديث رابط المتجر ولوحة تحكم المالك فوراً.
-          </p>
-
-          <div class="subdomain-change-box">
-            <div class="input-with-affix" dir="ltr">
-              <input
-                type="text"
-                [(ngModel)]="subdomainInput"
-                placeholder="slug"
-                [disabled]="subdomainBusy || s.id === '1'"
-                class="subdomain-input"
-              >
-              <span class="affix-suffix">.mecart.app</span>
+    <!-- Tab 3: Domains & Custom Domain -->
+    @if (activeTab() === 'domains') {
+      <div class="tab-panel-single" role="tabpanel">
+        <section class="admin-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <h2>إدارة النطاقات والدومين</h2>
             </div>
-            <button
-              class="btn btn-primary"
-              (click)="updateSubdomain()"
-              [disabled]="subdomainBusy || !subdomainInput.trim() || subdomainInput.trim() === s.subdomain"
-            >
-              {{ subdomainBusy ? 'جارٍ التحديث…' : 'تحديث النطاق الفرعي' }}
-            </button>
           </div>
-          <div class="current-url-display">
-            <span>الرابط الحالي:</span>
-            <a [href]="storeUrl(s)" target="_blank" rel="noopener" dir="ltr">
-              https://{{ s.subdomain }}.mecart.app
-            </a>
+
+          <!-- 2.1 Subdomain Management -->
+          <div class="domain-sub-section">
+            <div class="section-badge-title">
+              <span class="sub-num">1</span>
+              <h3>النطاق الفرعي للمتجر (Subdomain)</h3>
+            </div>
+            <p class="section-desc">
+              الرابط السريع للمتجر على منصة مي كارت. يمكنك تغييره في أي وقت، وسيتم تحديث رابط المتجر ولوحة تحكم المالك فوراً.
+            </p>
+
+            <div class="subdomain-change-box">
+              <div class="input-with-affix" dir="ltr">
+                <input
+                  type="text"
+                  [(ngModel)]="subdomainInput"
+                  placeholder="slug"
+                  [disabled]="subdomainBusy || s.id === '1'"
+                  class="subdomain-input"
+                >
+                <span class="affix-suffix">.mecart.app</span>
+              </div>
+              <button
+                class="btn btn-primary"
+                (click)="updateSubdomain()"
+                [disabled]="subdomainBusy || !subdomainInput.trim() || subdomainInput.trim() === s.subdomain"
+              >
+                {{ subdomainBusy ? 'جارٍ التحديث…' : 'تحديث النطاق الفرعي' }}
+              </button>
+            </div>
+            <div class="current-url-display">
+              <span>الرابط الحالي:</span>
+              <a [href]="storeUrl(s)" target="_blank" rel="noopener" dir="ltr">
+                https://{{ s.subdomain }}.mecart.app
+              </a>
+            </div>
           </div>
-        </div>
 
-        <hr class="card-divider">
+          <hr class="card-divider">
 
-        <!-- 2.2 Custom Domain Management -->
-        <details class="domain-disclosure">
+          <!-- 2.2 Custom Domain Management -->
+          <details class="domain-disclosure" open>
           <summary class="domain-disclosure-summary">
             <span class="domain-disclosure-icon"><i class="bi bi-globe2"></i></span>
             <span class="domain-disclosure-copy"><strong>الدومين المخصص</strong><small>ربط نطاق المتجر وإدارة سجلات DNS</small></span>
@@ -525,9 +649,14 @@
           </div>
         </details>
       </section>
+      </div>
+    }
 
-      <!-- Card 3: Store Access & Support -->
-      <section class="admin-card">
+    <!-- Tab 4: Support & Backup Operations -->
+    @if (activeTab() === 'operations') {
+      <div class="cards-grid" role="tabpanel">
+        <!-- Card 3: Store Access & Support -->
+        <section class="admin-card">
         <div class="card-header">
           <div class="card-title-group">
             <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -606,9 +735,13 @@
           </a>
         </div>
       </section>
+      </div>
+    }
 
-      <!-- Card 5: Danger Zone (منطقة العمليات الحساسة) -->
-      <section class="admin-card danger-zone-card">
+    <!-- Tab 5: Danger Zone -->
+    @if (activeTab() === 'danger') {
+      <div class="tab-panel-single" role="tabpanel">
+        <section class="admin-card danger-zone-card">
         <div class="card-header danger-header">
           <div class="card-title-group">
             <svg class="card-icon danger-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -671,8 +804,8 @@
           }
         </div>
       </section>
-
-    </div>
+      </div>
+    }
   } @else {
     <div class="state-card not-found-state">
       <h1>المتجر غير موجود</h1>
