@@ -858,130 +858,127 @@
             </summary>
 
             <div class="editor-accordion-body">
-              <div class="editor-subhead-stack mb-2">
-                <small class="text-muted">أضف مقاسات فقط، أو ألوان فقط، أو مقاس مرتبط بلون:</small>
-                <div class="editor-variant-actions">
-                  <button type="button" class="editor-compact-btn is-primary" (click)="addVariant('size')">
-                    <i class="bi bi-plus-lg"></i>
-                    <span>مقاس فقط</span>
+              @let sizeWord = productForm.domain === 'Restaurant' ? 'الحجم' : 'المقاس';
+              @let sizesWord = productForm.domain === 'Restaurant' ? 'أحجام' : 'مقاسات';
+              <div class="vg-toolbar">
+                <div class="vg-seg" role="group" aria-label="طريقة تنظيم الاختيارات">
+                  <button type="button" [class.active]="variantGroupBy === 'color'" (click)="setVariantGroupBy('color')"><i class="bi bi-palette"></i> حسب اللون</button>
+                  <button type="button" [class.active]="variantGroupBy === 'size'" (click)="setVariantGroupBy('size')"><i class="bi bi-rulers"></i> حسب {{ sizeWord }}</button>
+                </div>
+                <div class="vg-toolbar-actions">
+                  <button type="button" class="editor-compact-btn is-primary" (click)="addVariantGroup()">
+                    <i class="bi bi-plus-lg"></i><span>{{ variantGroupBy === 'color' ? 'لون جديد' : (productForm.domain === 'Restaurant' ? 'حجم جديد' : 'مقاس جديد') }}</span>
                   </button>
-                  <button type="button" class="editor-compact-btn is-outline" (click)="addVariant('color')">
-                    <i class="bi bi-palette"></i>
-                    <span>لون فقط</span>
-                  </button>
-                  <button type="button" class="editor-compact-btn is-outline" (click)="addVariant('both')">
-                    <i class="bi bi-intersect"></i>
-                    <span>مقاس + لون</span>
-                  </button>
+                  @if (!hasNoneVariantGroup()) {
+                    <button type="button" class="editor-compact-btn is-outline" (click)="addNoneGroupRow()">
+                      <i class="bi bi-plus"></i><span>{{ variantGroupBy === 'color' ? sizesWord + ' بدون لون' : 'ألوان بدون ' + sizeWord }}</span>
+                    </button>
+                  }
                 </div>
               </div>
+              <small class="vg-hint">
+                {{ variantGroupBy === 'color' ? 'أضف اللون ثم اكتب ' + sizesWord + 'ه (مثال: S, M, L) — لكل اختيار سعر ومخزون خاص.' : 'أضف ' + sizeWord + ' ثم الألوان المتاحة له — لكل اختيار سعر ومخزون خاص.' }}
+              </small>
 
-              @if (variantRows.length > 0) {
-                <div class="variants-list">
-                  @for (v of variantRows; track v.id; let j = $index) {
-                    @let vMode = v.variantMode || (v.color?.trim() && v.size?.trim() ? 'both' : (v.size?.trim() && !v.color?.trim() ? 'size' : 'color'));
-                    <div class="variant-item-card p-3 mb-3 border rounded-3 bg-white shadow-sm">
-                      <div class="variant-card-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                          @if (vMode !== 'size') {
-                            <span class="color-preview-circle" [style.background-color]="v.colorHex || '#171717'"></span>
-                          }
-                          <span class="fw-bold text-dark">
-                            @if (vMode === 'size') {
-                              <i class="bi bi-rulers text-primary me-1"></i> {{ v.size || 'مقاس جديد' }}
-                            } @else if (vMode === 'color') {
-                              {{ v.color || 'لون جديد' }}
-                            } @else {
-                              {{ v.color || 'لون' }} {{ v.size ? '— ' + v.size : '' }}
+              @if (!variantRows.length) {
+                <div class="vg-empty"><i class="bi bi-palette2"></i><span>لا توجد اختيارات بعد — ابدأ بإضافة لون أو {{ sizeWord }}.</span></div>
+              }
+
+              @for (g of variantGroups; track g.key) {
+                <div class="vg-card">
+                  <div class="vg-head">
+                    @if (g.isNone) {
+                      <span class="vg-none-title">
+                        <i class="bi" [class.bi-rulers]="variantGroupBy === 'color'" [class.bi-palette]="variantGroupBy === 'size'"></i>
+                        {{ variantGroupBy === 'color' ? sizesWord + ' بدون لون' : 'ألوان بدون ' + sizeWord }}
+                      </span>
+                    } @else if (variantGroupBy === 'color') {
+                      <input type="color" class="vg-swatch" [ngModel]="g.first.colorHex || '#171717'" (ngModelChange)="setGroupHex(g, $event)" title="درجة اللون">
+                      <div class="vg-name">
+                        <input class="form-control form-control-sm" [ngModel]="g.first.color" (ngModelChange)="setGroupLabel(g, $event)" (change)="commitGroupLabel(g)" placeholder="اسم اللون (مثال: أسود)" maxlength="80">
+                        @if (showEnglishInputs) {
+                          <input class="form-control form-control-sm" dir="ltr" [ngModel]="g.first.colorEn" (ngModelChange)="setGroupLabelEn(g, $event)" placeholder="EN (e.g. Black)" maxlength="80">
+                        }
+                      </div>
+                    } @else {
+                      <i class="bi bi-rulers vg-head-icon"></i>
+                      <div class="vg-name">
+                        <input class="form-control form-control-sm" [ngModel]="g.first.size" (ngModelChange)="setGroupLabel(g, $event)" (change)="commitGroupLabel(g)" [placeholder]="sizeWord + ' (مثال: XL، 42)'" maxlength="40">
+                        @if (showEnglishInputs) {
+                          <input class="form-control form-control-sm" dir="ltr" [ngModel]="g.first.sizeEn" (ngModelChange)="setGroupLabelEn(g, $event)" placeholder="EN (e.g. XL)" maxlength="40">
+                        }
+                      </div>
+                    }
+                    <span class="vg-count" title="عدد الاختيارات">{{ g.rows.length }}</span>
+                    <button type="button" class="vg-icon-btn danger" (click)="removeVariantGroup(g)" title="حذف المجموعة"><i class="bi bi-trash"></i></button>
+                  </div>
+
+                  @if (variantGroupBy === 'color' && !g.isNone && productImages.length > 0) {
+                    <details class="vg-images">
+                      <summary><i class="bi bi-images me-1"></i> صور هذا اللون ({{ g.first.images?.length || 0 }})</summary>
+                      <div class="variant-image-choices d-flex flex-wrap gap-2 mt-2">
+                        @for (img of productImages; track img.imageUrl) {
+                          <button type="button" class="variant-thumb-select-btn" [class.chosen]="g.first.images?.includes(img.imageUrl)" [attr.aria-pressed]="g.first.images?.includes(img.imageUrl)" (click)="toggleGroupImage(g, img.imageUrl)" title="ربط/فصل هذه الصورة">
+                            <img [src]="img.imageUrl | imageUrl" alt="صورة الصنف">
+                            @if (g.first.images?.includes(img.imageUrl)) {
+                              <span class="chosen-badge"><i class="bi bi-check-lg"></i></span>
                             }
-                          </span>
-                          <span class="badge bg-secondary-subtle text-secondary">#{{ j + 1 }}</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                          <div class="btn-group btn-group-sm" role="group" aria-label="نوع المتغير">
-                            <button type="button" class="btn" [class.btn-primary]="vMode === 'size'" [class.btn-outline-secondary]="vMode !== 'size'" (click)="setVariantMode(v, 'size')">مقاس فقط</button>
-                            <button type="button" class="btn" [class.btn-primary]="vMode === 'color'" [class.btn-outline-secondary]="vMode !== 'color'" (click)="setVariantMode(v, 'color')">لون فقط</button>
-                            <button type="button" class="btn" [class.btn-primary]="vMode === 'both'" [class.btn-outline-secondary]="vMode !== 'both'" (click)="setVariantMode(v, 'both')">مقاس + لون</button>
-                          </div>
-                          <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" (click)="variantRows.splice(j, 1)" title="حذف">
-                            <i class="bi bi-trash"></i>
                           </button>
-                        </div>
-                      </div>
-
-                      <div class="variant-fields-grid" [class.mode-size]="vMode === 'size'" [class.mode-color]="vMode === 'color'" [class.mode-both]="vMode === 'both'">
-                        @if (vMode === 'size' || vMode === 'both') {
-                          <div class="vf-cell vf-span-full-mobile">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                              <label class="form-label small fw-bold mb-0">{{ productForm.domain === 'Restaurant' ? 'الحجم *' : 'المقاس / الأبعاد *' }}</label>
-                              @if (showEnglishInputs) {
-                                <button type="button" class="variant-en-toggle" [class.active]="v.showSizeEn || v.sizeEn" (click)="v.showSizeEn = !v.showSizeEn" title="إضافة المقاس بالإنجليزية">EN</button>
-                              }
-                            </div>
-                            <div class="vf-dual-inputs" [class.has-en]="showEnglishInputs && (v.showSizeEn || v.sizeEn)">
-                              <input class="form-control form-control-sm" [(ngModel)]="v.size" placeholder="مثال: XL، 42، صغير..." maxlength="40">
-                              @if (showEnglishInputs && (v.showSizeEn || v.sizeEn)) {
-                                <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="v.sizeEn" placeholder="EN (e.g. S, XL)" maxlength="40">
-                              }
-                            </div>
-                          </div>
-                        }
-                        @if (vMode === 'color' || vMode === 'both') {
-                          <div class="vf-cell vf-color-name">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                              <label class="form-label small fw-bold mb-0">اسم اللون *</label>
-                              @if (showEnglishInputs) {
-                                <button type="button" class="variant-en-toggle" [class.active]="v.showColorEn || v.colorEn" (click)="v.showColorEn = !v.showColorEn" title="إضافة اسم اللون بالإنجليزية">EN</button>
-                              }
-                            </div>
-                            <div class="vf-dual-inputs" [class.has-en]="showEnglishInputs && (v.showColorEn || v.colorEn)">
-                              <input class="form-control form-control-sm" [(ngModel)]="v.color" (change)="syncVariantColor(v)" placeholder="مثال: أسود، أبيض..." maxlength="80">
-                              @if (showEnglishInputs && (v.showColorEn || v.colorEn)) {
-                                <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="v.colorEn" placeholder="EN (e.g. Black)" maxlength="80">
-                              }
-                            </div>
-                          </div>
-                          <div class="vf-cell vf-color-hex">
-                            <label class="form-label small fw-bold mb-1">درجة اللون</label>
-                            <input type="color" class="form-control form-control-color form-control-sm w-100" style="height: 36px;" [ngModel]="v.colorHex || '#171717'" (ngModelChange)="v.colorHex = $event; updateVariantColor(v)">
-                          </div>
-                        }
-                        <div class="vf-cell">
-                          <label class="form-label small fw-bold mb-1">سعر مخصص</label>
-                          <input type="number" class="form-control form-control-sm" [(ngModel)]="v.price" placeholder="نفس السعر" min="0">
-                        </div>
-                        <div class="vf-cell">
-                          <label class="form-label small fw-bold mb-1">المخزون</label>
-                          <input type="number" class="form-control form-control-sm" [(ngModel)]="v.stockQuantity" placeholder="غير محدود" min="0" step="1">
-                        </div>
-                      </div>
-
-                      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
-                        <label class="checkbox-label d-flex align-items-center gap-2 cursor-pointer mb-0">
-                          <input type="checkbox" [(ngModel)]="v.isAvailable">
-                          <span class="small fw-bold">متاح للطلب في المتجر</span>
-                        </label>
-
-                        @if (productImages.length > 0) {
-                          <details class="small">
-                            <summary class="text-primary fw-bold cursor-pointer">
-                              <i class="bi bi-images me-1"></i> تخصيص صور لهذا الاختيار ({{ v.images?.length || 0 }})
-                            </summary>
-                            <div class="variant-image-choices d-flex flex-wrap gap-2 mt-2">
-                              @for (img of productImages; track img.imageUrl) {
-                                <button type="button" class="variant-thumb-select-btn" [class.chosen]="v.images.includes(img.imageUrl)" [attr.aria-pressed]="v.images.includes(img.imageUrl)" (click)="toggleVariantImage(v, img.imageUrl)" title="ربط/فصل هذه الصورة">
-                                  <img [src]="img.imageUrl | imageUrl" alt="صورة الصنف">
-                                  @if (v.images.includes(img.imageUrl)) {
-                                    <span class="chosen-badge"><i class="bi bi-check-lg"></i></span>
-                                  }
-                                </button>
-                              }
-                            </div>
-                          </details>
                         }
                       </div>
-                    </div>
+                    </details>
                   }
+
+                  <div class="vg-rows">
+                    <div class="vg-cols">
+                      <span>{{ variantGroupBy === 'color' ? (g.isNone ? sizeWord : sizeWord + ' (اختياري)') : 'اللون' }}</span>
+                      <span>السعر</span>
+                      <span>المخزون</span>
+                      <span>متاح</span>
+                    </div>
+                    @for (r of g.rows; track r.id) {
+                      <div class="vg-row">
+                        <div class="vg-val">
+                          @if (variantGroupBy === 'color') {
+                            <input class="form-control form-control-sm" [(ngModel)]="r.size" [placeholder]="g.isNone ? 'مثال: XL، 42' : 'بدون ' + sizeWord" maxlength="40">
+                            @if (showEnglishInputs) {
+                              <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="r.sizeEn" placeholder="EN" maxlength="40">
+                            }
+                          } @else {
+                            <input type="color" class="vg-swatch sm" [ngModel]="r.colorHex || '#171717'" (ngModelChange)="setRowHex(r, $event)" title="درجة اللون">
+                            <input class="form-control form-control-sm" [(ngModel)]="r.color" (change)="adoptExistingColor(r)" [placeholder]="g.isNone ? 'مثال: أسود' : 'بدون لون'" maxlength="80">
+                            @if (showEnglishInputs) {
+                              <input class="form-control form-control-sm" dir="ltr" [(ngModel)]="r.colorEn" placeholder="EN" maxlength="80">
+                            }
+                          }
+                        </div>
+                        <div class="vg-price">
+                          <label class="vg-mlabel">السعر</label>
+                          <input type="number" class="form-control form-control-sm" [(ngModel)]="r.price" placeholder="نفس السعر" min="0">
+                        </div>
+                        <div class="vg-stock">
+                          <label class="vg-mlabel">المخزون</label>
+                          <input type="number" class="form-control form-control-sm" [(ngModel)]="r.stockQuantity" placeholder="غير محدود" min="0" step="1">
+                        </div>
+                        <div class="vg-actions">
+                          <div class="form-check form-switch m-0" title="متاح للطلب في المتجر">
+                            <input class="form-check-input" type="checkbox" role="switch" [(ngModel)]="r.isAvailable" aria-label="متاح للطلب">
+                          </div>
+                          <button type="button" class="vg-icon-btn" (click)="removeVariantRow(r)" title="حذف"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="vg-add">
+                    <button type="button" class="editor-compact-btn is-outline" (click)="addRowToGroup(g)">
+                      <i class="bi bi-plus"></i><span>{{ variantGroupBy === 'color' ? sizeWord : 'لون' }}</span>
+                    </button>
+                    <div class="vg-bulk">
+                      <input class="form-control form-control-sm" [(ngModel)]="bulkVariantInputs[g.key]" (keydown.enter)="$event.preventDefault(); bulkAddToGroup(g)" [placeholder]="variantGroupBy === 'color' ? 'أضف عدة ' + sizesWord + ' مرة واحدة: S, M, L, XL' : 'أضف عدة ألوان: أسود، أبيض، أحمر'">
+                      <button type="button" class="editor-compact-btn is-primary" (click)="bulkAddToGroup(g)" [disabled]="!bulkVariantInputs[g.key]?.trim()">إضافة</button>
+                    </div>
+                  </div>
                 </div>
               }
             </div>

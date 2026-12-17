@@ -373,6 +373,8 @@ export class AdminCatalogComponent implements OnInit {
     if (preset.mode !== 'Physical' && preset.mode !== 'Perishable') {
       this.productForm.pricingType = 'FixedPerUnit';
       this.variantRows = [];
+      this.variantGroupBy = 'color';
+      this.bulkVariantInputs = {};
       this.productForm.preparationOptionGroupIds = [];
     }
     for (const key of preset.fields || []) {
@@ -451,6 +453,8 @@ export class AdminCatalogComponent implements OnInit {
     this.productCommerce = { mode: 'Physical', prescriptionRequired: false, resourceId: null, durationMinutes: 60, flexibleDuration: false, maxDurationMinutes: 43200, subscriptionDays: 30, digitalDelivery: 'File', depositAmount: 0 };
     this.isEditingProduct.set(false);
     this.variantRows = [];
+    this.variantGroupBy = 'color';
+    this.bulkVariantInputs = {};
     this.editingProductVersion = undefined;
     this.productImages = [];
     const firstCat = this.categories()[0];
@@ -558,10 +562,10 @@ export class AdminCatalogComponent implements OnInit {
       }
     }
     this.productImages = imgs;
-    this.variantRows = JSON.parse(JSON.stringify(prod.variants || [])).map((v: any) => ({
-      ...v,
-      variantMode: v.color?.trim() && v.size?.trim() ? 'both' : (v.size?.trim() && !v.color?.trim() ? 'size' : 'color')
-    }));
+    this.variantRows = JSON.parse(JSON.stringify(prod.variants || [])).map((v: any) => ({ ...v, images: Array.isArray(v.images) ? v.images : [] }));
+    this.normalizeVariantKeys();
+    this.variantGroupBy = 'color';
+    this.bulkVariantInputs = {};
 
     const cat = this.categories().find(c => c.id === prod.categoryId);
     const domain = prod.domain || cat?.domain || 'Supermarket';
@@ -932,42 +936,175 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
-  variantRows:any[]=[];
-  editingProductVersion?:string;
-  addVariant(mode: 'size' | 'color' | 'both' = 'size') {
-    this.variantRows.push({
-      id: crypto.randomUUID(),
-      variantMode: mode,
-      color: '',
-      colorId: mode === 'size' ? 'size-only' : crypto.randomUUID(),
-      colorHex: mode === 'size' ? null : '#171717',
-      size: '',
-      sku: '',
-      price: null,
-      stockQuantity: null,
-      isAvailable: true,
-      images: []
-    });
+  variantRows: any[] = [];
+  variantGroupBy: 'color' | 'size' = 'color';
+  bulkVariantInputs: Record<string, string> = {};
+  editingProductVersion?: string;
+
+  private newVariantRow(patch: any = {}): any {
+    return { id: crypto.randomUUID(), color: '', colorEn: '', colorId: 'size-only', colorHex: null, size: '', sizeEn: '', sizeId: 'no-size', sku: '', price: null, stockQuantity: null, isAvailable: true, images: [], ...patch };
   }
-  setVariantMode(row: any, mode: 'size' | 'color' | 'both') {
-    row.variantMode = mode;
-    if (mode === 'size') {
-      row.color = '';
-      row.colorId = 'size-only';
-      row.colorHex = null;
-    } else if (mode === 'color') {
-      row.size = '';
-      if (!row.colorId || row.colorId === 'size-only') row.colorId = crypto.randomUUID();
-      if (!row.colorHex) row.colorHex = '#171717';
-    } else {
-      if (!row.colorId || row.colorId === 'size-only') row.colorId = crypto.randomUUID();
-      if (!row.colorHex) row.colorHex = '#171717';
+
+  private get variantNoneKey(): string { return this.variantGroupBy === 'color' ? 'size-only' : 'no-size'; }
+
+  get variantGroups(): { key: string; isNone: boolean; rows: any[]; first: any }[] {
+    const noneKey = this.variantNoneKey;
+    const map = new Map<string, any[]>();
+    for (const r of this.variantRows) {
+      const k = (this.variantGroupBy === 'color' ? r.colorId : r.sizeId) || noneKey;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k)!.push(r);
+    }
+    const groups = [...map.entries()].map(([key, rows]) => ({ key, isNone: key === noneKey, rows, first: rows[0] }));
+    return [...groups.filter(g => !g.isNone), ...groups.filter(g => g.isNone)];
+  }
+
+  hasNoneVariantGroup(): boolean {
+    const noneKey = this.variantNoneKey;
+    return this.variantRows.some(r => ((this.variantGroupBy === 'color' ? r.colorId : r.sizeId) || noneKey) === noneKey);
+  }
+
+  setVariantGroupBy(mode: 'color' | 'size'): void {
+    this.normalizeVariantKeys();
+    this.variantGroupBy = mode;
+  }
+
+  /** Re-derive colorId/sizeId from the typed names so the same name always shares one id and different names never share. */
+  normalizeVariantKeys(): void {
+    const colorMap = new Map<string, { id: string; hex: string | null }>();
+    const usedColorIds = new Set<string>();
+    const sizeMap = new Map<string, string>();
+    const usedSizeIds = new Set<string>();
+    for (const r of this.variantRows) {
+      const c = (r.color || '').trim().toLowerCase();
+      if (!c) { r.colorId = 'size-only'; }
+      else {
+        const ex = colorMap.get(c);
+        if (ex) { r.colorId = ex.id; r.colorHex = ex.hex; }
+        else {
+          if (!r.colorId || r.colorId === 'size-only' || usedColorIds.has(r.colorId)) r.colorId = crypto.randomUUID();
+          if (!r.colorHex) r.colorHex = '#171717';
+          usedColorIds.add(r.colorId);
+          colorMap.set(c, { id: r.colorId, hex: r.colorHex });
+        }
+      }
+      const s = (r.size || '').trim().toLowerCase();
+      if (!s) { r.sizeId = 'no-size'; }
+      else {
+        const ex = sizeMap.get(s);
+        if (ex) { r.sizeId = ex; }
+        else {
+          if (!r.sizeId || r.sizeId === 'no-size' || usedSizeIds.has(r.sizeId)) r.sizeId = crypto.randomUUID();
+          usedSizeIds.add(r.sizeId);
+          sizeMap.set(s, r.sizeId);
+        }
+      }
     }
   }
-  toggleVariantImage(row:any,url:string){row.images=row.images.includes(url)?row.images.filter((x:string)=>x!==url):[...row.images,url];this.syncVariantImages(row);}
-  syncVariantColor(row:any){if(!row.color?.trim()){row.colorId='size-only';row.colorHex=null;return;}const same=this.variantRows.find(v=>v!==row&&v.color?.trim()===row.color.trim());if(same){row.colorId=same.colorId;row.colorHex=same.colorHex;}else if(!row.colorId||row.colorId==='size-only')row.colorId=crypto.randomUUID();}
-  updateVariantColor(row:any){if(!row.color?.trim())return;if(!row.colorId||row.colorId==='size-only')row.colorId=crypto.randomUUID();for(const v of this.variantRows)if(v===row||(v.colorId&&v.colorId!=='size-only'&&v.colorId===row.colorId)||(v.color?.trim()&&v.color.trim()===row.color.trim())){v.colorId=row.colorId;v.colorHex=row.colorHex;v.color=row.color;}}
-  syncVariantImages(row:any){if(!row.color?.trim())return;for(const v of this.variantRows)if(v.color?.trim()===row.color.trim())v.images=[...row.images];}
+
+  addVariantGroup(): void {
+    if (this.variantGroupBy === 'color') this.variantRows.push(this.newVariantRow({ colorId: crypto.randomUUID(), colorHex: '#171717' }));
+    else this.variantRows.push(this.newVariantRow({ sizeId: crypto.randomUUID() }));
+  }
+
+  addNoneGroupRow(): void {
+    if (this.variantGroupBy === 'color') this.variantRows.push(this.newVariantRow());
+    else this.variantRows.push(this.newVariantRow({ colorId: crypto.randomUUID(), colorHex: '#171717' }));
+  }
+
+  addRowToGroup(g: { isNone: boolean; first: any }): any {
+    const f = g.first;
+    let row: any;
+    if (this.variantGroupBy === 'color') {
+      row = this.newVariantRow(g.isNone ? {} : { color: f.color, colorEn: f.colorEn, colorId: f.colorId, colorHex: f.colorHex, images: [...(f.images || [])] });
+    } else {
+      row = this.newVariantRow(g.isNone
+        ? { colorId: crypto.randomUUID(), colorHex: '#171717' }
+        : { size: f.size, sizeEn: f.sizeEn, sizeId: f.sizeId, colorId: crypto.randomUUID(), colorHex: '#171717' });
+    }
+    this.variantRows.push(row);
+    return row;
+  }
+
+  bulkAddToGroup(g: { key: string; isNone: boolean; rows: any[]; first: any }): void {
+    const raw = (this.bulkVariantInputs[g.key] || '').trim();
+    if (!raw) return;
+    const byColor = this.variantGroupBy === 'color';
+    const field = byColor ? 'size' : 'color';
+    const values = [...new Set(raw.split(/[,،;\n]+/).map(x => x.trim()).filter(Boolean))];
+    let added = 0;
+    for (const val of values) {
+      if (g.rows.some(r => (r[field] || '').trim().toLowerCase() === val.toLowerCase())) continue;
+      let row = g.rows.find(r => !(r[field] || '').trim());
+      if (!row) { row = this.addRowToGroup(g); g.rows.push(row); }
+      row[field] = val;
+      if (!byColor) this.adoptExistingColor(row);
+      added++;
+    }
+    this.bulkVariantInputs[g.key] = '';
+    if (added) this.toast.success(`تمت إضافة ${added} اختيار.`);
+  }
+
+  adoptExistingColor(row: any): void {
+    const name = (row.color || '').trim().toLowerCase();
+    if (!name) return;
+    const other = this.variantRows.find(r => r !== row && r.colorId !== 'size-only' && (r.color || '').trim().toLowerCase() === name);
+    if (other) { row.colorId = other.colorId; row.colorHex = other.colorHex; row.images = [...(other.images || [])]; }
+    else if (!row.colorId || row.colorId === 'size-only') { row.colorId = crypto.randomUUID(); row.colorHex = row.colorHex || '#171717'; }
+  }
+
+  setGroupLabel(g: { rows: any[] }, value: string): void {
+    const field = this.variantGroupBy === 'color' ? 'color' : 'size';
+    for (const r of g.rows) r[field] = value;
+  }
+
+  setGroupLabelEn(g: { rows: any[] }, value: string): void {
+    const field = this.variantGroupBy === 'color' ? 'colorEn' : 'sizeEn';
+    for (const r of g.rows) r[field] = value;
+  }
+
+  /** On blur: if another group already has this exact name, merge into it. */
+  commitGroupLabel(g: { rows: any[]; first: any }): void {
+    const byColor = this.variantGroupBy === 'color';
+    const field = byColor ? 'color' : 'size';
+    const keyField = byColor ? 'colorId' : 'sizeId';
+    const name = (g.first?.[field] || '').trim().toLowerCase();
+    if (!name) return;
+    const other = this.variantRows.find(r => !g.rows.includes(r) && (r[field] || '').trim().toLowerCase() === name);
+    if (!other) return;
+    for (const r of g.rows) {
+      r[keyField] = other[keyField];
+      if (byColor) { r.colorHex = other.colorHex; r.images = [...(other.images || [])]; }
+    }
+    this.toast.info('تم دمج المجموعة مع المجموعة الموجودة بنفس الاسم.');
+  }
+
+  setGroupHex(g: { rows: any[] }, hex: string): void {
+    for (const r of g.rows) r.colorHex = hex;
+  }
+
+  setRowHex(row: any, hex: string): void {
+    row.colorHex = hex;
+    const name = (row.color || '').trim().toLowerCase();
+    if (!name) return;
+    for (const r of this.variantRows) if ((r.color || '').trim().toLowerCase() === name) r.colorHex = hex;
+  }
+
+  toggleGroupImage(g: { rows: any[]; first: any }, url: string): void {
+    const cur: string[] = g.first?.images || [];
+    const next = cur.includes(url) ? cur.filter(x => x !== url) : [...cur, url];
+    for (const r of g.rows) r.images = [...next];
+  }
+
+  removeVariantGroup(g: { key: string; rows: any[] }): void {
+    if (g.rows.length > 1 && !confirm(`حذف ${g.rows.length} اختيارات في هذه المجموعة؟`)) return;
+    this.variantRows = this.variantRows.filter(r => !g.rows.includes(r));
+    delete this.bulkVariantInputs[g.key];
+  }
+
+  removeVariantRow(row: any): void {
+    this.variantRows = this.variantRows.filter(r => r !== row);
+  }
   saveProduct() {
     if (!this.productForm.nameAr.trim()) {
       this.toast.error('يرجى إدخال اسم الصنف باللغة العربية.');
@@ -1007,21 +1144,19 @@ export class AdminCatalogComponent implements OnInit {
     const prepIds = Array.from(new Set((this.productForm.preparationOptionGroupIds || []).map(Number).filter(id => id > 0)));
     const modIds = Array.from(new Set((this.productForm.modifierGroupIds || []).map(Number).filter(id => id > 0)));
 
+    this.normalizeVariantKeys();
     const cleanedVariants = (this.variantRows || [])
       .map((v: any) => {
-        const mode = v.variantMode || (v.color?.trim() && v.size?.trim() ? 'both' : v.size?.trim() ? 'size' : 'color');
-        const color = mode === 'size' ? '' : (v.color || '').trim();
-        const colorEn = mode === 'size' ? undefined : (v.colorEn || '').trim() || undefined;
-        const size = mode === 'color' ? '' : (v.size || '').trim();
-        const sizeEn = mode === 'color' ? undefined : (v.sizeEn || '').trim() || undefined;
+        const color = (v.color || '').trim();
+        const size = (v.size || '').trim();
         return {
           id: v.id || crypto.randomUUID(),
           color,
-          colorEn,
-          colorId: color ? (v.colorId && v.colorId !== 'size-only' ? v.colorId : crypto.randomUUID()) : 'size-only',
+          colorEn: color ? ((v.colorEn || '').trim() || undefined) : undefined,
+          colorId: color ? v.colorId : 'size-only',
           colorHex: color ? (v.colorHex || '#171717') : null,
           size,
-          sizeEn,
+          sizeEn: size ? ((v.sizeEn || '').trim() || undefined) : undefined,
           sku: v.sku?.trim() || null,
           price: v.price !== null && v.price !== undefined && v.price !== '' ? Number(v.price) : null,
           stockQuantity: v.stockQuantity !== null && v.stockQuantity !== undefined && v.stockQuantity !== '' ? Number(v.stockQuantity) : null,
@@ -1030,6 +1165,16 @@ export class AdminCatalogComponent implements OnInit {
         };
       })
       .filter((v: any) => v.color.length > 0 || v.size.length > 0);
+
+    const seenVariantKeys = new Set<string>();
+    for (const v of cleanedVariants) {
+      const k = v.color.toLowerCase() + '|' + v.size.toLowerCase();
+      if (seenVariantKeys.has(k)) {
+        this.toast.error(`يوجد اختيار مكرر: ${[v.color, v.size].filter(Boolean).join(' — ')}`);
+        return;
+      }
+      seenVariantKeys.add(k);
+    }
 
     const payload: any = {
       categoryId: this.productForm.categoryId,
