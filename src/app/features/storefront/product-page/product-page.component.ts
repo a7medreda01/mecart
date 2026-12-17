@@ -538,7 +538,13 @@ export class ProductPageComponent implements OnInit, OnDestroy {
     if(p.variants?.length&&!this.selectedVariant){
       const hasColors = p.variants.some(v => !!v.color?.trim());
       const hasSizes = p.variants.some(v => !!v.size?.trim());
-      this.toast.error(hasColors && hasSizes ? 'اختر اللون والمقاس أولاً.' : hasSizes ? 'اختر المقاس أولاً.' : 'اختر اللون أولاً.');
+      this.toast.error(
+        hasColors && hasSizes
+          ? this.languageService.text('اختر اللون والخيار المطلوب أولاً.', 'Select color and option first.')
+          : hasSizes
+            ? this.languageService.text('اختر الخيار المطلوب أولاً.', 'Select an option first.')
+            : this.languageService.text('اختر اللون أولاً.', 'Select color first.')
+      );
       return;
     }
 

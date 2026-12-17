@@ -87,7 +87,7 @@
                       </button>
                     </div>
 
-                    @if(item.selectedVariant){<div class="variant-summary">@if(item.selectedVariant.color){<span class="variant-tag">@if(item.selectedVariant.colorHex){<span class="variant-swatch" [style.background-color]="item.selectedVariant.colorHex"></span>}<span class="variant-label">{{ languageService.text('اللون:', 'Color:') }}</span> {{languageService.getVariantColor(item.selectedVariant)}}</span>}@if(item.selectedVariant.size){<span class="variant-tag"><span class="variant-label">{{ languageService.text('المقاس:', 'Size:') }}</span> <bdi>{{languageService.getVariantSize(item.selectedVariant)}}</bdi></span>}</div>}
+                    @if(item.selectedVariant){<div class="variant-summary">@if(item.selectedVariant.color){<span class="variant-tag">@if(item.selectedVariant.colorHex){<span class="variant-swatch" [style.background-color]="item.selectedVariant.colorHex"></span>}<span class="variant-label">{{ languageService.text('اللون:', 'Color:') }}</span> {{languageService.getVariantColor(item.selectedVariant)}}</span>}@if(item.selectedVariant.size){<span class="variant-tag"><span class="variant-label">{{ languageService.text('الخيار:', 'Option:') }}</span> <bdi>{{languageService.getVariantSize(item.selectedVariant)}}</bdi></span>}</div>}
                     <!-- Prep Option & Sub-Badges -->
                     <div class="item-badges-row">
                       @if (item.selectedPrepOption) {

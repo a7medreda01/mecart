@@ -683,9 +683,9 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
       const hasColors = this.product.variants.some(v => !!v.color?.trim());
       const hasSizes = this.product.variants.some(v => !!v.size?.trim());
       const msg = hasColors && hasSizes
-        ? this.languageService.text('اختر اللون والمقاس أولاً.', 'Please select color and size first.')
+        ? this.languageService.text('اختر اللون والخيار المطلوب أولاً.', 'Please select color and option first.')
         : hasSizes
-          ? this.languageService.text('اختر المقاس أولاً.', 'Please select size first.')
+          ? this.languageService.text('اختر الخيار المطلوب أولاً.', 'Please select an option first.')
           : this.languageService.text('اختر اللون أولاً.', 'Please select color first.');
       this.toast.error(msg);
       this.triggerOptionsAttention(msg);

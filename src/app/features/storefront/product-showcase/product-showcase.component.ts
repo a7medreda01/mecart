@@ -629,9 +629,9 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
       const hasSizes = p.variants.some(v => !!v.size?.trim());
       this.toast.error(
         hasColors && hasSizes
-          ? this.languageService.text('اختر اللون والمقاس أولاً.', 'Select color & size first.')
+          ? this.languageService.text('اختر اللون والخيار المطلوب أولاً.', 'Select color & option first.')
           : hasSizes
-            ? this.languageService.text('اختر المقاس أولاً.', 'Select size first.')
+            ? this.languageService.text('اختر الخيار المطلوب أولاً.', 'Select an option first.')
             : this.languageService.text('اختر اللون أولاً.', 'Select color first.')
       );
       return;

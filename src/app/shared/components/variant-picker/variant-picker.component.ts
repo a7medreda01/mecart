@@ -2,7 +2,6 @@ import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductVariant } from '../../../core/models/models';
 import { LanguageService } from '../../../core/services/language.service';
-import { SettingsService } from '../../../core/services/settings.service';
 
 @Component({
   selector: 'app-variant-picker',
@@ -58,7 +57,6 @@ import { SettingsService } from '../../../core/services/settings.service';
 })
 export class VariantPickerComponent {
   readonly languageService = inject(LanguageService);
-  private readonly settingsService = inject(SettingsService);
   @Input() variants: ProductVariant[] = [];
   @Input() domain?: string;
   @Input() attention = false;
@@ -68,8 +66,7 @@ export class VariantPickerComponent {
   selectedId = '';
 
   get sizeLabel(): string {
-    const activeDomain = this.domain || this.settingsService.settings()?.defaultDomain;
-    return this.languageService.text(activeDomain === 'Restaurant' ? 'الحجم' : 'المقاس', 'Size');
+    return this.languageService.text('اختر', 'Select');
   }
 
   colorLabel(name: string): string {

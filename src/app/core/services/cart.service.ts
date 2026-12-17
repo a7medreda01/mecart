@@ -154,7 +154,7 @@ export class CartService {
   ): Promise<CartItem | null> {
     if(product.variants?.length&&!variant){
       const hasSizes = product.variants.some(v => !!v.size?.trim());
-      throw new Error(hasSizes ? 'اختر اللون والمقاس.' : 'اختر اللون.');
+      throw new Error(hasSizes ? 'اختر اللون والخيار المطلوب.' : 'اختر اللون.');
     }
     if (product.preparationGroups?.some(g => g.isRequired && (!prepOption || !g.options?.some(o => o.id === prepOption.id)))) {
       return null;
