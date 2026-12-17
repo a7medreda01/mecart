@@ -254,7 +254,7 @@
           </div>
 
           @if (product()!.variants?.length) {
-            <app-variant-picker [variants]="product()!.variants || []" (selected)="selectedVariant=$event" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
+            <app-variant-picker [variants]="product()!.variants || []" [groupBy]="product()!.commerce?.variantGroupBy" (selected)="selectedVariant=$event" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
           }
         </div>
 

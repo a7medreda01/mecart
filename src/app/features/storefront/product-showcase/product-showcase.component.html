@@ -168,6 +168,7 @@
             <app-variant-picker
               [variants]="p.variants || []"
               [domain]="p.domain"
+              [groupBy]="p.commerce?.variantGroupBy"
               (selected)="onVariantSelected($event)"
               (colorImages)="onColorImagesChanged($event)"
             ></app-variant-picker>

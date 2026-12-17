@@ -564,7 +564,7 @@ export class AdminCatalogComponent implements OnInit {
     this.productImages = imgs;
     this.variantRows = JSON.parse(JSON.stringify(prod.variants || [])).map((v: any) => ({ ...v, images: Array.isArray(v.images) ? v.images : [] }));
     this.normalizeVariantKeys();
-    this.variantGroupBy = 'color';
+    this.variantGroupBy = prod.commerce?.variantGroupBy === 'size' ? 'size' : 'color';
     this.bulkVariantInputs = {};
 
     const cat = this.categories().find(c => c.id === prod.categoryId);
@@ -1175,6 +1175,11 @@ export class AdminCatalogComponent implements OnInit {
       }
       seenVariantKeys.add(k);
     }
+
+    this.productCommerce = {
+      ...this.productCommerce,
+      variantGroupBy: this.variantGroupBy === 'size' ? 'size' : undefined
+    };
 
     const payload: any = {
       categoryId: this.productForm.categoryId,

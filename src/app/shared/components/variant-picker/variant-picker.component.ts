@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductVariant } from '../../../core/models/models';
 import { LanguageService } from '../../../core/services/language.service';
@@ -10,25 +10,57 @@ import { LanguageService } from '../../../core/services/language.service';
   template: `
     @if(variants.length){
       <section class="variants">
-        @if(hasColors){
-          <h3>{{ languageService.text('اللون', 'Color') }}</h3>
-          <div class="choices" [class.attention-row]="attention && hasColors && !selectedColor" [attr.aria-label]="languageService.text('اللون', 'Color')">
-            @for(color of colors;track color){
-              <button type="button" [class.active]="selectedColor===color" [attr.aria-pressed]="selectedColor===color" (click)="chooseColor(color)">
-                <span class="color-swatch" [style.background-color]="colorHex(color)"></span>{{colorLabel(color)}}
-              </button>
-            }
-          </div>
-        }
-        @if(hasSizes && (!hasColors || selectedColor || sizeOnlyVariants.length > 0)){
-          <h3>{{ sizeLabel }}</h3>
-          <div class="choices" [class.attention-row]="attention && hasSizes && (!hasColors || selectedColor) && !selectedId" [attr.aria-label]="sizeLabel">
-            @for(v of visibleSizes;track v.id){
-              <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="choose(v)">
-                {{ languageService.getVariantSize(v) }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
-              </button>
-            }
-          </div>
+        @if(isSizeFirst){
+          @if(hasSizes){
+            <h3>{{ sizeLabel }}</h3>
+            <div class="choices" [class.attention-row]="attention && hasSizes && !selectedSize" [attr.aria-label]="sizeLabel">
+              @for(sz of uniqueSizes;track sz){
+                <button type="button" [disabled]="isSizeUnavailable(sz)" [class.active]="selectedSize===sz" [attr.aria-pressed]="selectedSize===sz" (click)="chooseSizeFirst(sz)">
+                  {{ sizeOptionLabel(sz) }}{{ isSizeUnavailable(sz) ? languageService.text(' — غير متاح', ' — Unavailable') : '' }}
+                </button>
+              }
+            </div>
+          }
+          @if(selectedSize && colorsForSelectedSize.length > 0){
+            <h3>{{ languageService.text('اللون', 'Color') }}</h3>
+            <div class="choices" [class.attention-row]="attention && selectedSize && colorsForSelectedSize.length > 0 && !selectedId" [attr.aria-label]="languageService.text('اللون', 'Color')">
+              @for(v of colorsForSelectedSize;track v.id){
+                <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="chooseColorUnderSize(v)">
+                  <span class="color-swatch" [style.background-color]="v.colorHex || colorHex(v.color)"></span>{{ languageService.getVariantColor(v) || v.color }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
+                </button>
+              }
+            </div>
+          } @else if(!selectedSize && colorOnlyVariants.length > 0){
+            <h3>{{ languageService.text('اللون', 'Color') }}</h3>
+            <div class="choices" [class.attention-row]="attention && !selectedId" [attr.aria-label]="languageService.text('اللون', 'Color')">
+              @for(v of colorOnlyVariants;track v.id){
+                <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="chooseColorUnderSize(v)">
+                  <span class="color-swatch" [style.background-color]="v.colorHex || colorHex(v.color)"></span>{{ languageService.getVariantColor(v) || v.color }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          @if(hasColors){
+            <h3>{{ languageService.text('اللون', 'Color') }}</h3>
+            <div class="choices" [class.attention-row]="attention && hasColors && !selectedColor" [attr.aria-label]="languageService.text('اللون', 'Color')">
+              @for(color of colors;track color){
+                <button type="button" [class.active]="selectedColor===color" [attr.aria-pressed]="selectedColor===color" (click)="chooseColor(color)">
+                  <span class="color-swatch" [style.background-color]="colorHex(color)"></span>{{colorLabel(color)}}
+                </button>
+              }
+            </div>
+          }
+          @if(hasSizes && (!hasColors || selectedColor || sizeOnlyVariants.length > 0)){
+            <h3>{{ sizeLabel }}</h3>
+            <div class="choices" [class.attention-row]="attention && hasSizes && (!hasColors || selectedColor) && !selectedId" [attr.aria-label]="sizeLabel">
+              @for(v of visibleSizes;track v.id){
+                <button type="button" [disabled]="!v.isAvailable||v.stockQuantity===0" [class.active]="selectedId===v.id" [attr.aria-pressed]="selectedId===v.id" (click)="choose(v)">
+                  {{ languageService.getVariantSize(v) }}{{!v.isAvailable||v.stockQuantity===0 ? languageService.text(' — غير متاح', ' — Unavailable') : ''}}
+                </button>
+              }
+            </div>
+          }
         }
       </section>
     }
@@ -59,11 +91,17 @@ export class VariantPickerComponent {
   readonly languageService = inject(LanguageService);
   @Input() variants: ProductVariant[] = [];
   @Input() domain?: string;
+  @Input() groupBy?: 'color' | 'size' | string | null;
   @Input() attention = false;
   @Output() selected = new EventEmitter<ProductVariant|null>();
   @Output() colorImages = new EventEmitter<string[]>();
   selectedColor = '';
+  selectedSize = '';
   selectedId = '';
+
+  get isSizeFirst(): boolean {
+    return this.groupBy === 'size';
+  }
 
   get sizeLabel(): string {
     return this.languageService.text('اختر', 'Select');
@@ -74,9 +112,64 @@ export class VariantPickerComponent {
     return this.languageService.getVariantColor(match) || name;
   }
 
-  ngOnChanges() {
+  sizeOptionLabel(size: string): string {
+    const match = this.variants.find(v => (v.size || '').trim() === size);
+    return this.languageService.getVariantSize(match) || size;
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['variants'] || changes['groupBy']) {
+      this.selectedColor = '';
+      this.selectedSize = '';
+      this.selectedId = '';
+    }
+  }
+
+  get uniqueSizes(): string[] {
+    return [...new Set(this.variants.map(v => (v.size || '').trim()).filter(Boolean))];
+  }
+
+  isSizeUnavailable(size: string): boolean {
+    const matches = this.variants.filter(v => (v.size || '').trim() === size);
+    return matches.length > 0 && matches.every(v => !v.isAvailable || v.stockQuantity === 0);
+  }
+
+  get colorsForSelectedSize(): ProductVariant[] {
+    if (!this.selectedSize) return [];
+    return this.variants.filter(v => (v.size || '').trim() === this.selectedSize && !!(v.color || '').trim());
+  }
+
+  get colorOnlyVariants(): ProductVariant[] {
+    return this.variants.filter(v => !(v.size || '').trim() && !!(v.color || '').trim());
+  }
+
+  chooseSizeFirst(size: string) {
+    if (this.isSizeUnavailable(size)) return;
+    this.selectedSize = size;
+    const matches = this.variants.filter(v => (v.size || '').trim() === size);
+    const withColor = matches.filter(v => !!(v.color || '').trim());
+    if (!withColor.length) {
+      const match = matches.find(v => v.isAvailable && v.stockQuantity !== 0);
+      if (match) {
+        this.selectedColor = '';
+        this.selectedId = match.id;
+        if (match.images?.length) this.colorImages.emit(match.images);
+        this.selected.emit(match);
+        return;
+      }
+    }
     this.selectedColor = '';
     this.selectedId = '';
+    this.selected.emit(null);
+  }
+
+  chooseColorUnderSize(v: ProductVariant) {
+    if (!v.isAvailable || v.stockQuantity === 0) return;
+    if (!(v.size || '').trim()) this.selectedSize = '';
+    this.selectedColor = (v.color || '').trim();
+    this.selectedId = v.id;
+    if (v.images?.length) this.colorImages.emit(v.images);
+    this.selected.emit(v);
   }
 
   colorHex(name: string) {
