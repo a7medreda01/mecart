@@ -204,10 +204,10 @@
               <input type="number" inputmode="decimal" min="0" placeholder="رسوم التوصيل" [ngModel]="manualFee()" (ngModelChange)="manualFee.set(num($event))" />
               <textarea rows="2" class="span2" placeholder="العنوان بالتفصيل" [ngModel]="address()" (ngModelChange)="onAddressInput($event)"></textarea>
               @if (showSchedule()) {
-                <label class="span2 sched-in">
+                <div class="span2 sched-in">
                   <span><i class="bi bi-clock"></i> ميعاد الجدولة</span>
-                  <input type="datetime-local" [ngModel]="scheduledFor()" (ngModelChange)="scheduledFor.set($event)" />
-                </label>
+                  <app-pos-date-input mode="datetime" placeholder="اختر الميعاد" [value]="scheduledFor()" (valueChange)="scheduledFor.set($event)" />
+                </div>
               }
             </div>
           }
@@ -277,7 +277,10 @@
             @for (l of cart(); track trackKey($index, l)) {
               <li>
                 <div class="l-main">
-                  <span class="l-name">{{ l.name }}</span>
+                  <div class="l-name-row">
+                    <span class="l-name">{{ l.name }}</span>
+                    @if (l.grams && l.allowPieces) { <span class="wt-qty">{{ l.qty }} عدد</span> }
+                  </div>
                   @if (l.prepName) { <span class="l-sub">{{ l.prepName }}</span> }
                   @for (m of l.mods; track m.id) { <span class="l-sub">+ {{ m.n }}</span> }
                   @if (l.note) { <span class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</span> }
@@ -288,8 +291,7 @@
                     <span>{{ l.qty }}</span>
                     <button (click)="changeQty(l, 1)" aria-label="أكتر">+</button>
                   } @else {
-                    @if (l.qty > 1) { <span class="wt-qty">{{ l.qty }}×</span> }
-                    <span class="wt-pill">{{ l.grams }} جم</span>
+                    <span class="wt-pill">{{ l.grams | number:'1.0-0' }} جم</span>
                     <button class="wt-del" (click)="removeLine(l)" aria-label="شيل"><i class="bi bi-x-lg"></i></button>
                   }
                 </div>
@@ -388,19 +390,21 @@
             <div class="chips">
               @for (g of [250, 500, 750, 1000, 1500, 2000]; track g) { <button class="chip" [class.on]="itemGrams() === g" (click)="onItemGramsChange(g)">{{ g }}</button> }
             </div>
-            <div class="wt-inputs">
+            <div class="wt-inputs" [class.two-cols]="p.bc === false">
               <label class="wt-field">
                 <span>الوزن (جرام)</span>
-                <input type="number" inputmode="numeric" min="50" [ngModel]="itemGrams()" (ngModelChange)="onItemGramsChange(num($event))" />
+                <input type="number" inputmode="numeric" min="50" [ngModel]="itemGrams()" (ngModelChange)="onItemGramsChange(num($event))" (focus)="selectAll($event)" />
               </label>
               <label class="wt-field">
                 <span>السعر ({{ currency() }})</span>
-                <input type="number" inputmode="decimal" min="1" [ngModel]="itemPrice()" (ngModelChange)="onItemPriceChange(num($event))" />
+                <input type="number" inputmode="decimal" min="1" [ngModel]="itemPrice()" (ngModelChange)="onItemPriceChange(num($event))" (focus)="selectAll($event)" />
               </label>
-              <label class="wt-field">
-                <span>العدد</span>
-                <input type="number" inputmode="numeric" min="1" [ngModel]="itemQty()" (ngModelChange)="itemQty.set(Math.max(1, num($event) || 1))" />
-              </label>
+              @if (p.bc !== false) {
+                <label class="wt-field">
+                  <span>العدد</span>
+                  <input type="number" inputmode="numeric" min="1" [ngModel]="itemQty()" (ngModelChange)="itemQty.set(Math.max(1, num($event) || 1))" (focus)="selectAll($event)" />
+                </label>
+              }
             </div>
             <div class="muted small">سعر الكيلو: {{ p.p | number:'1.0-2' }} {{ currency() }}</div>
           </div>
@@ -547,8 +551,8 @@
       <div class="sheet-body">
         <div class="search-bar-row">
           <input type="search" class="sb-q" placeholder="رقم الطلب أو الموبايل أو الاسم…" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" (keyup.enter)="searchOrdersPage.set(1); runOrdersSearch()" />
-          <input type="datetime-local" class="sb-dt" title="من" aria-label="من" [ngModel]="searchFrom()" (ngModelChange)="searchFrom.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
-          <input type="datetime-local" class="sb-dt" title="إلى" aria-label="إلى" [ngModel]="searchTo()" (ngModelChange)="searchTo.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
+          <app-pos-date-input class="sb-dt" mode="datetime" placeholder="من تاريخ…" [value]="searchFrom()" (valueChange)="searchFrom.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
+          <app-pos-date-input class="sb-dt" mode="datetime" placeholder="إلى تاريخ…" [value]="searchTo()" (valueChange)="searchTo.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
           <button class="btn sm primary sb-go" (click)="searchOrdersPage.set(1); runOrdersSearch()"><i class="bi bi-search"></i> بحث</button>
           @if (searchQuery() || searchFrom() || searchTo()) {
             <button class="btn sm sb-clr" (click)="searchQuery.set(''); searchFrom.set(''); searchTo.set(''); searchOrdersPage.set(1); runOrdersSearch()">مسح</button>
@@ -699,17 +703,22 @@
           <div class="driver-card">
             <div class="dc-info">
               <div class="dc-av"><i class="bi bi-bicycle"></i></div>
-              <div>
-                <strong>{{ d.n }}</strong> <span class="muted small" dir="ltr">{{ d.ph }}</span>
+              <div class="dc-text">
+                <div class="dc-name-row">
+                  <strong>{{ d.n }}</strong>
+                  <span class="dc-ph" dir="ltr">{{ d.ph }}</span>
+                </div>
                 <div class="muted small">{{ d.orders }} أوردر @if (d.outNow) { <span class="out-pill">{{ d.outNow }} بره</span> } · عمولة {{ d.commission | number:'1.0-2' }}</div>
               </div>
             </div>
-            <div class="dc-total">{{ d.cash | number:'1.0-2' }} <small>{{ currency() }}</small></div>
-            <div class="o-actions">
-              @if (d.outNow) {
-                <button class="btn sm warn" [disabled]="busy()" (click)="driverReturn(d)"><i class="bi bi-box-arrow-in-left"></i> عودة الطيار</button>
-              }
-              <button class="btn sm primary" [disabled]="!d.orders" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
+            <div class="dc-right">
+              <div class="dc-total">{{ d.cash | number:'1.0-2' }} <small>{{ currency() }}</small></div>
+              <div class="dc-acts">
+                @if (d.outNow) {
+                  <button class="btn sm warn" [disabled]="busy()" (click)="driverReturn(d)"><i class="bi bi-box-arrow-in-left"></i> عودة</button>
+                }
+                <button class="btn sm primary" [disabled]="!d.orders" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
+              </div>
             </div>
           </div>
         } @empty { <p class="empty"><i class="bi bi-truck"></i>مفيش طيارين.</p> }
@@ -788,8 +797,8 @@
               <option [ngValue]="dr.id">{{ dr.name }}</option>
             }
           </select>
-          <input type="date" aria-label="من" title="من" [ngModel]="driverLogFrom()" (ngModelChange)="driverLogFrom.set($event)" />
-          <input type="date" aria-label="إلى" title="إلى" [ngModel]="driverLogTo()" (ngModelChange)="driverLogTo.set($event)" />
+          <app-pos-date-input mode="date" placeholder="من تاريخ…" [value]="driverLogFrom()" (valueChange)="driverLogFrom.set($event)" />
+          <app-pos-date-input mode="date" placeholder="إلى تاريخ…" [value]="driverLogTo()" (valueChange)="driverLogTo.set($event)" />
           <button class="btn sm primary" [disabled]="driverLogsLoading()" (click)="loadDriverLogs()"><i class="bi bi-search"></i> عرض</button>
           @if (driverLogOrders().length) {
             <button class="btn sm" (click)="printDriverLog()"><i class="bi bi-printer"></i> طباعة بون</button>

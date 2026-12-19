@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { PosApiService } from './pos-api.service';
+import { PosDateInputComponent } from '../../shared/components/pos-date-input/pos-date-input.component';
 import { PosRealtimeService } from './pos-realtime.service';
 import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
@@ -25,7 +26,7 @@ function uid(): string {
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, PosDateInputComponent],
   templateUrl: './pos.component.html',
   styleUrls: ['./pos.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -716,16 +717,23 @@ export class PosComponent implements OnInit {
     return this.lineTotal(this.buildItemLine(p));
   });
 
+  selectAll(e: FocusEvent): void {
+    const el = e.target as HTMLInputElement | null;
+    if (el && typeof el.select === 'function') setTimeout(() => el.select(), 0);
+  }
+
   private buildItemLine(p: PosProduct): Omit<PosCartLine, 'key' | 'total'> {
     const variant = p.v.find(v => v.id === this.itemVariant());
     const prep = this.prepGroupsOf(p).flatMap(g => g.o).find(o => o.id === this.itemPrep());
     const mods: PosCartMod[] = this.modGroupsOf(p).flatMap(g => g.o).filter(o => this.itemMods()[o.id]).map(o => ({ id: o.id, n: o.n, p: o.p }));
+    const allowPieces = p.w ? p.bc !== false : false;
     return {
       productId: p.id,
       name: p.n + (variant ? ` — ${variant.n}` : ''),
-      qty: Math.max(1, this.itemQty()),
+      qty: p.w && !allowPieces ? 1 : Math.max(1, this.itemQty()),
       unit: variant?.p ?? p.p,
       grams: p.w ? Math.max(50, this.itemGrams() ?? 1000) : undefined,
+      allowPieces,
       variantId: variant?.id,
       variantName: variant?.n,
       prepId: prep?.id,
@@ -992,6 +1000,7 @@ export class PosComponent implements OnInit {
           qty: l.q || 1,
           unit: l.p,
           grams: l.w ?? undefined,
+          allowPieces: l.w ? (prod ? prod.bc !== false : l.q > 1) : false,
           variantId: l.vid ?? undefined,
           prepId: prepObj?.id,
           prepName: prepObj?.n ?? l.prep ?? undefined,

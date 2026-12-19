@@ -11,6 +11,8 @@ export interface PosProduct {
   code?: string | null;
   /** بالوزن (سعر الكيلو) */
   w: boolean;
+  /** يدعم الطلب بالعدد بجانب الوزن */
+  bc?: boolean;
   /** متاح */
   a: boolean;
   v: PosVariant[];
@@ -81,6 +83,7 @@ export interface PosCartLine {
   /** سعر الوحدة (أو الكيلو) */
   unit: number;
   grams?: number;
+  allowPieces?: boolean;
   variantId?: string;
   variantName?: string;
   prepId?: number;
