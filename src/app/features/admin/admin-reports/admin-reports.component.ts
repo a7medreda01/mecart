@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminService } from '../../../core/services/admin.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { SalesReport, WeightVarianceReport } from '../../../core/models/models';
+import { SalesReport } from '../../../core/models/models';
 
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 
@@ -21,9 +21,7 @@ export class AdminReportsComponent implements OnInit {
     return this.settingsService.settings().currencySymbol || 'ج.م';
   }
 
-  activeTab: 'sales' | 'variance' = 'sales';
   salesReport = signal<SalesReport | null>(null);
-  varianceReport = signal<WeightVarianceReport[]>([]);
   isLoading = signal<boolean>(false);
 
   getMaxSoldQuantity(): number {
@@ -38,10 +36,12 @@ export class AdminReportsComponent implements OnInit {
 
   loadData() {
     this.isLoading.set(true);
-    this.adminService.getSalesReport().subscribe(s => this.salesReport.set(s));
-    this.adminService.getWeightVarianceReport().subscribe(v => {
-      this.varianceReport.set(v || []);
-      this.isLoading.set(false);
+    this.adminService.getSalesReport().subscribe({
+      next: s => {
+        this.salesReport.set(s);
+        this.isLoading.set(false);
+      },
+      error: () => this.isLoading.set(false)
     });
   }
 }

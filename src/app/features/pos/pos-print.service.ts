@@ -97,7 +97,7 @@ export class PosPrintService {
       out.push({ k: 't', text: `${qty}  ${l.n}`, size: big ? 'l' : 'm', bold: true, align: 'r' });
       if (l.prep) out.push({ k: 't', text: `   • ${l.prep}`, size: big ? 'm' : 's', align: 'r' });
       for (const m of l.mods || []) out.push({ k: 't', text: `   + ${m}`, size: big ? 'm' : 's', align: 'r' });
-      if (l.note) out.push({ k: 't', text: `   ملاحظة: ${l.note}`, size: big ? 'm' : 's', bold: true, align: 'r' });
+      if (l.note) out.push({ k: 't', text: `   ★ ملاحظة: ${l.note}`, size: big ? 'm' : 's', bold: true, align: 'r' });
     }
     return out;
   }
@@ -120,7 +120,7 @@ export class PosPrintService {
       { k: 'hr' },
       ...this.lineBlocks(lines ?? o.lines ?? [], false, '', true)
     );
-    if (o.notes) blocks.push({ k: 'hr' }, { k: 't', text: `ملاحظات: ${o.notes}`, size: 'm', bold: true, align: 'r' });
+    if (o.notes) blocks.push({ k: 'hr' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
     if (o.cashier) blocks.push({ k: 'gap' }, { k: 't', text: o.cashier, size: 's', align: 'c' });
     return blocks;
   }

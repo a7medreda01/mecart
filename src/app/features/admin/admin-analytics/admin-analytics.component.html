@@ -7,7 +7,7 @@
       </div>
       <div>
         <h1 class="page-heading">التقارير والتحليلات</h1>
-        <p class="page-sub">لوحة ذكاء أعمال شاملة للمبيعات والزيارات والأوزان</p>
+        <p class="page-sub">لوحة ذكاء أعمال شاملة للمبيعات والزيارات ومعدلات التحويل</p>
       </div>
     </div>
 
@@ -61,9 +61,6 @@
       <button type="button" class="bi-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
         <i class="bi bi-activity"></i><span>الزيارات والتحويل</span>
       </button>
-      <button type="button" class="bi-tab" [class.active]="activeTab() === 'variance'" (click)="activeTab.set('variance')">
-        <i class="bi bi-speedometer2"></i><span>فروق التوريد</span>
-      </button>
     </nav>
   }
 
@@ -71,7 +68,7 @@
     <app-loading-state
       mode="cards"
       title="جاري تجهيز لوحة التقارير والتحليلات..."
-      subtitle="يتم الآن حساب المبيعات، الزيارات، ومعدلات التحويل وفروقات الأوزان"
+      subtitle="يتم الآن حساب المبيعات، الزيارات، ومعدلات التحويل"
       icon="bi-bar-chart-steps"
       [count]="4"
     ></app-loading-state>
@@ -394,52 +391,6 @@
           </div>
         } @else {
           <p class="text-muted text-center py-3 mb-0">لا توجد مبيعات مسجلة حتى الآن.</p>
-        }
-      </section>
-    }
-
-    <!-- Weight Variance Table (Merged from Reports) -->
-    @if (activeTab() === 'variance') {
-      <section class="sub-analytics-card glass-panel mb-3">
-        <div class="card-head-row mb-3">
-          <h2 class="card-title"><i class="bi bi-speedometer2 text-primary me-2"></i> سجل فروقات الأوزان والقياسات</h2>
-          <span class="badge bg-primary-subtle text-primary">{{ varianceReport().length }} سجل</span>
-        </div>
-        @if (varianceReport().length > 0) {
-          <div class="bi-table-wrap">
-            <table class="bi-table">
-              <thead>
-                <tr>
-                  <th>رقم الطلب</th>
-                  <th>المنتج</th>
-                  <th>المقدّر</th>
-                  <th>الفعلي</th>
-                  <th>الفرق</th>
-                  <th>السعر النهائي</th>
-                  <th>التاريخ</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (v of varianceReport(); track v.orderId) {
-                  <tr>
-                    <td><strong>#{{ v.orderNumber }}</strong></td>
-                    <td>{{ v.productNameAr }}</td>
-                    <td class="text-muted">{{ v.estimatedWeightGrams }} جم</td>
-                    <td><strong>{{ v.actualWeightGrams }} جم</strong></td>
-                    <td>
-                      <span class="badge" [class.bg-success-subtle]="v.varianceGrams >= 0" [class.text-success]="v.varianceGrams >= 0" [class.bg-danger-subtle]="v.varianceGrams < 0" [class.text-danger]="v.varianceGrams < 0">
-                        {{ v.varianceGrams >= 0 ? '+' : '' }}{{ v.varianceGrams }} جم
-                      </span>
-                    </td>
-                    <td><strong>{{ v.finalPrice | number:'1.0-2' }} {{ currencySymbol }}</strong></td>
-                    <td class="text-muted">{{ v.orderDate | date:'MM/dd' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <p class="text-muted text-center py-4 mb-0">لا توجد سجلات لفروق الأوزان حتى الآن.</p>
         }
       </section>
     }

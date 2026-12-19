@@ -18,7 +18,6 @@ import {
   ProductImage,
   SalesReport,
   StorefrontSettings,
-  WeightVarianceReport,
   WhatsAppGatewaySettings,
   VisitAnalytics
 } from '../models/models';
@@ -205,10 +204,6 @@ export class AdminService {
 
   getSalesReport(fromDate?: string, toDate?: string) {
     return this.api.get<SalesReport>('admin/reports/sales', { fromDate, toDate });
-  }
-
-  getWeightVarianceReport(fromDate?: string, toDate?: string) {
-    return this.api.get<WeightVarianceReport[]>('admin/reports/weight-variance', { fromDate, toDate });
   }
 
   // Local WhatsApp Gateway Settings

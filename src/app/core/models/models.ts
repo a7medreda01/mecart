@@ -633,19 +633,6 @@ export interface SalesReport {
   }[];
 }
 
-export interface WeightVarianceReport {
-  orderId: number;
-  orderNumber: string;
-  productNameAr: string;
-  estimatedWeightGrams: number;
-  actualWeightGrams: number;
-  varianceGrams: number;
-  estimatedPrice: number;
-  finalPrice: number;
-  priceDifference: number;
-  orderDate: string;
-}
-
 export interface WhatsAppGatewaySettings {
   isEnabled: boolean;
   baseUrl: string;

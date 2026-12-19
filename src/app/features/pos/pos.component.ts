@@ -12,7 +12,7 @@ import {
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
-type Panel = null | 'orders' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type Panel = null | 'orders' | 'orders-search' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
 type OrdersTab = 'delivery' | 'takeaway' | 'dinein';
 type DeliverySubTab = 'new' | 'preparing' | 'ontheway';
 type OrdersScope = 'shift' | 'active' | 'tables' | 'online';
@@ -131,6 +131,14 @@ export class PosComponent implements OnInit {
   readonly ordersQuery = signal('');
   readonly ordersLoading = signal(false);
   readonly selectedOrder = signal<PosOrder | null>(null);
+  // ===== بحث شامل في الطلبات (كل الحالات) =====
+  readonly searchOrders = signal<PosOrder[]>([]);
+  readonly searchOrdersTotal = signal(0);
+  readonly searchOrdersPage = signal(1);
+  readonly searchOrdersLoading = signal(false);
+  readonly searchQuery = signal('');
+  readonly searchFrom = signal('');
+  readonly searchTo = signal('');
 
   // ===== الطيارين =====
   readonly drivers = signal<PosDriverRow[]>([]);
@@ -204,8 +212,9 @@ export class PosComponent implements OnInit {
   readonly subtotal = computed(() => this.round(this.cart().reduce((s, l) => s + l.total, 0)));
   readonly deliveryFee = computed(() => {
     if (this.channel() !== 'delivery') return 0;
+    if (this.manualFee() != null) return Math.max(0, this.manualFee()!);
     const z = this.zone();
-    return z ? z.fee : Math.max(0, this.manualFee() ?? 0);
+    return z ? z.fee : 0;
   });
   readonly serviceCharge = computed(() => {
     if (this.channel() !== 'dinein') return 0;
@@ -1176,6 +1185,44 @@ export class PosComponent implements OnInit {
     await this.loadOrders();
   }
 
+  async openOrdersSearch(): Promise<void> {
+    this.panel.set('orders-search');
+    this.searchOrdersPage.set(1);
+    await this.runOrdersSearch();
+  }
+
+  async runOrdersSearch(): Promise<void> {
+    this.searchOrdersLoading.set(true);
+    try {
+      const fromIso = this.searchFrom() ? new Date(this.searchFrom()).toISOString() : null;
+      const toIso = this.searchTo() ? new Date(this.searchTo()).toISOString() : null;
+      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', {
+        channel: 'all',
+        from: fromIso,
+        to: toIso,
+        page: this.searchOrdersPage(),
+        size: 15,
+        q: this.searchQuery().trim() || null
+      }));
+      this.searchOrders.set(res.items ?? []);
+      this.searchOrdersTotal.set(res.total ?? 0);
+    } catch (e) {
+      this.searchOrders.set([]);
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.searchOrdersLoading.set(false);
+    }
+  }
+
+  searchOrdersPages(): number { return Math.max(1, Math.ceil(this.searchOrdersTotal() / 15)); }
+
+  async goSearchPage(delta: number): Promise<void> {
+    const next = Math.min(this.searchOrdersPages(), Math.max(1, this.searchOrdersPage() + delta));
+    if (next === this.searchOrdersPage()) return;
+    this.searchOrdersPage.set(next);
+    await this.runOrdersSearch();
+  }
+
   private replaceOrder(o: PosOrder): void {
     this.orders.update(list => list.map(x => x.id === o.id ? { ...x, ...o } : x));
   }
@@ -1504,26 +1551,83 @@ export class PosComponent implements OnInit {
     }, 250);
   }
 
+  onZoneChange(id: number | null): void {
+    this.zoneId.set(id);
+    if (id == null) return;
+    const z = this.boot()?.zones.find(x => x.id === id);
+    if (z) this.manualFee.set(z.fee);
+  }
+
   pickCustomer(c: PosCustomerSuggestion): void {
     this.custPhone.set(c.phone);
     if (c.name) this.custName.set(c.name);
     if (c.address) this.address.set(c.address);
-    if (c.zoneId && this.boot()?.zones.some(z => z.id === c.zoneId)) {
-      this.zoneId.set(c.zoneId);
-      this.manualFee.set(null);
+    const matchedZone = c.zoneId ? this.boot()?.zones.find(z => z.id === c.zoneId) : undefined;
+    if (matchedZone) {
+      this.zoneId.set(matchedZone.id);
+      this.manualFee.set(c.deliveryFee != null && c.deliveryFee > 0 ? c.deliveryFee : matchedZone.fee);
     } else if (c.deliveryFee != null && c.deliveryFee > 0) {
       this.manualFee.set(c.deliveryFee);
     }
     this.showCustDropdown.set(false);
   }
 
+  private normalizeAr(text: string): string {
+    return (text || '')
+      .toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   onAddressInput(val: string): void {
     this.address.set(val);
-    if (this.zoneId() || !val) return;
-    const match = this.boot()?.zones.find(z => z.n && val.includes(z.n));
-    if (match) {
-      this.zoneId.set(match.id);
-      this.manualFee.set(null);
+    const zones = this.boot()?.zones ?? [];
+    if (!zones.length) return;
+    const normAddr = this.normalizeAr(val);
+    if (normAddr.length < 3) return;
+
+    const stopwords = new Set(['شارع', 'ش', 'دور', 'الدور', 'عماره', 'عمارة', 'شقه', 'شقة', 'مقابل', 'بجوار', 'امام', 'قرب', 'منطقه', 'حي', 'فيصل', 'الهرم', 'اول', 'تاني', 'ثاني', 'تالت', 'ثالث', 'وسط', 'اخر', 'عند', 'جمب', 'جنب', 'فرع', 'محطه', 'مترو']);
+    const addrWords = normAddr.split(' ').filter(w => w.length >= 3);
+    if (!addrWords.length) return;
+
+    let bestZone: typeof zones[number] | null = null;
+    let bestScore = 0;
+
+    for (const z of zones) {
+      const nz = this.normalizeAr(z.n);
+      if (!nz) continue;
+      let score = 0;
+      if (normAddr.includes(nz)) {
+        score = 100 + nz.length;
+      } else {
+        const zWords = nz.split(' ').filter(w => w.length >= 3);
+        let specificMatches = 0;
+        let genericMatches = 0;
+        for (const zw of zWords) {
+          if (addrWords.includes(zw) || normAddr.includes(zw)) {
+            if (stopwords.has(zw)) genericMatches++;
+            else specificMatches++;
+          }
+        }
+        // Prefer matches on distinctive area names (e.g., الطوابق، المساحة، المريوطية، كعابيش)
+        if (specificMatches > 0) {
+          score = specificMatches * 10 + genericMatches * 2;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestZone = z;
+      }
+    }
+
+    if (bestZone && bestScore >= 10 && this.zoneId() !== bestZone.id) {
+      this.zoneId.set(bestZone.id);
+      this.manualFee.set(bestZone.fee);
     }
   }
 
@@ -1587,7 +1691,7 @@ export class PosComponent implements OnInit {
   onEscape(): void {
     const p = this.panel();
     if (!p || p === 'closed') return;
-    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
+    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' || p === 'orders-search' ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
   }
 
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }

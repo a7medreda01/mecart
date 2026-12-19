@@ -165,8 +165,18 @@
         <div class="cart-body">
           @if (editingOrder(); as eo) {
             <div class="edit-banner">
-              <div><i class="bi bi-pencil-square"></i> <strong>تعديل طلب {{ seqLabel(eo) }}</strong>@if (eo.src === 'online') { <span class="tag-online">أونلاين</span> } @if (eo.isHold) { <span class="tag-hold">مسودة</span> }</div>
-              <button type="button" class="btn sm" (click)="clearCart()">إلغاء</button>
+              <div class="edit-banner-title">
+                <i class="bi bi-pencil-square"></i>
+                <strong>تعديل {{ seqLabel(eo) }}</strong>
+                @if (eo.src === 'online') { <span class="tag-online">أونلاين</span> }
+                @if (eo.isHold) { <span class="tag-hold">مسودة</span> }
+              </div>
+              <div class="edit-banner-acts">
+                <button type="button" class="btn sm" (click)="clearCart()">إلغاء التعديل</button>
+                @if (canCancel(eo)) {
+                  <button type="button" class="btn sm danger" (click)="openCancel(eo)">إلغاء الأوردر</button>
+                }
+              </div>
             </div>
           }
           @if (channel() === 'delivery' && !tabOrder()) {
@@ -187,13 +197,11 @@
                 }
               </div>
               <input type="text" placeholder="الاسم" [ngModel]="custName()" (ngModelChange)="custName.set($event)" />
-              <select [ngModel]="zoneId()" (ngModelChange)="zoneId.set($event)" aria-label="المنطقة">
+              <select [ngModel]="zoneId()" (ngModelChange)="onZoneChange($event)" aria-label="المنطقة">
                 <option [ngValue]="null">{{ b.zones.length ? 'المنطقة…' : 'رسوم يدوي' }}</option>
                 @for (z of b.zones; track z.id) { <option [ngValue]="z.id">{{ z.n }} ({{ z.fee | number:'1.0-2' }})</option> }
               </select>
-              @if (!zoneId()) {
-                <input type="number" inputmode="decimal" min="0" placeholder="رسوم التوصيل" [ngModel]="manualFee()" (ngModelChange)="manualFee.set(num($event))" />
-              }
+              <input type="number" inputmode="decimal" min="0" placeholder="رسوم التوصيل" [ngModel]="manualFee()" (ngModelChange)="manualFee.set(num($event))" />
               <textarea rows="2" class="span2" placeholder="العنوان بالتفصيل" [ngModel]="address()" (ngModelChange)="onAddressInput($event)"></textarea>
               @if (showSchedule()) {
                 <label class="span2 sched-in">
@@ -272,8 +280,7 @@
                   <span class="l-name">{{ l.name }}</span>
                   @if (l.prepName) { <span class="l-sub">{{ l.prepName }}</span> }
                   @for (m of l.mods; track m.id) { <span class="l-sub">+ {{ m.n }}</span> }
-                  @if (l.grams) { <span class="l-sub">{{ l.grams }} جم</span> }
-                  @if (l.note) { <span class="l-sub">ملاحظة: {{ l.note }}</span> }
+                  @if (l.note) { <span class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</span> }
                 </div>
                 <div class="qty">
                   @if (!l.grams) {
@@ -307,12 +314,10 @@
             @if (channel() === 'takeaway') {
               <div class="pay-area">
                 @if (cardAllowed()) {
-                  <div class="pay-stack">
+                  <div class="pay-row">
                     <button class="pay-main" [class.on]="!splitMode() && payment() === 'cash'" (click)="splitMode.set(false); payment.set('cash')"><i class="bi bi-cash"></i> كاش</button>
-                    <div class="pay-sub-row">
-                      <button class="pay-sub" [class.on]="!splitMode() && payment() === 'card'" (click)="splitMode.set(false); payment.set('card')"><i class="bi bi-credit-card"></i> فيزا</button>
-                      <button class="pay-sub" [class.on]="splitMode()" (click)="toggleSplit()"><i class="bi bi-sliders"></i> مقسّم</button>
-                    </div>
+                    <button class="pay-mini" [class.on]="!splitMode() && payment() === 'card'" (click)="splitMode.set(false); payment.set('card')" title="فيزا"><i class="bi bi-credit-card"></i><span>فيزا</span></button>
+                    <button class="pay-mini" [class.on]="splitMode()" (click)="toggleSplit()" title="مقسّم"><i class="bi bi-sliders"></i><span>مقسّم</span></button>
                   </div>
                 }
                 @if (splitMode()) {
@@ -342,7 +347,7 @@
               }
             }
             <button class="btn primary big grow" [disabled]="busy() || !cart().length" (click)="submit(false)">
-              @if (editingOrder()) { <i class="bi bi-check2-circle"></i> حفظ التعديل وإرسال للمطبخ }
+              @if (editingOrder()) { <i class="bi bi-check2-circle"></i> حفظ وإرسال للمطبخ }
               @else if (tabOrder()) { <i class="bi bi-plus-circle"></i> زوّد على الترابيزة }
               @else if (channel() === 'takeaway') { <i class="bi bi-printer"></i> تأكيد ودفع {{ payment() === 'card' ? 'فيزا' : 'كاش' }} }
               @else if (channel() === 'delivery') { <i class="bi bi-check2-circle"></i> تأكيد وإرسال للمطبخ }
@@ -445,6 +450,7 @@
           <button [class.on]="ordersTab() === 'takeaway'" (click)="setOrdersTab('takeaway')"><i class="bi bi-bag"></i> تيكاواي</button>
           @if (boot()?.channels?.includes('dinein')) { <button [class.on]="ordersTab() === 'dinein'" (click)="setOrdersTab('dinein')"><i class="bi bi-cup-hot"></i> صالة</button> }
         </div>
+        <button class="btn sm icon-only-sm" (click)="openOrdersSearch()" title="بحث في كل الطلبات" aria-label="بحث في كل الطلبات"><i class="bi bi-search"></i></button>
         <button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button>
       </div>
       <div class="sheet-body">
@@ -455,15 +461,6 @@
             <button [class.on]="deliverySubTab() === 'ontheway'" (click)="setDeliverySubTab('ontheway')">في الطريق <span class="st-cnt">{{ deliveryCounts().ontheway }}</span></button>
           </div>
         }
-        <div class="orders-filters">
-          <input type="search" class="grow" placeholder="بحث برقم الطلب أو الموبايل أو الاسم…" [ngModel]="ordersQuery()" (ngModelChange)="ordersQuery.set($event)" (keyup.enter)="ordersPage.set(1); loadOrders()" />
-          <input type="datetime-local" title="من" [ngModel]="ordersFrom()" (ngModelChange)="ordersFrom.set($event); ordersPage.set(1); loadOrders()" />
-          <input type="datetime-local" title="إلى" [ngModel]="ordersTo()" (ngModelChange)="ordersTo.set($event); ordersPage.set(1); loadOrders()" />
-          <button class="btn sm" (click)="ordersPage.set(1); loadOrders()"><i class="bi bi-search"></i></button>
-          @if (ordersFrom() || ordersTo() || ordersQuery()) {
-            <button class="btn sm" (click)="ordersQuery.set(''); ordersFrom.set(''); ordersTo.set(''); ordersPage.set(1); loadOrders()">مسح</button>
-          }
-        </div>
 
         @if (queue().length) {
           <div class="queue-head">
@@ -487,40 +484,42 @@
 
         @if (ordersLoading()) { <div class="spinner small"></div> }
         @for (o of orders(); track trackById($index, o)) {
-          <div class="order clickable" [class]="'order clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
-            <div class="o-main">
-              <div class="o-title-row">
-                <strong>{{ seqLabel(o) }}</strong>
+          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
+            <div class="oc-head">
+              <div class="oc-title">
+                <span class="oc-seq">{{ seqLabel(o) }}</span>
+                @if (showCust(o)) { <strong class="oc-cust">{{ o.cust }}</strong> }
+                @if (o.table) { <strong class="oc-cust">ترابيزة {{ o.table }}</strong> }
                 @if (o.src === 'online') { <span class="tag-online"><i class="bi bi-globe2"></i> أونلاين</span> }
                 @if (o.isHold) { <span class="tag-hold"><i class="bi bi-pause-circle"></i> مسودة</span> }
-                @if (o.scheduledFor) { <span class="tag-sched"><i class="bi bi-clock"></i> مجدول {{ o.scheduledFor | date:'shortTime' }}</span> }
-                @if (o.table) { · ترابيزة {{ o.table }} }
-                @if (showCust(o)) { · {{ o.cust }} }
+                @if (o.scheduledFor) { <span class="tag-sched"><i class="bi bi-clock"></i> {{ o.scheduledFor | date:'shortTime' }}</span> }
               </div>
-              <div class="muted small">
-                {{ statusLabels[o.st] }}
-                · {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}
-                @if (o.driver) { · <i class="bi bi-truck"></i> {{ o.driver }} }
-                @if (o.zone) { · {{ o.zone }} }
-                · {{ o.at | date:'shortTime' }}
-                @if (o.offline) { · اتعمل أوفلاين }
+              <div class="oc-price-col">
+                <span class="oc-total">{{ o.total | number:'1.0-2' }} <small>{{ currency() }}</small></span>
+                <span class="oc-status">{{ statusLabels[o.st] }}</span>
               </div>
             </div>
-            <div class="o-total">{{ o.total | number:'1.0-2' }}</div>
-            <div class="o-actions" (click)="$event.stopPropagation()">
-              @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')">إرسال للمطبخ</button> }
+            <div class="oc-meta">
+              <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
+              @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
+              @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'shortTime' }}</span>
+              @if (o.offline) { <span class="oc-chip warn"><i class="bi bi-wifi-off"></i> أوفلاين</span> }
+            </div>
+            <div class="oc-actions" (click)="$event.stopPropagation()">
+              @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
               @if (o.ch === 'delivery' && !o.settled && o.st !== 8 && o.st !== 9 && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
-                <button class="btn sm primary" (click)="openAssign(o)">{{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
+                <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
-              @if (o.ch === 'takeaway' && (o.st === 4 || o.st === 5)) { <button class="btn sm" (click)="orderAction(o, 'complete')">اتسلّم</button> }
+              @if (o.ch === 'takeaway' && (o.st === 4 || o.st === 5)) { <button class="btn sm primary" (click)="orderAction(o, 'complete')"><i class="bi bi-check2"></i> اتسلّم</button> }
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
-                <button class="btn sm" (click)="openTab(o.id)">فتح</button>
-                @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)">الحساب</button> }
+                <button class="btn sm" (click)="openTab(o.id)"><i class="bi bi-door-open"></i> فتح</button>
+                @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)"><i class="bi bi-cash-coin"></i> الحساب</button> }
               }
-              <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i></button>
-              <button class="btn sm" (click)="reprint(o, 'invoice')">فاتورة</button>
-              <button class="btn sm" (click)="reprint(o, 'kitchen')">بون</button>
-              @if (canCancel(o)) { <button class="btn sm danger" (click)="openCancel(o)">إلغاء</button> }
+              <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
+              <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
+              <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }
             </div>
           </div>
         } @empty {
@@ -531,6 +530,70 @@
             <button class="btn" [disabled]="ordersPage() <= 1" (click)="goOrdersPage(-1)">السابق</button>
             <span>{{ ordersPage() }} / {{ ordersPages() }}</span>
             <button class="btn" [disabled]="ordersPage() >= ordersPages()" (click)="goOrdersPage(1)">التالي</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- مودال البحث الشامل في الطلبات (كل الحالات) -->
+  @if (panel() === 'orders-search') {
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-label="بحث في كل الطلبات">
+      <div class="sheet-head">
+        <h2><i class="bi bi-search"></i> بحث في كل الطلبات <small class="muted">(كل الحالات)</small></h2>
+        <button class="x" (click)="panel.set('orders')" aria-label="رجوع">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="search-bar-row">
+          <input type="search" class="sb-q" placeholder="رقم الطلب أو الموبايل أو الاسم…" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" (keyup.enter)="searchOrdersPage.set(1); runOrdersSearch()" />
+          <input type="datetime-local" class="sb-dt" title="من" aria-label="من" [ngModel]="searchFrom()" (ngModelChange)="searchFrom.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
+          <input type="datetime-local" class="sb-dt" title="إلى" aria-label="إلى" [ngModel]="searchTo()" (ngModelChange)="searchTo.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
+          <button class="btn sm primary sb-go" (click)="searchOrdersPage.set(1); runOrdersSearch()"><i class="bi bi-search"></i> بحث</button>
+          @if (searchQuery() || searchFrom() || searchTo()) {
+            <button class="btn sm sb-clr" (click)="searchQuery.set(''); searchFrom.set(''); searchTo.set(''); searchOrdersPage.set(1); runOrdersSearch()">مسح</button>
+          }
+        </div>
+
+        @if (searchOrdersLoading()) { <div class="spinner small"></div> }
+        @for (o of searchOrders(); track trackById($index, o)) {
+          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
+            <div class="oc-head">
+              <div class="oc-title">
+                <span class="oc-seq">{{ seqLabel(o) }}</span>
+                <span class="seq-pill">{{ channelLabels[o.ch] }}</span>
+                @if (showCust(o)) { <strong class="oc-cust">{{ o.cust }}</strong> }
+                @if (o.table) { <strong class="oc-cust">ترابيزة {{ o.table }}</strong> }
+                @if (o.src === 'online') { <span class="tag-online"><i class="bi bi-globe2"></i> أونلاين</span> }
+                @if (o.isHold) { <span class="tag-hold"><i class="bi bi-pause-circle"></i> مسودة</span> }
+              </div>
+              <div class="oc-price-col">
+                <span class="oc-total">{{ o.total | number:'1.0-2' }} <small>{{ currency() }}</small></span>
+                <span class="oc-status">{{ statusLabels[o.st] }}</span>
+              </div>
+            </div>
+            <div class="oc-meta">
+              <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
+              @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
+              @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'short' }}</span>
+            </div>
+            <div class="oc-actions" (click)="$event.stopPropagation()">
+              @if (o.st !== 7 && o.st !== 8 && o.st !== 9 && !o.settled) {
+                <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
+              }
+              <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
+              <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }
+            </div>
+          </div>
+        } @empty {
+          @if (!searchOrdersLoading()) { <p class="empty"><i class="bi bi-search"></i>مفيش طلبات مطابقة.</p> }
+        }
+        @if (searchOrdersPages() > 1) {
+          <div class="pager">
+            <button class="btn" [disabled]="searchOrdersPage() <= 1" (click)="goSearchPage(-1)">السابق</button>
+            <span>{{ searchOrdersPage() }} / {{ searchOrdersPages() }}</span>
+            <button class="btn" [disabled]="searchOrdersPage() >= searchOrdersPages()" (click)="goSearchPage(1)">التالي</button>
           </div>
         }
       </div>

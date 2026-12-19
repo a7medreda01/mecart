@@ -12,27 +12,6 @@
     </div>
 
     <div class="header-controls">
-      <!-- Tab Switchers -->
-      <div class="tab-pill-group" role="tablist">
-        <button
-          type="button"
-          class="tab-pill-btn"
-          [class.active]="activeTab === 'sales'"
-          (click)="activeTab = 'sales'"
-        >
-          <span>المبيعات</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-pill-btn"
-          [class.active]="activeTab === 'variance'"
-          (click)="activeTab = 'variance'"
-        >
-          <span>فروق التوريد</span>
-        </button>
-      </div>
-
       <!-- Refresh Button -->
       <button class="btn-refresh" (click)="loadData()" [disabled]="isLoading()" title="تحديث بيانات التقارير" aria-label="تحديث">
         <i class="bi bi-arrow-clockwise" [class.spin-anim]="isLoading()"></i>
@@ -43,12 +22,12 @@
   @if (isLoading()) {
     <app-loading-state
       mode="table"
-      title="جاري تجهيز التقارير وتحليل الأوزان والمبيعات..."
-      subtitle="يتم الآن حساب الإيرادات الفعلية، رسوم التوصيل، وفروقات الأوزان"
+      title="جاري تجهيز تقارير المبيعات..."
+      subtitle="يتم الآن حساب الإيرادات الفعلية ورسوم التوصيل"
       icon="bi-pie-chart-fill"
       [count]="5"
     ></app-loading-state>
-  } @else if (activeTab === 'sales' && salesReport()) {
+  } @else if (salesReport()) {
     <!-- Sales Summary KPI Cards -->
     <section class="report-cards-grid" aria-label="ملخص المبيعات">
       <!-- Successful Orders -->
@@ -201,90 +180,6 @@
           </div>
           <h3 class="empty-title">لا توجد مبيعات مسجلة حتى الآن</h3>
           <p class="empty-desc">ستظهر جميع الأصناف وإحصائيات مبيعاتها فور اكتمال وتسليم الطلبات في النظام.</p>
-        </div>
-      }
-    </section>
-  } @else if (activeTab === 'variance') {
-    <!-- Weight Variance Table Section -->
-    <section class="report-table-card glass-panel">
-      <div class="card-header-bar flex-between">
-        <div class="card-title-group">
-          <span class="title-icon-badge bg-primary-soft">
-            <i class="bi bi-speedometer2 text-primary"></i>
-          </span>
-          <div>
-            <h2 class="card-title">سجل فروقات الأوزان والقياسات</h2>
-            <p class="card-sub">مقارنة الوزن/القياس المقدر بالفعلي عند التسليم وفرق السعر الناتج</p>
-          </div>
-        </div>
-
-        @if (varianceReport().length > 0) {
-          <span class="count-badge">
-            {{ varianceReport().length }} سجلات توريد
-          </span>
-        }
-      </div>
-
-      @if (varianceReport().length > 0) {
-        <div class="table-responsive">
-          <table class="report-table">
-            <thead>
-              <tr>
-                <th>رقم الطلب</th>
-                <th>اسم المنتج</th>
-                <th>الكمية المقدرة</th>
-                <th>الكمية الفعلية</th>
-                <th>فرق القياس</th>
-                <th>السعر التقديري</th>
-                <th>السعر النهائي</th>
-                <th>التاريخ</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (v of varianceReport(); track v.orderId) {
-                <tr>
-                  <td>
-                    <span class="order-badge">#{{ v.orderNumber }}</span>
-                  </td>
-                  <td>
-                    <strong class="fish-name">{{ v.productNameAr }}</strong>
-                  </td>
-                  <td class="text-muted">{{ v.estimatedWeightGrams }} جم / وحدة</td>
-                  <td>
-                    <strong class="actual-weight">{{ v.actualWeightGrams }} جم / وحدة</strong>
-                  </td>
-                  <td>
-                    <span
-                      class="variance-pill"
-                      [class.variance-plus]="v.varianceGrams >= 0"
-                      [class.variance-minus]="v.varianceGrams < 0"
-                    >
-                      <i class="bi" [class.bi-plus-lg]="v.varianceGrams >= 0" [class.bi-dash-lg]="v.varianceGrams < 0"></i>
-                      {{ v.varianceGrams >= 0 ? v.varianceGrams : (v.varianceGrams * -1) }}
-                    </span>
-                  </td>
-                  <td class="text-muted">{{ v.estimatedPrice | number:'1.0-2' }} {{ currencySymbol }}</td>
-                  <td>
-                    <strong class="final-price text-emerald">{{ v.finalPrice | number:'1.0-2' }} {{ currencySymbol }}</strong>
-                  </td>
-                  <td>
-                    <span class="date-badge">
-                      <i class="bi bi-calendar-event"></i>
-                      {{ v.orderDate | date:'MM/dd' }}
-                    </span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <div class="empty-state-box">
-          <div class="empty-icon-wrap">
-            <i class="bi bi-check2-circle"></i>
-          </div>
-          <h3 class="empty-title">لا توجد سجلات لفروق التوريد حتى الآن</h3>
-          <p class="empty-desc">يتم تسجيل الفروق تلقائياً عندما يقوم فريق المستودع والعمليات بتحديث قياسات ومواصفات التوريد.</p>
         </div>
       }
     </section>
