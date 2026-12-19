@@ -621,12 +621,22 @@ export class PosComponent implements OnInit {
   }
 
   private lineKey(l: Omit<PosCartLine, 'key' | 'total'>): string {
-    return [l.productId, l.variantId ?? '', l.prepId ?? '', l.mods.map(m => m.id).sort().join('.'), l.grams ?? '', l.note ?? ''].join('|');
+    const splitKey = l.prepSplits?.map(s => `${s.id}:${s.q}`).sort().join(',') ?? '';
+    return [l.productId, l.variantId ?? '', l.prepId ?? '', splitKey, l.mods.map(m => m.id).sort().join('.'), l.grams ?? '', l.note ?? ''].join('|');
   }
 
   private lineTotal(l: Omit<PosCartLine, 'key' | 'total'>): number {
     let base = l.grams != null ? (l.grams / 1000) * l.unit : l.unit * l.qty;
-    if (l.prepId) base = l.prepFinal ? (l.prepPrice ?? 0) * l.qty : base + (l.prepPrice ?? 0) * l.qty;
+    if (l.prepSplits?.length) {
+      const totalSplitQty = l.prepSplits.reduce((s, x) => s + x.q, 0) || l.qty || 1;
+      if (l.prepSplits.some(x => x.f)) {
+        base = l.prepSplits.reduce((s, x) => s + (x.f ? x.p * x.q : (base * (x.q / totalSplitQty)) + x.p * x.q), 0);
+      } else {
+        base += l.prepSplits.reduce((s, x) => s + x.p * x.q, 0);
+      }
+    } else if (l.prepId) {
+      base = l.prepFinal ? (l.prepPrice ?? 0) * l.qty : base + (l.prepPrice ?? 0) * l.qty;
+    }
     base += l.mods.reduce((s, m) => s + m.p, 0) * l.qty;
     return this.round(base);
   }
@@ -731,10 +741,7 @@ export class PosComponent implements OnInit {
 
   togglePrepSplit(): void {
     if (!this.prepSplitMode()) {
-      const cur = this.itemPrep();
-      const next: Record<number, number> = {};
-      if (cur != null) next[cur] = this.itemQty();
-      this.itemPrepSplits.set(next);
+      this.itemPrepSplits.set({});
       this.prepSplitMode.set(true);
       this.itemError.set('');
     } else {
@@ -756,48 +763,66 @@ export class PosComponent implements OnInit {
     this.itemMods.update(m => ({ ...m, [id]: !m[id] }));
   }
 
-  private buildSplitLines(p: PosProduct): Omit<PosCartLine, 'key' | 'total'>[] {
+  private buildSplitLine(p: PosProduct): Omit<PosCartLine, 'key' | 'total'> | null {
     const variant = p.v.find(v => v.id === this.itemVariant());
     const mods: PosCartMod[] = this.modGroupsOf(p).flatMap(g => g.o).filter(o => this.itemMods()[o.id]).map(o => ({ id: o.id, n: o.n, p: o.p }));
     const prepOpts = this.prepGroupsOf(p).flatMap(g => g.o);
     const splits = Object.entries(this.itemPrepSplits())
-      .map(([id, cnt]) => ({ id: Number(id), cnt: Number(cnt) || 0 }))
-      .filter(x => x.cnt > 0);
-    const totalQty = splits.reduce((s, x) => s + x.cnt, 0);
-    const totalGrams = Math.max(0, this.itemGrams() ?? 0);
-    let usedGrams = 0;
+      .map(([id, cnt]) => {
+        const opt = prepOpts.find(o => o.id === Number(id));
+        const q = Number(cnt) || 0;
+        return opt && q > 0 ? { id: opt.id, n: opt.n, p: opt.p, f: !!opt.f, q } : null;
+      })
+      .filter((x): x is { id: number; n: string; p: number; f: boolean; q: number } => x !== null);
+    if (!splits.length) return null;
 
-    return splits.map((sp, idx) => {
-      const prep = prepOpts.find(o => o.id === sp.id);
-      const isLast = idx === splits.length - 1;
-      const shareGrams = totalQty > 0
-        ? (isLast ? Math.max(0, totalGrams - usedGrams) : Math.round(totalGrams * (sp.cnt / totalQty)))
-        : 0;
-      usedGrams += shareGrams;
+    const totalQty = splits.reduce((s, x) => s + x.q, 0);
+    const grams = Math.max(0, this.itemGrams() ?? 0);
+
+    if (splits.length === 1) {
+      const only = splits[0];
       return {
         productId: p.id,
         name: p.n + (variant ? ` — ${variant.n}` : ''),
-        qty: sp.cnt,
+        qty: totalQty,
         unit: variant?.p ?? p.p,
-        grams: shareGrams,
+        grams,
         allowPieces: true,
         variantId: variant?.id,
         variantName: variant?.n,
-        prepId: prep?.id,
-        prepName: prep?.n,
-        prepPrice: prep?.p,
-        prepFinal: prep?.f,
+        prepId: only.id,
+        prepName: only.n,
+        prepPrice: only.p,
+        prepFinal: only.f,
         mods,
         note: this.itemNote().trim() || undefined
       };
-    });
+    }
+
+    return {
+      productId: p.id,
+      name: p.n + (variant ? ` — ${variant.n}` : ''),
+      qty: totalQty,
+      unit: variant?.p ?? p.p,
+      grams,
+      allowPieces: true,
+      variantId: variant?.id,
+      variantName: variant?.n,
+      prepId: undefined,
+      prepName: splits.map(s => `${s.q} ${s.n}`).join(' + '),
+      prepSplits: splits,
+      mods,
+      note: this.itemNote().trim() || undefined
+    };
   }
 
   readonly itemPreview = computed(() => {
     const p = this.itemProduct();
     if (!p) return 0;
     if (p.w && p.bc !== false && this.prepSplitMode()) {
-      return this.round(this.buildSplitLines(p).reduce((s, l) => s + this.lineTotal(l), 0));
+      const sl = this.buildSplitLine(p);
+      if (sl) return this.lineTotal(sl);
+      return this.lineTotal({ ...this.buildItemLine(p), prepId: undefined, prepName: undefined, prepPrice: undefined, prepFinal: undefined });
     }
     return this.lineTotal(this.buildItemLine(p));
   });
@@ -842,11 +867,11 @@ export class PosComponent implements OnInit {
       const targetQty = Math.max(1, this.itemQty());
       const allocated = this.prepSplitAllocated();
       if (allocated !== targetQty) {
-        this.itemError.set(`وزّع كل العدد على طرق التجهيز (${allocated} / ${targetQty}).`);
+        this.itemError.set(`برجاء استكمال توزيع العدد (${allocated} / ${targetQty}).`);
         return;
       }
-      const splitLines = this.buildSplitLines(p);
-      for (const sl of splitLines) this.addLine(sl);
+      const sl = this.buildSplitLine(p);
+      if (sl) this.addLine(sl);
       this.panel.set(null);
       return;
     }
@@ -945,6 +970,7 @@ export class PosComponent implements OnInit {
         variantId: l.variantId,
         customWeightGrams: l.grams,
         preparationOptionId: l.prepId,
+        preparationSplits: l.prepSplits?.length ? l.prepSplits.map(s => ({ preparationOptionId: s.id, quantity: s.q })) : undefined,
         modifierSelections: l.mods.map(m => ({ modifierOptionId: m.id, quantity: 1 })),
         specialInstructions: l.note
       }))
@@ -1089,7 +1115,20 @@ export class PosComponent implements OnInit {
           const mg = b?.menu.modGroups.flatMap(g => g.o).find(m => (mid != null && m.id === mid) || m.n === cleanName);
           return mg ? { id: mg.id, n: mg.n, p: mg.p } : null;
         }).filter((x): x is PosCartMod => x !== null);
-        const prepObj = b?.menu.prepGroups.flatMap(g => g.o).find(po => (l.prepId != null && po.id === l.prepId) || (!!l.prep && po.n === l.prep));
+        const allPrepOpts = b?.menu.prepGroups.flatMap(g => g.o) ?? [];
+        const prepObj = allPrepOpts.find(po => (l.prepId != null && po.id === l.prepId) || (!!l.prep && po.n === l.prep));
+        let prepSplits: { id: number; n: string; p: number; f: boolean; q: number }[] | undefined;
+        if (!prepObj && l.prep?.includes('+')) {
+          const parsed = l.prep.split('+').map(part => {
+            const m = part.trim().match(/^(\d+)\s+(.+)$/);
+            if (!m) return null;
+            const q = Number(m[1]);
+            const name = m[2].trim();
+            const opt = allPrepOpts.find(po => po.n === name);
+            return opt && q > 0 ? { id: opt.id, n: opt.n, p: opt.p, f: !!opt.f, q } : null;
+          }).filter((x): x is { id: number; n: string; p: number; f: boolean; q: number } => x !== null);
+          if (parsed.length) prepSplits = parsed;
+        }
         return {
           key: uid(),
           productId: l.pid ?? prod?.id ?? 0,
@@ -1103,6 +1142,7 @@ export class PosComponent implements OnInit {
           prepName: prepObj?.n ?? l.prep ?? undefined,
           prepPrice: prepObj?.p,
           prepFinal: prepObj?.f,
+          prepSplits,
           mods,
           note: l.note ?? undefined,
           total: l.t

@@ -74,6 +74,7 @@ export interface PosBootstrap {
 }
 
 export interface PosCartMod { id: number; n: string; p: number; }
+export interface PosPrepSplit { id: number; n: string; p: number; f: boolean; q: number; }
 
 export interface PosCartLine {
   key: string;
@@ -90,6 +91,7 @@ export interface PosCartLine {
   prepName?: string;
   prepPrice?: number;
   prepFinal?: boolean;
+  prepSplits?: PosPrepSplit[];
   mods: PosCartMod[];
   note?: string;
   total: number;
@@ -185,6 +187,7 @@ export interface PosOrderRequest {
     variantId?: string;
     customWeightGrams?: number;
     preparationOptionId?: number;
+    preparationSplits?: { preparationOptionId: number; quantity: number }[];
     modifierSelections?: { modifierOptionId: number; quantity: number }[];
     specialInstructions?: string;
   }[];
