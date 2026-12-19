@@ -1,0 +1,1293 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { PosApiService } from './pos-api.service';
+import { PosRealtimeService } from './pos-realtime.service';
+import { PosOfflineService, QueuedOrder } from './pos-offline.service';
+import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
+import {
+  CHANNEL_LABELS, PosBootstrap, PosCartLine, PosCartMod, PosChannel, PosDriverRow, PosOrder, PosOrderLine,
+  PosOrderRequest, PosPayment, PosProduct, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS
+} from './pos.models';
+
+type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
+type Panel = null | 'orders' | 'drivers' | 'statement' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type OrdersScope = 'shift' | 'active' | 'tables' | 'online';
+
+function uid(): string {
+  try { if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID().replace(/-/g, ''); } catch { /* http */ }
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+}
+
+@Component({
+  selector: 'app-pos',
+  standalone: true,
+  imports: [CommonModule, FormsModule, DecimalPipe],
+  templateUrl: './pos.component.html',
+  styleUrls: ['./pos.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class PosComponent implements OnInit {
+  private readonly api = inject(PosApiService);
+  private readonly realtime = inject(PosRealtimeService);
+  private readonly store = inject(PosOfflineService);
+  readonly printer = inject(PosPrintService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly Math = Math;
+  readonly channelLabels = CHANNEL_LABELS;
+  readonly channelIcons: Record<PosChannel, string> = { takeaway: 'bi-bag', delivery: 'bi-truck', dinein: 'bi-cup-hot' };
+  /** ألوان ثابتة للأقسام عشان المنيو يبقى منظّم بصريًا */
+  private readonly catPalette = ['#0e8f82', '#2563eb', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#4f46e5', '#ea580c'];
+  catColor(id: number | null): string { return id == null ? '#0e8f82' : this.catPalette[Math.abs(id) % this.catPalette.length]; }
+
+  readonly statusLabels = STATUS_LABELS;
+
+  // ===== الحالة العامة =====
+  readonly view = signal<View>('loading');
+  readonly panel = signal<Panel>(null);
+  readonly boot = signal<PosBootstrap | null>(null);
+  readonly online = signal(true);
+  readonly queue = signal<QueuedOrder[]>([]);
+  readonly busy = signal(false);
+  readonly toast = signal<{ text: string; kind: 'ok' | 'err' | 'warn' } | null>(null);
+  readonly onlineCount = signal(0);
+  readonly showCart = signal(false);
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // ===== تسجيل الجهاز =====
+  readonly setupUser = signal('');
+  readonly setupPass = signal('');
+  readonly setupToken = signal<string | null>(null);
+  readonly setupBranches = signal<{ id: number; name: string }[]>([]);
+  readonly setupBranchId = signal<number | null>(null);
+  readonly setupName = signal('');
+  readonly setupError = signal('');
+
+  // ===== الدخول =====
+  readonly staff = signal<PosStaff[]>([]);
+  readonly deviceInfo = signal<{ name: string; branch?: string } | null>(null);
+  readonly pickedStaff = signal<PosStaff | null>(null);
+  readonly pin = signal('');
+  readonly loginError = signal('');
+
+  // ===== الوردية =====
+  readonly openingCash = signal<number | null>(null);
+
+  // ===== البيع =====
+  readonly channel = signal<PosChannel>('takeaway');
+  readonly category = signal<number | null>(null);
+  readonly search = signal('');
+  readonly page = signal(1);
+  readonly cart = signal<PosCartLine[]>([]);
+  readonly custName = signal('');
+  readonly custPhone = signal('');
+  readonly address = signal('');
+  readonly zoneId = signal<number | null>(null);
+  readonly manualFee = signal<number | null>(null);
+  readonly tableId = signal<number | null>(null);
+  readonly notes = signal('');
+  readonly payment = signal<PosPayment>('cash');
+  // الدفع: الكاش المستلم من العميل (لحساب الباقي)، والدفع المقسّم
+  readonly tender = signal<number | null>(null);
+  readonly splitMode = signal(false);
+  readonly splitCard = signal<number | null>(null);
+  readonly quickCashValues = [50, 100, 200, 500];
+  /** طلب صالة مفتوح بنزوّد عليه */
+  readonly tabOrder = signal<PosOrder | null>(null);
+
+  // ===== اختيارات الصنف =====
+  readonly itemProduct = signal<PosProduct | null>(null);
+  readonly itemQty = signal(1);
+  readonly itemGrams = signal<number | null>(null);
+  readonly itemVariant = signal<string | null>(null);
+  readonly itemPrep = signal<number | null>(null);
+  readonly itemMods = signal<Record<number, boolean>>({});
+  readonly itemNote = signal('');
+  readonly itemError = signal('');
+
+  // ===== الطلبات =====
+  readonly ordersScope = signal<OrdersScope>('shift');
+  readonly orders = signal<PosOrder[]>([]);
+  readonly ordersTotal = signal(0);
+  readonly ordersPage = signal(1);
+  readonly ordersQuery = signal('');
+  readonly ordersLoading = signal(false);
+  readonly selectedOrder = signal<PosOrder | null>(null);
+
+  // ===== الطيارين =====
+  readonly drivers = signal<PosDriverRow[]>([]);
+  readonly statement = signal<any | null>(null);
+
+  // ===== الإلغاء =====
+  readonly cancelReason = signal('');
+  readonly cancelManager = signal<number | null>(null);
+  readonly cancelPin = signal('');
+  readonly cancelError = signal('');
+
+  // ===== تقفيل الوردية =====
+  readonly summary = signal<PosShiftSummary | null>(null);
+  readonly countedCash = signal<number | null>(null);
+  readonly denoms = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
+  readonly denomCounts = signal<Record<string, number | undefined>>({});
+  readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
+  readonly revealExpected = signal(false);
+  readonly countMode = signal<'ask' | 'count' | 'skip'>('ask');
+  skipCount(): void {
+    this.countMode.set('skip');
+    this.countedCash.set(this.summary()?.expectedCash ?? 0);
+    this.revealExpected.set(true);
+  }
+  readonly closeNote = signal('');
+  readonly closeWarning = signal('');
+  readonly closedResult = signal<any | null>(null);
+
+  // ===== الطابعة =====
+  readonly printerSettings = signal<PrinterSettings>(this.printer.settings);
+  readonly agent = signal<AgentStatus | null>(null);
+  readonly agentChecking = signal(false);
+
+  // ===================== محسوبات =====================
+
+  readonly user = computed(() => this.boot()?.user ?? null);
+  readonly currency = computed(() => this.boot()?.store.currency || 'ج.م');
+  readonly shift = computed(() => this.boot()?.shift ?? null);
+  readonly pageSize = computed(() => Math.max(8, this.boot()?.settings.posPageSize || 24));
+  readonly managers = computed(() => this.staff().filter(s => s.role === 'Manager' || s.role === 'SuperAdmin'));
+
+  readonly filteredProducts = computed(() => {
+    const b = this.boot();
+    if (!b) return [];
+    const cat = this.category();
+    const q = this.search().trim();
+    return b.menu.products.filter(p => (cat == null || p.c === cat) && (!q || p.n.includes(q) || (p.code && p.code.includes(q))));
+  });
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filteredProducts().length / this.pageSize())));
+  readonly pagedProducts = computed(() => {
+    const size = this.pageSize();
+    const page = Math.min(this.page(), this.pageCount());
+    return this.filteredProducts().slice((page - 1) * size, page * size);
+  });
+
+  readonly zone = computed(() => this.boot()?.zones.find(z => z.id === this.zoneId()) ?? null);
+  readonly cartCount = computed(() => this.cart().reduce((s, l) => s + l.qty, 0));
+  readonly subtotal = computed(() => this.round(this.cart().reduce((s, l) => s + l.total, 0)));
+  readonly deliveryFee = computed(() => {
+    if (this.channel() !== 'delivery') return 0;
+    const z = this.zone();
+    return z ? z.fee : Math.max(0, this.manualFee() ?? 0);
+  });
+  readonly serviceCharge = computed(() => {
+    if (this.channel() !== 'dinein') return 0;
+    const pct = this.boot()?.settings.serviceChargePercent ?? 0;
+    return this.round(this.subtotal() * pct / 100);
+  });
+  readonly total = computed(() => this.round(this.subtotal() + this.deliveryFee() + this.serviceCharge()));
+  /** المطلوب كاش = الإجمالي ناقص جزء الفيزا (في الدفع المقسّم) */
+  readonly cashDue = computed(() => this.round(this.total() - (this.splitMode() ? Math.min(this.splitCard() ?? 0, this.total()) : 0)));
+  readonly change = computed(() => { const t = this.tender(); return t == null ? 0 : Math.max(0, this.round(t - this.cashDue())); });
+
+  readonly cardAllowed = computed(() => {
+    const s = this.boot()?.settings;
+    if (!s) return false;
+    return this.channel() === 'takeaway' ? s.allowCardTakeaway : this.channel() === 'delivery' ? s.allowCardDelivery : s.allowCardDineIn;
+  });
+  readonly tables = computed(() => this.boot()?.tables ?? []);
+  readonly clockMs = signal(Date.now());
+  readonly halls = computed(() => {
+    const s = new Set<string>();
+    for (const t of this.tables()) s.add((t.hall ?? '').trim() || 'الصالة');
+    return [...s];
+  });
+  readonly activeHall = signal<string | null>(null);
+  readonly hallTables = computed(() => {
+    const halls = this.halls();
+    if (halls.length <= 1) return this.tables();
+    const h = this.activeHall() ?? halls[0];
+    return this.tables().filter(x => ((x.hall ?? '').trim() || 'الصالة') === h);
+  });
+  readonly freeTables = computed(() => this.tables().filter(x => !x.order && x.id !== this.tabOrder()?.tableId));
+  readonly busyOtherTables = computed(() => this.tables().filter(x => x.order && x.order !== this.tabOrder()?.id));
+  readonly tableAction = signal<'move' | 'merge' | null>(null);
+
+  tableState(x: PosTable): 'empty' | 'busy' | 'bill' { return !x.order ? 'empty' : (x.bill ? 'bill' : 'busy'); }
+  sittingMins(x: PosTable): number | null {
+    if (!x.at) return null;
+    const m = Math.floor((this.clockMs() - new Date(x.at).getTime()) / 60000);
+    return m < 0 ? 0 : m;
+  }
+  sittingLabel(x: PosTable): string {
+    const m = this.sittingMins(x);
+    if (m == null) return '';
+    return m < 60 ? m + 'د' : Math.floor(m / 60) + 'س ' + (m % 60) + 'د';
+  }
+  readonly pendingCount = computed(() => this.queue().filter(q => !q.rejected).length);
+  readonly rejectedCount = computed(() => this.queue().filter(q => q.rejected).length);
+
+  // ===================== التشغيل =====================
+
+  ngOnInit(): void {
+    if (typeof window === 'undefined') return;
+    // تسجيل الـ Service Worker عشان شاشة البيع تفتح حتى من غير نت (نفس SW الإشعارات، scope '/').
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw-notifications.js', { scope: '/' }).catch(() => { /* مش متاح، عادي */ });
+    }
+    const onOnline = () => { this.online.set(true); void this.syncQueue(); };
+    const onOffline = () => this.online.set(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    const timer = setInterval(() => this.tick(), 20_000);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      clearInterval(timer);
+      this.realtime.stop();
+    });
+    this.online.set(navigator.onLine);
+    void this.start();
+  }
+
+  private async start(): Promise<void> {
+    this.queue.set(await this.store.queue());
+    if (!this.api.deviceKey) { this.view.set('setup'); return; }
+    if (!this.api.token) { await this.loadStaff(); return; }
+    await this.loadBootstrap();
+  }
+
+  /** تصدير الطلبات اللي لسه ماوصلتش السيرفر لملف، كخطة طوارئ ضد فقد البيانات. */
+  exportUnsynced(): void {
+    const q = this.queue();
+    if (!q.length) { this.flash('مفيش طلبات غير متزامنة.', 'warn'); return; }
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      device: this.boot()?.device?.name ?? null,
+      branch: this.boot()?.branch?.name ?? null,
+      shiftId: this.shift()?.id ?? null,
+      count: q.length,
+      orders: q.map(x => ({
+        clientRef: x.clientRef,
+        seq: x.order.seq ?? x.request.seq ?? null,
+        createdAt: x.createdAt,
+        attempts: x.attempts,
+        rejected: !!x.rejected,
+        lastError: x.lastError ?? null,
+        type: x.request.channel,
+        tableId: x.request.tableId ?? null,
+        payment: x.request.payment,
+        total: x.order.total,
+        customer: x.order.cust ?? null,
+        items: (x.order.lines ?? []).map(l => ({ name: l.n, qty: l.q, total: l.t })),
+      })),
+    };
+    try {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = url;
+      a.download = `unsynced-orders-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.flash(`اتصدّر ${q.length} طلب غير متزامن.`, 'ok');
+    } catch {
+      this.flash('مقدرناش نصدّر الملف.', 'err');
+    }
+  }
+
+  private realtimeAt = 0;
+  /** وصلنا إشارة تغيير لحظية: نحدّث الترابيزات وقايمة الطلبات (مع خنق بسيط عشان الدفعات). */
+  private onRealtime(): void {
+    const now = Date.now();
+    if (now - this.realtimeAt < 600) return;
+    this.realtimeAt = now;
+    void this.refreshTables();
+    if (this.panel() === 'orders') void this.loadOrders();
+    void this.refreshOnlineCount();
+  }
+
+  private async tick(): Promise<void> {
+    if (this.view() !== 'sell') return;
+    this.clockMs.set(Date.now());
+    await this.syncQueue();
+    await this.refreshOnlineCount();
+    await this.refreshTables();
+  }
+
+  /** تحديث خفيف لحالة الترابيزات (مشغولة/طلبت الحساب/المدة) من غير ما نلمس السلة. */
+  private async refreshTables(): Promise<void> {
+    if (this.channel() !== 'dinein' || this.tabOrder() || this.panel()) return;
+    try {
+      const d = await firstValueFrom(this.api.get<PosBootstrap>('bootstrap'));
+      const b = this.boot();
+      if (b) this.boot.set({ ...b, tables: d.tables });
+    } catch { /* الحالة القديمة تفضل ظاهرة */ }
+  }
+
+  private async loadBootstrap(): Promise<void> {
+    try {
+      const data = await firstValueFrom(this.api.get<PosBootstrap>('bootstrap'));
+      this.online.set(true);
+      this.boot.set(data);
+      await this.store.saveBootstrap(data);
+      this.afterBoot();
+      this.realtime.start(() => this.onRealtime());
+      void this.syncQueue();
+      void this.refreshOnlineCount();
+    } catch (e) {
+      const err = PosApiService.error(e);
+      if (err.status === 428) { this.api.deviceKey = null; this.api.token = null; this.view.set('setup'); return; }
+      if (err.status === 401 || err.status === 403) { this.api.token = null; await this.loadStaff(); return; }
+      if (err.offline) {
+        this.online.set(false);
+        const cached = await this.store.loadBootstrap();
+        if (cached) { this.boot.set(cached); this.afterBoot(); this.flash('شغال أوفلاين من آخر نسخة محفوظة.', 'warn'); return; }
+      }
+      this.flash(err.message, 'err');
+      this.view.set('login');
+    }
+  }
+
+  private afterBoot(): void {
+    const b = this.boot()!;
+    if (!b.channels.includes(this.channel())) this.channel.set(b.channels[0] ?? 'takeaway');
+    if (b.user.role === 'Waiter') this.channel.set('dinein');
+    this.view.set(b.shift || b.user.role === 'Waiter' ? 'sell' : 'shift');
+  }
+
+  // ===================== تسجيل الجهاز =====================
+
+  async setupLogin(): Promise<void> {
+    this.setupError.set('');
+    if (!this.setupUser().trim() || !this.setupPass()) { this.setupError.set('اكتب اسم المستخدم والباسورد.'); return; }
+    this.busy.set(true);
+    try {
+      const token = await firstValueFrom(this.api.managerLogin(this.setupUser().trim(), this.setupPass()));
+      const branches = await firstValueFrom(this.api.get<{ id: number; name: string }[]>('branches', undefined, token));
+      this.setupToken.set(token);
+      this.setupBranches.set(branches);
+      this.setupBranchId.set(branches[0]?.id ?? null);
+    } catch (e) {
+      const err = PosApiService.error(e);
+      this.setupError.set(err.status === 401 || err.status === 400 ? 'البيانات غلط أو الحساب مش حساب مدير.' : err.message);
+      this.setupToken.set(null);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async registerDevice(): Promise<void> {
+    this.setupError.set('');
+    const token = this.setupToken();
+    if (!token) return;
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ deviceKey: string }>('device/register', { name: this.setupName().trim() || null, branchId: this.setupBranchId() }, token));
+      this.api.deviceKey = res.deviceKey;
+      this.api.token = null;
+      this.setupPass.set('');
+      this.setupToken.set(null);
+      this.flash('الجهاز اتسجل. دلوقتي كل موظف يدخل بالـ PIN بتاعه.', 'ok');
+      await this.loadStaff();
+    } catch (e) {
+      this.setupError.set(PosApiService.error(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===================== الدخول بالـ PIN =====================
+
+  private async loadStaff(): Promise<void> {
+    this.view.set('login');
+    try {
+      const res = await firstValueFrom(this.api.get<{ device: { name: string; branch?: string }; staff: PosStaff[] }>('staff'));
+      this.staff.set(res.staff);
+      this.deviceInfo.set(res.device);
+      await this.store.setMeta('staff', res);
+      if (res.staff.length === 1) this.pickedStaff.set(res.staff[0]);
+    } catch (e) {
+      const err = PosApiService.error(e);
+      if (err.status === 428) { this.api.deviceKey = null; this.view.set('setup'); return; }
+      const cached = await this.store.getMeta<{ device: { name: string; branch?: string }; staff: PosStaff[] }>('staff');
+      if (cached) { this.staff.set(cached.staff); this.deviceInfo.set(cached.device); }
+      this.loginError.set(err.offline ? 'مفيش نت. الدخول محتاج اتصال.' : err.message);
+    }
+  }
+
+  pressPin(d: string): void {
+    this.loginError.set('');
+    if (d === 'del') { this.pin.update(p => p.slice(0, -1)); return; }
+    if (this.pin().length >= 6) return;
+    this.pin.update(p => p + d);
+    if (this.pin().length >= 4) void this.tryLogin(false);
+  }
+
+  async tryLogin(explicit = true): Promise<void> {
+    const staff = this.pickedStaff();
+    if (!staff) { this.loginError.set('اختار اسمك الأول.'); return; }
+    if (this.pin().length < 4) { if (explicit) this.loginError.set('الـ PIN من 4 لـ 6 أرقام.'); return; }
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ token: string }>('login', { userId: staff.id, pin: this.pin() }));
+      this.api.token = res.token;
+      this.pin.set('');
+      this.view.set('loading');
+      await this.loadBootstrap();
+    } catch (e) {
+      const err = PosApiService.error(e);
+      // لو الـ PIN 4 أرقام وغلط نسيبه يكمل لـ 6 من غير ما نقطع
+      if (!explicit && err.status === 401 && this.pin().length < 6) return;
+      this.loginError.set(err.message);
+      this.pin.set('');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async logout(): Promise<void> {
+    if (this.pendingCount() > 0 && !confirm(`فيه ${this.pendingCount()} طلب لسه ماتبعتش للسيرفر. هيتبعتوا لما الكاشير التاني يدخل. تكمل؟`)) return;
+    this.realtime.stop();
+    try { await firstValueFrom(this.api.post('logout', {})); } catch { /* حتى لو مفيش نت */ }
+    this.api.token = null;
+    this.boot.set(null);
+    this.clearCart();
+    this.panel.set(null);
+    this.pickedStaff.set(null);
+    await this.loadStaff();
+  }
+
+  // ===================== الوردية =====================
+
+  async openShift(): Promise<void> {
+    const cash = this.openingCash() ?? 0;
+    if (cash < 0) { this.flash('المبلغ مش مظبوط.', 'err'); return; }
+    this.busy.set(true);
+    try {
+      const shift = await firstValueFrom(this.api.post<any>('shift/open', { openingCash: cash }));
+      this.boot.update(b => b ? { ...b, shift } : b);
+      await this.store.saveBootstrap(this.boot()!);
+      this.openingCash.set(null);
+      this.view.set('sell');
+      this.flash('الوردية اتفتحت. الترقيم بيبدأ من 1.', 'ok');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async openClose(): Promise<void> {
+    this.panel.set('close');
+    this.summary.set(null);
+    this.closeWarning.set('');
+    this.countedCash.set(null);
+    this.closeNote.set('');
+    this.denomCounts.set({});
+    this.revealExpected.set(false);
+    this.countMode.set('ask');
+    await this.syncQueue();
+    try {
+      const res = await firstValueFrom(this.api.get<{ summary: PosShiftSummary }>('shift'));
+      this.summary.set(res?.summary ?? null);
+    } catch (e) {
+      this.closeWarning.set(PosApiService.error(e).message);
+    }
+  }
+
+  async closeShift(force = false): Promise<void> {
+    if (this.pendingCount() > 0) { this.closeWarning.set('فيه طلبات لسه ماتبعتتش. استنى النت يرجع عشان الحساب يبقى مظبوط.'); return; }
+    if (this.countedCash() == null || this.countedCash()! < 0) { this.closeWarning.set('اكتب الكاش اللي في الدرج.'); return; }
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<any>('shift/close', { countedCash: this.countedCash(), note: this.closeNote(), force }));
+      this.closedResult.set(res);
+      const b = this.boot()!;
+      await this.printer.print([{
+        blocks: this.printer.shiftReport(res.summary, b, {
+          openedAt: res.shift.openedAt, closedAt: res.shift.closedAt, openedBy: res.shift.openedByName,
+          counted: res.shift.countedCash, diff: res.shift.cashDifference
+        })
+      }]);
+      this.boot.update(x => x ? { ...x, shift: null } : x);
+      await this.store.saveBootstrap(this.boot()!);
+      this.panel.set('closed');
+    } catch (e) {
+      const err = PosApiService.error(e);
+      if (err.code === 'pending') this.closeWarning.set(err.message);
+      else this.closeWarning.set(err.message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  afterClosed(): void {
+    this.panel.set(null);
+    this.closedResult.set(null);
+    this.view.set('shift');
+  }
+
+  // ===================== المنيو والسلة =====================
+
+  setChannel(ch: PosChannel): void {
+    if (this.tabOrder() && ch !== 'dinein') this.tabOrder.set(null);
+    this.channel.set(ch);
+    if (!this.cardAllowed()) this.payment.set('cash');
+  }
+
+  setCategory(id: number | null): void {
+    this.category.set(id);
+    this.page.set(1);
+  }
+
+  onSearch(v: string): void {
+    this.search.set(v);
+    this.page.set(1);
+  }
+
+  tapProduct(p: PosProduct): void {
+    if (!p.a) { this.flash('الصنف ده مش متاح.', 'warn'); return; }
+    if (p.w || p.v.length || p.pg.length || p.mg.length) { this.openItem(p); return; }
+    this.addLine({ productId: p.id, name: p.n, qty: 1, unit: p.p, mods: [] });
+  }
+
+  private lineKey(l: Omit<PosCartLine, 'key' | 'total'>): string {
+    return [l.productId, l.variantId ?? '', l.prepId ?? '', l.mods.map(m => m.id).sort().join('.'), l.grams ?? '', l.note ?? ''].join('|');
+  }
+
+  private lineTotal(l: Omit<PosCartLine, 'key' | 'total'>): number {
+    let base = l.grams ? (l.grams / 1000) * l.unit : l.unit * l.qty;
+    if (l.prepId) base = l.prepFinal ? (l.prepPrice ?? 0) * l.qty : base + (l.prepPrice ?? 0) * l.qty;
+    base += l.mods.reduce((s, m) => s + m.p, 0) * l.qty;
+    return this.round(base);
+  }
+
+  private addLine(l: Omit<PosCartLine, 'key' | 'total'>): void {
+    const key = this.lineKey(l);
+    this.cart.update(lines => {
+      const existing = lines.find(x => x.key === key);
+      if (existing && !l.grams) {
+        return lines.map(x => x.key === key ? { ...x, qty: x.qty + l.qty, total: this.lineTotal({ ...x, qty: x.qty + l.qty }) } : x);
+      }
+      return [...lines, { ...l, key: key + (l.grams ? '|' + uid() : ''), total: this.lineTotal(l) }];
+    });
+  }
+
+  changeQty(line: PosCartLine, delta: number): void {
+    this.cart.update(lines => lines
+      .map(x => x.key === line.key ? { ...x, qty: x.qty + delta, total: this.lineTotal({ ...x, qty: x.qty + delta }) } : x)
+      .filter(x => x.qty > 0));
+  }
+
+  removeLine(line: PosCartLine): void {
+    this.cart.update(lines => lines.filter(x => x.key !== line.key));
+  }
+
+  setTender(v: number | 'exact'): void { this.tender.set(v === 'exact' ? this.cashDue() : v); }
+  toggleSplit(): void { this.splitMode.update(v => !v); if (!this.splitMode()) this.splitCard.set(null); else { this.payment.set('cash'); this.splitCard.set(null); } this.tender.set(null); }
+  private resetPayment(): void { this.tender.set(null); this.splitMode.set(false); this.splitCard.set(null); this.payment.set('cash'); }
+
+  clearCart(): void {
+    this.cart.set([]);
+    this.custName.set('');
+    this.custPhone.set('');
+    this.address.set('');
+    this.zoneId.set(null);
+    this.manualFee.set(null);
+    this.tableId.set(null);
+    this.notes.set('');
+    this.payment.set('cash');
+    this.tabOrder.set(null);
+    this.tender.set(null);
+    this.splitMode.set(false);
+    this.splitCard.set(null);
+  }
+
+  // ===== نافذة اختيارات الصنف =====
+
+  prepGroupsOf(p: PosProduct) { return (this.boot()?.menu.prepGroups ?? []).filter(g => p.pg.includes(g.id)); }
+  modGroupsOf(p: PosProduct) { return (this.boot()?.menu.modGroups ?? []).filter(g => p.mg.includes(g.id)); }
+
+  openItem(p: PosProduct): void {
+    this.itemProduct.set(p);
+    this.itemQty.set(1);
+    this.itemGrams.set(p.w ? 1000 : null);
+    this.itemVariant.set(p.v[0]?.id ?? null);
+    const firstPrep = this.prepGroupsOf(p).find(g => g.req)?.o[0];
+    this.itemPrep.set(firstPrep?.id ?? null);
+    this.itemMods.set({});
+    this.itemNote.set('');
+    this.itemError.set('');
+    this.panel.set('item');
+  }
+
+  toggleMod(id: number): void {
+    this.itemMods.update(m => ({ ...m, [id]: !m[id] }));
+  }
+
+  readonly itemPreview = computed(() => {
+    const p = this.itemProduct();
+    if (!p) return 0;
+    return this.lineTotal(this.buildItemLine(p));
+  });
+
+  private buildItemLine(p: PosProduct): Omit<PosCartLine, 'key' | 'total'> {
+    const variant = p.v.find(v => v.id === this.itemVariant());
+    const prep = this.prepGroupsOf(p).flatMap(g => g.o).find(o => o.id === this.itemPrep());
+    const mods: PosCartMod[] = this.modGroupsOf(p).flatMap(g => g.o).filter(o => this.itemMods()[o.id]).map(o => ({ id: o.id, n: o.n, p: o.p }));
+    return {
+      productId: p.id,
+      name: p.n + (variant ? ` — ${variant.n}` : ''),
+      qty: Math.max(1, this.itemQty()),
+      unit: variant?.p ?? p.p,
+      grams: p.w ? Math.max(50, this.itemGrams() ?? 1000) : undefined,
+      variantId: variant?.id,
+      variantName: variant?.n,
+      prepId: prep?.id,
+      prepName: prep?.n,
+      prepPrice: prep?.p,
+      prepFinal: prep?.f,
+      mods,
+      note: this.itemNote().trim() || undefined
+    };
+  }
+
+  confirmItem(): void {
+    const p = this.itemProduct();
+    if (!p) return;
+    for (const g of this.modGroupsOf(p)) {
+      const count = g.o.filter(o => this.itemMods()[o.id]).length;
+      if ((g.req || g.min > 0) && count < Math.max(1, g.min)) { this.itemError.set(`اختار من "${g.n}".`); return; }
+      if (g.max > 0 && count > g.max) { this.itemError.set(`"${g.n}": بحد أقصى ${g.max}.`); return; }
+    }
+    for (const g of this.prepGroupsOf(p)) {
+      if (g.req && !g.o.some(o => o.id === this.itemPrep())) { this.itemError.set(`اختار ${g.n}.`); return; }
+    }
+    this.addLine(this.buildItemLine(p));
+    this.panel.set(null);
+  }
+
+  // ===================== تسجيل الطلب =====================
+
+  pickTable(t: PosTable): void {
+    if (t.order) { void this.openTab(t.order); return; }
+    this.tableId.set(this.tableId() === t.id ? null : t.id);
+  }
+
+  /** فتح طلب ترابيزة موجود عشان نزوّد عليه أو نقفل الحساب. */
+  async openTab(orderId: number): Promise<void> {
+    try {
+      const o = await firstValueFrom(this.api.get<PosOrder>(`orders/${orderId}`));
+      this.cart.set([]);
+      this.tabOrder.set(o);
+      this.channel.set('dinein');
+      this.tableId.set(o.tableId ?? null);
+      this.panel.set(null);
+      this.showCart.set(true);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async requestBill(): Promise<void> {
+    const o = this.tabOrder();
+    if (!o) return;
+    try {
+      await firstValueFrom(this.api.post(`orders/${o.id}/request-bill`, {}));
+      this.tabOrder.set({ ...o, billRequested: true });
+      this.flash('اتبعت طلب الحساب للكاشير.', 'ok');
+    } catch (e) { this.flash(PosApiService.error(e).message, 'err'); }
+  }
+
+  async moveTable(targetId: number): Promise<void> {
+    const o = this.tabOrder();
+    if (!o) return;
+    try {
+      const r = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/move-table`, { targetTableId: targetId }));
+      this.tabOrder.set(r);
+      this.tableId.set(r.tableId ?? null);
+      this.tableAction.set(null);
+      this.flash('اتنقل الطلب للترابيزة الجديدة.', 'ok');
+    } catch (e) { this.flash(PosApiService.error(e).message, 'err'); }
+  }
+
+  async mergeFrom(sourceOrderId: number): Promise<void> {
+    const o = this.tabOrder();
+    if (!o) return;
+    try {
+      const r = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/merge`, { sourceOrderId }));
+      this.tabOrder.set(r);
+      this.tableAction.set(null);
+      this.flash('اتدمجت الترابيزتين في فاتورة واحدة.', 'ok');
+    } catch (e) { this.flash(PosApiService.error(e).message, 'err'); }
+  }
+
+  setDenom(d: number, n: number): void {
+    const c = { ...this.denomCounts() };
+    c[d] = n < 0 ? 0 : Math.floor(n);
+    this.denomCounts.set(c);
+    this.countedCash.set(Math.round(this.denomTotal() * 100) / 100);
+  }
+
+  private buildRequest(): PosOrderRequest {
+    const ch = this.channel();
+    return {
+      clientRef: uid(),
+      channel: ch,
+      shiftId: this.shift()?.id,
+      payment: ch === 'takeaway' || this.payment() === 'card' ? this.payment() : 'cash',
+      cardAmount: ch === 'takeaway' && this.splitMode() && (this.splitCard() ?? 0) > 0 ? Math.min(this.splitCard()!, this.total()) : undefined,
+      customerName: this.custName().trim() || undefined,
+      customerPhone: this.custPhone().trim() || undefined,
+      address: ch === 'delivery' ? this.address().trim() : undefined,
+      zoneId: ch === 'delivery' ? this.zoneId() : null,
+      deliveryFee: ch === 'delivery' ? this.deliveryFee() : null,
+      tableId: ch === 'dinein' ? this.tableId() : null,
+      notes: this.notes().trim() || undefined,
+      clientTotal: this.total(),
+      createdAtClient: new Date().toISOString(),
+      items: this.cart().map(l => ({
+        productId: l.productId,
+        quantityUnits: l.qty,
+        variantId: l.variantId,
+        customWeightGrams: l.grams,
+        preparationOptionId: l.prepId,
+        modifierSelections: l.mods.map(m => ({ modifierOptionId: m.id, quantity: 1 })),
+        specialInstructions: l.note
+      }))
+    };
+  }
+
+  private localLines(): PosOrderLine[] {
+    return this.cart().map(l => ({
+      n: l.name, q: l.qty, w: l.grams ?? null, p: l.unit, t: l.total, prep: l.prepName ?? null, mods: l.mods.map(m => m.n), note: l.note ?? null
+    }));
+  }
+
+  /** رقم الطلب للعرض برمز قناته: T-5، D-2، P-1. */
+  seqLabel(o: { ch: PosChannel; seq?: number | null; no?: string }): string {
+    return o.seq ? `${this.seqPrefix(o.ch)}-${o.seq}` : (o.no ?? '');
+  }
+
+  private seqPrefix(ch: PosChannel): string {
+    return ch === 'delivery' ? 'D' : ch === 'dinein' ? 'P' : 'T';
+  }
+
+  /** الرقم الجاي للقناة دي في الوردية (تسلسل مستقل لكل قناة، شغّال أوفلاين). */
+  private async nextSeq(ch: PosChannel): Promise<number> {
+    const shift = this.shift();
+    if (!shift) return 1;
+    const base = ch === 'delivery' ? shift.lastSeqDelivery : ch === 'dinein' ? shift.lastSeqDineIn : shift.lastSeqTakeaway;
+    const key = `seq:${shift.id}:${ch}`;
+    const stored = (await this.store.getMeta<number>(key)) ?? 0;
+    const next = Math.max(base ?? 0, stored) + 1;
+    await this.store.setMeta(key, next);
+    return next;
+  }
+
+  async submit(): Promise<void> {
+    if (this.busy()) return;
+    if (this.tabOrder()) { await this.addToTab(); return; }
+    const ch = this.channel();
+    const b = this.boot();
+    if (!b) return;
+    if (!this.cart().length) { this.flash('السلة فاضية.', 'warn'); return; }
+    if (!this.shift() && this.user()?.role !== 'Waiter') { this.view.set('shift'); return; }
+    if (ch === 'delivery') {
+      if (!this.custPhone().trim()) { this.flash('اكتب موبايل العميل.', 'err'); return; }
+      if (!this.address().trim()) { this.flash('اكتب العنوان.', 'err'); return; }
+      if (!this.zoneId() && this.manualFee() == null && b.zones.length) { this.flash('اختار المنطقة.', 'err'); return; }
+    }
+
+    this.busy.set(true);
+    const req = this.buildRequest();
+    if (this.shift()) req.seq = await this.nextSeq(ch);
+    const local: PosOrder = {
+      id: 0, seq: req.seq, no: `${this.seqPrefix(ch)}${this.shift()?.id ?? ''}-${req.seq ?? ''}`, clientRef: req.clientRef, ch, src: 'pos', st: 4,
+      pay: req.payment, paid: ch === 'takeaway', sub: this.subtotal(), disc: 0, fee: this.deliveryFee(), svc: this.serviceCharge(),
+      total: this.total(), cust: req.customerName || (ch === 'takeaway' ? 'تيكاواي' : ch === 'dinein' ? 'صالة' : 'عميل دليفري'),
+      phone: req.customerPhone, addr: req.address, zone: this.zone()?.n ?? null,
+      tableId: req.tableId ?? null, table: this.tables().find(t => t.id === req.tableId)?.n ?? null,
+      cashier: b.user.fullName, notes: req.notes ?? null, at: req.createdAtClient!, lines: this.localLines(), pending: true
+    };
+
+    // الطلب بيتحفظ على الجهاز الأول. مفيش طلب بيضيع لو النت فصل في النص.
+    const queued: QueuedOrder = { clientRef: req.clientRef, request: req, order: local, createdAt: req.createdAtClient!, attempts: 0 };
+    try { await this.store.enqueue(queued); } catch { /* المتصفح مش بيدعم التخزين: بنكمل أونلاين بس */ }
+
+    let saved: PosOrder | null = null;
+    try {
+      saved = await firstValueFrom(this.api.post<PosOrder>('orders', req));
+      await this.store.remove(req.clientRef);
+      this.online.set(true);
+      if (saved.seq && this.shift()) await this.store.setMeta(`seq:${this.shift()!.id}:${ch}`, Math.max(saved.seq, req.seq ?? 0));
+    } catch (e) {
+      const err = PosApiService.error(e);
+      if (err.offline) {
+        this.online.set(false);
+        req.offline = true;
+        await this.store.enqueue({ ...queued, request: req });
+        this.flash('النت فاصل: الطلب اتحفظ على الجهاز وهيتبعت لوحده أول ما يرجع.', 'warn');
+      } else {
+        await this.store.remove(req.clientRef);
+        this.busy.set(false);
+        this.queue.set(await this.store.queue());
+        if (err.code?.startsWith('table:')) {
+          const id = Number(err.code.slice(6));
+          if (confirm(err.message + '\nتفتح الطلب المفتوح وتزوّد عليه؟')) {
+            const lines = this.cart();
+            await this.openTab(id);
+            this.cart.set(lines);
+          }
+          return;
+        }
+        if (err.code === 'shift') { this.view.set('shift'); }
+        this.flash(err.message, 'err');
+        return;
+      }
+    }
+
+    const order = saved ?? local;
+    this.queue.set(await this.store.queue());
+    this.clearCart();
+    this.showCart.set(false);
+    this.busy.set(false);
+    this.flash(`طلب ${this.seqLabel(order)} اتسجل.`, 'ok');
+    if (ch === 'dinein' && order.tableId) this.markTable(order.tableId, order.id || null);
+
+    if (b.settings.autoPrint) await this.printNew(order);
+  }
+
+  /** الطباعة حسب نوع الطلب: تيكاواي = تجهيز + فاتورة، دليفري وصالة = تجهيز بس. */
+  private async printNew(order: PosOrder): Promise<void> {
+    const b = this.boot()!;
+    const jobs: { blocks: ReceiptBlock[]; target?: string }[] = [{ blocks: this.printer.kitchenTicket(order), target: this.kitchenTarget() }];
+    if (order.ch === 'takeaway') jobs.push({ blocks: this.printer.invoice(order, b) });
+    const res = await this.printer.print(jobs);
+    if (res.error) this.flash(res.error, 'warn');
+  }
+
+  /** هدف طابعة المطبخ: برنامج الطباعة لو الفرع محدد طابعة خارجية، غير كده طابعة الجهاز. */
+  private kitchenTarget(): string {
+    const br = this.boot()?.branch;
+    return br?.kitchenPrinterMode === 'agent' && br.kitchenPrinterAddress ? br.kitchenPrinterAddress : 'device';
+  }
+
+  private markTable(tableId: number, orderId: number | null): void {
+    this.boot.update(b => b ? { ...b, tables: b.tables.map(t => t.id === tableId ? { ...t, order: orderId } : t) } : b);
+  }
+
+  private async addToTab(): Promise<void> {
+    const tab = this.tabOrder()!;
+    if (!this.cart().length) { this.flash('اختار الأصناف اللي هتتزوّد.', 'warn'); return; }
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ order: PosOrder; added: PosOrderLine[] }>(`orders/${tab.id}/items`, { items: this.buildRequest().items }));
+      this.cart.set([]);
+      this.tabOrder.set(res.order);
+      this.flash('اتضافت على ترابيزة ' + (res.order.table ?? ''), 'ok');
+      if (this.boot()!.settings.autoPrint)
+        await this.printer.print([{ blocks: this.printer.kitchenTicket(res.order, res.added, 'زيادة على الطلب'), target: this.kitchenTarget() }]);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===================== المزامنة =====================
+
+  async syncQueue(): Promise<void> {
+    const pending = (await this.store.queue()).filter(q => !q.rejected);
+    this.queue.set(await this.store.queue());
+    if (!pending.length || !this.api.token) return;
+    try {
+      const results = await firstValueFrom(this.api.post<{ clientRef: string; ok: boolean; error?: string; retry?: boolean; order?: PosOrder }[]>(
+        'orders/sync', pending.map(p => ({ ...p.request, offline: true }))));
+      this.online.set(true);
+      for (const r of results) {
+        const item = pending.find(p => p.clientRef === r.clientRef);
+        if (!item) continue;
+        if (r.ok) await this.store.remove(r.clientRef);
+        else if (!r.retry) await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error, rejected: true });
+        else await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error });
+      }
+      const ok = results.filter(r => r.ok).length;
+      if (ok) this.flash(`اتبعت ${ok} طلب كانوا متخزنين على الجهاز.`, 'ok');
+    } catch (e) {
+      if (PosApiService.error(e).offline) this.online.set(false);
+    }
+    this.queue.set(await this.store.queue());
+  }
+
+  async discardRejected(item: QueuedOrder): Promise<void> {
+    if (!confirm('الطلب ده السيرفر رفضه: ' + (item.lastError ?? '') + '\nتشيله من الجهاز؟')) return;
+    await this.store.remove(item.clientRef);
+    this.queue.set(await this.store.queue());
+  }
+
+  private async refreshOnlineCount(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', { scope: 'online', size: 5 }));
+      const fresh = res.items.filter(o => o.st < 4).length;
+      if (fresh > this.onlineCount()) this.beep();
+      this.onlineCount.set(fresh);
+    } catch { /* مش مهم */ }
+  }
+
+  private beep(): void {
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      osc.frequency.value = 880;
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); void ctx.close(); }, 250);
+    } catch { /* مفيش صوت */ }
+  }
+
+  // ===================== الطلبات =====================
+
+  async openOrders(scope: OrdersScope = this.ordersScope()): Promise<void> {
+    this.panel.set('orders');
+    this.ordersScope.set(scope);
+    this.ordersPage.set(1);
+    await this.loadOrders();
+  }
+
+  async loadOrders(): Promise<void> {
+    this.ordersLoading.set(true);
+    try {
+      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', {
+        scope: this.ordersScope(), page: this.ordersPage(), size: 15, q: this.ordersQuery().trim() || null
+      }));
+      this.orders.set(res.items);
+      this.ordersTotal.set(res.total);
+      if (this.ordersScope() === 'online') this.onlineCount.set(res.items.filter(o => o.st < 4).length);
+    } catch (e) {
+      this.orders.set([]);
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.ordersLoading.set(false);
+    }
+  }
+
+  ordersPages(): number { return Math.max(1, Math.ceil(this.ordersTotal() / 15)); }
+
+  async goOrdersPage(delta: number): Promise<void> {
+    const next = Math.min(this.ordersPages(), Math.max(1, this.ordersPage() + delta));
+    if (next === this.ordersPage()) return;
+    this.ordersPage.set(next);
+    await this.loadOrders();
+  }
+
+  private replaceOrder(o: PosOrder): void {
+    this.orders.update(list => list.map(x => x.id === o.id ? { ...x, ...o } : x));
+  }
+
+  private async full(o: PosOrder): Promise<PosOrder> {
+    if (o.lines) return o;
+    return firstValueFrom(this.api.get<PosOrder>(`orders/${o.id}`));
+  }
+
+  async reprint(o: PosOrder, kind: 'kitchen' | 'invoice'): Promise<void> {
+    try {
+      const full = o.pending ? o : await this.full(o);
+      const blocks = kind === 'kitchen' ? this.printer.kitchenTicket(full, undefined, 'بون تجهيز (نسخة)') : this.printer.invoice(full, this.boot()!, 'فاتورة (نسخة)');
+      const res = await this.printer.print([{ blocks, target: kind === 'kitchen' ? this.kitchenTarget() : undefined }]);
+      if (res.error) this.flash(res.error, 'warn');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async orderAction(o: PosOrder, action: 'accept' | 'ready' | 'complete'): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/status`, { action }));
+      this.replaceOrder(res);
+      if (action === 'accept') {
+        this.onlineCount.update(n => Math.max(0, n - 1));
+        const full = await this.full(res);
+        await this.printer.print([{ blocks: this.printer.kitchenTicket(full), target: this.kitchenTarget() }]);
+      }
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  // ===== خروج مع طيار =====
+
+  openAssign(o: PosOrder): void {
+    this.selectedOrder.set(o);
+    this.panel.set('assign');
+  }
+
+  async assignDriver(driverId: number): Promise<void> {
+    const o = this.selectedOrder();
+    if (!o) return;
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, { driverId }));
+      this.flash('خرج مع ' + (res.driver ?? ''), 'ok');
+      // فاتورة الدليفري بتطلع وقت خروج الطيار
+      const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
+      if (pr.error) this.flash(pr.error, 'warn');
+      this.panel.set('orders');
+      this.replaceOrder(res);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===== حساب الترابيزة =====
+
+  openPay(o: PosOrder): void {
+    this.selectedOrder.set(o);
+    this.resetPayment();
+    this.panel.set('pay');
+  }
+
+  async paySplit(): Promise<void> {
+    const o = this.selectedOrder();
+    if (!o || this.busy()) return;
+    const card = Math.min(this.splitCard() ?? 0, o.total);
+    if (card <= 0) { this.pay('cash'); return; }
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/pay`, { payment: 'cash', cardAmount: card }));
+      if (res.tableId) this.markTable(res.tableId, null);
+      if (this.tabOrder()?.id === res.id) this.clearCart();
+      const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
+      if (pr.error) this.flash(pr.error, 'warn');
+      this.flash('الحساب اتقفل (مقسّم).', 'ok');
+      this.panel.set(null);
+      this.resetPayment();
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally { this.busy.set(false); }
+  }
+
+  async pay(method: PosPayment): Promise<void> {
+    const o = this.selectedOrder();
+    if (!o) return;
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/pay`, { payment: method }));
+      if (res.tableId) this.markTable(res.tableId, null);
+      if (this.tabOrder()?.id === res.id) this.clearCart();
+      const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
+      if (pr.error) this.flash(pr.error, 'warn');
+      this.flash('الحساب اتقفل.', 'ok');
+      this.panel.set(null);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===== الإلغاء =====
+
+  openCancel(o: PosOrder): void {
+    this.selectedOrder.set(o);
+    this.cancelReason.set('');
+    this.cancelPin.set('');
+    this.cancelError.set('');
+    this.cancelManager.set(this.managers()[0]?.id ?? null);
+    if (!this.staff().length) void this.loadStaffQuiet();
+    this.panel.set('cancel');
+  }
+
+  private async loadStaffQuiet(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.api.get<{ staff: PosStaff[] }>('staff'));
+      this.staff.set(res.staff);
+      if (!this.cancelManager()) this.cancelManager.set(this.managers()[0]?.id ?? null);
+    } catch { /* هيكتب PIN المدير */ }
+  }
+
+  async confirmCancel(): Promise<void> {
+    const o = this.selectedOrder();
+    if (!o) return;
+    if (!this.cancelReason().trim()) { this.cancelError.set('اكتب السبب.'); return; }
+    const isManager = this.user()?.isManager;
+    if (!isManager && (!this.cancelManager() || this.cancelPin().length < 4)) { this.cancelError.set('محتاج PIN المدير.'); return; }
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/cancel`, {
+        reason: this.cancelReason().trim(), managerId: isManager ? null : this.cancelManager(), managerPin: isManager ? null : this.cancelPin()
+      }));
+      this.replaceOrder(res);
+      if (o.tableId) this.markTable(o.tableId, null);
+      this.flash('الطلب اتلغى.', 'ok');
+      this.panel.set('orders');
+    } catch (e) {
+      this.cancelError.set(PosApiService.error(e).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===================== الطيارين =====================
+
+  async openDrivers(): Promise<void> {
+    this.panel.set('drivers');
+    try {
+      this.drivers.set(await firstValueFrom(this.api.get<PosDriverRow[]>('drivers')));
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async openStatement(d: PosDriverRow): Promise<void> {
+    try {
+      this.statement.set(await firstValueFrom(this.api.get<any>(`drivers/${d.id}/statement`)));
+      this.panel.set('statement');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async settle(): Promise<void> {
+    const st = this.statement();
+    if (!st) return;
+    const c = this.currency();
+    if (!confirm(`تسوية ${st.driverName}:\nيسلّم ${st.cashCollected} ${c} كاش\nعمولته ${st.commission} ${c} من الدرج\nالصافي ${st.netToDrawer} ${c}\nتأكد؟`)) return;
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<any>(`drivers/${st.driverId}/settle`, {}));
+      await this.printer.print([{ blocks: this.printer.settlementSlip(res, this.boot()!) }]);
+      this.flash('التسوية اتعملت. صفحة الطيار بقت فاضية.', 'ok');
+      await this.openDrivers();
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ===================== الطابعة =====================
+
+  openPrinter(): void {
+    this.printerSettings.set(this.printer.settings);
+    this.agent.set(null);
+    this.panel.set('printer');
+  }
+
+  updatePrinter(patch: Partial<PrinterSettings>): void {
+    this.printerSettings.update(s => ({ ...s, ...patch }));
+  }
+
+  savePrinter(): void {
+    this.printer.saveSettings(this.printerSettings());
+    this.flash('اتحفظت إعدادات الطابعة.', 'ok');
+    this.panel.set(null);
+  }
+
+  async findAgent(): Promise<void> {
+    this.agentChecking.set(true);
+    this.agent.set(await this.printer.agentStatus(this.printerSettings().agentUrl));
+    this.agentChecking.set(false);
+  }
+
+  async testPrint(target?: string): Promise<void> {
+    this.printer.saveSettings(this.printerSettings());
+    const b = this.boot();
+    const blocks: ReceiptBlock[] = [
+      { k: 't', text: b?.store.name ?? 'MeCart', size: 'l', bold: true, align: 'c' },
+      { k: 't', text: 'طباعة تجربة', size: 'm', align: 'c' },
+      { k: 'hr' },
+      { k: 'row', r: 'شاورما فراخ', l: '65.00' },
+      { k: 't', text: target ? `على: ${target}` : 'على طابعة الجهاز', size: 's', align: 'c' }
+    ];
+    const res = await this.printer.print([{ blocks, target }]);
+    this.flash(res.error ?? 'اتبعتت ورقة التجربة.', res.error ? 'warn' : 'ok');
+  }
+
+  // ===================== مساعدات =====================
+
+  round(n: number): number { return Math.round(n * 100) / 100; }
+
+  flash(text: string, kind: 'ok' | 'err' | 'warn' = 'ok'): void {
+    this.toast.set({ text, kind });
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), kind === 'err' ? 6000 : 3500);
+  }
+
+  num(v: string | number | null): number | null {
+    if (v === null || v === '') return null;
+    const n = Number(String(v).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  async lookupCustomer(): Promise<void> {
+    const phone = this.custPhone().trim();
+    if (phone.length < 8 || !this.online()) return;
+    try {
+      const res = await firstValueFrom(this.api.get<{ name?: string; address?: string; zoneId?: number } | null>('customers/lookup', { phone }));
+      if (!res) return;
+      if (!this.custName() && res.name) this.custName.set(res.name);
+      if (!this.address() && res.address) this.address.set(res.address);
+      if (!this.zoneId() && res.zoneId && this.boot()?.zones.some(z => z.id === res.zoneId)) this.zoneId.set(res.zoneId);
+    } catch { /* مش مهم */ }
+  }
+
+  statusClass(o: PosOrder): string {
+    if (o.st === 8 || o.st === 9) return 'st-dead';
+    if (o.st === 7) return 'st-done';
+    if (o.st === 6) return 'st-out';
+    if (o.st < 4) return 'st-new';
+    return 'st-work';
+  }
+
+  /** الاسم الافتراضي (تيكاواي/صالة/ترابيزة) مالوش لازمة في القايمة */
+  showCust(o: PosOrder): boolean {
+    return !!o.cust && o.cust !== 'تيكاواي' && o.cust !== 'صالة' && !o.cust.startsWith('ترابيزة ');
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onKey(e: KeyboardEvent): void {
+    if (this.view() !== 'sell' || this.panel()) return;
+    const tag = (e.target as HTMLElement)?.tagName;
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const b = this.boot();
+    const ch = (c: PosChannel) => { if (b?.channels.includes(c) && (this.user()?.role !== 'Waiter' || c === 'dinein')) { this.setChannel(c); e.preventDefault(); } };
+    switch (e.key) {
+      case 'F1': ch('takeaway'); break;
+      case 'F2': ch('delivery'); break;
+      case 'F3': ch('dinein'); break;
+      case 'F9': if (this.channel() === 'takeaway' && this.cardAllowed()) { this.payment.update(p => p === 'cash' ? 'card' : 'cash'); e.preventDefault(); } break;
+      case 'F12': if (this.cart().length) { this.submit(); e.preventDefault(); } break;
+      default:
+        // أرقام الكمية السريعة مش مطلوبة؛ بس لو مش بيكتب، نسيب الكيبورد عادي
+        if (typing) return;
+    }
+  }
+
+  /** إضافة صنف بالكود السريع من خانة البحث (Enter). */
+  quickAddByCode(): void {
+    const q = this.search().trim();
+    if (!q) return;
+    const b = this.boot();
+    const exact = b?.menu.products.find(p => p.code && p.code === q);
+    if (exact) { this.tapProduct(exact); this.search.set(''); this.page.set(1); return; }
+    const matches = this.filteredProducts();
+    if (matches.length === 1) { this.tapProduct(matches[0]); this.search.set(''); this.page.set(1); }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    const p = this.panel();
+    if (!p || p === 'closed') return;
+    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' ? 'orders' : p === 'statement' ? 'drivers' : null);
+  }
+
+  canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }
+  trackById(_: number, x: { id: number }) { return x.id; }
+  trackKey(_: number, x: { key: string }) { return x.key; }
+  trackRef(_: number, x: QueuedOrder) { return x.clientRef; }
+}

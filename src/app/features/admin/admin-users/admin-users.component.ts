@@ -6,6 +6,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AdminUserItem } from '../../../core/models/models';
 import { isPlatformContext } from '../../../core/services/store-context';
+import { hasPosModule } from '../../../core/constants/store-modules';
 
 @Component({
   selector: 'app-admin-users',
@@ -48,10 +49,15 @@ export class AdminUsersComponent implements OnInit {
     email: '',
     username: '',
     role: 'Staff',
-    password: ''
+    password: '',
+    pin: ''
   };
 
   isPlatform = isPlatformContext();
+
+  /** الكاشير والويتر بيظهروا بس لو المتجر عنده موديول بيع من الكاشير */
+  get hasPos(): boolean { return !this.isPlatform && hasPosModule(this.auth.currentAdmin()?.modules); }
+  isPosRole(role: string): boolean { return role === 'Cashier' || role === 'Waiter'; }
 
   ngOnInit(): void {
     this.loadUsers();
@@ -93,7 +99,8 @@ export class AdminUsersComponent implements OnInit {
       email: '',
       username: '',
       role: 'Staff',
-      password: ''
+      password: '',
+      pin: ''
     };
     this.showAddModal.set(true);
   }
@@ -103,8 +110,13 @@ export class AdminUsersComponent implements OnInit {
   }
 
   submitAddUser(): void {
-    if (!this.newUser.fullName.trim() || !this.newUser.email.trim()) {
-      this.toast.error('يرجى ملء الاسم الكامل والبريد الإلكتروني.');
+    const posRole = this.isPosRole(this.newUser.role);
+    if (!this.newUser.fullName.trim() || (!posRole && !this.newUser.email.trim())) {
+      this.toast.error(posRole ? 'اكتب الاسم.' : 'يرجى ملء الاسم الكامل والبريد الإلكتروني.');
+      return;
+    }
+    if (posRole && !/^[0-9]{4,6}$/.test(this.newUser.pin)) {
+      this.toast.error('الـ PIN لازم يكون من 4 لـ 6 أرقام.');
       return;
     }
 

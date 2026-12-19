@@ -533,6 +533,10 @@ export interface Order {
   scheduledFor?: string;
   confirmedAt?: string;
   completedAt?: string;
+  // المطعم — بيانات الطيار للتتبع
+  driverName?: string;
+  driverPhone?: string;
+  outForDeliveryAt?: string;
   orderLines: OrderLine[];
   statusHistories: OrderStatusHistory[];
 }
@@ -544,6 +548,9 @@ export interface AuthResponse {
   storeName?: string;
   isSupportSession?: boolean;
   isPlatformAdmin?: boolean;
+  /** موديولات المتجر المفعّلة (Online, Takeaway, Delivery, DineIn, ...) */
+  modules?: string[];
+  hasShifts?: boolean;
   canDeleteStore?: boolean;
   canManageUsers?: boolean;
   expiresAt?: string;

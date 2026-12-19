@@ -230,7 +230,7 @@ export class AuthService {
     return this.api.get<import('../models/models').AdminUserItem[]>('admin/users');
   }
 
-  createAdminUser(data: { fullName: string; email: string; username?: string; role: string; password?: string }) {
+  createAdminUser(data: { fullName: string; email: string; username?: string; role: string; password?: string; pin?: string }) {
     return this.api.post<{
       id: number;
       username: string;
@@ -245,7 +245,7 @@ export class AuthService {
     }>('admin/users', data);
   }
 
-  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean }) {
+  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean; pin?: string }) {
     return this.api.put<any>(`admin/users/${id}`, data);
   }
 

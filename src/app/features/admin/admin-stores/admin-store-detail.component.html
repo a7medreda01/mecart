@@ -93,6 +93,21 @@
           type="button"
           role="tab"
           class="store-tab-btn"
+          [class.active]="activeTab() === 'modules'"
+          [attr.aria-selected]="activeTab() === 'modules'"
+          (click)="activeTab.set('modules')"
+        >
+          <i class="bi bi-grid-3x3-gap"></i>
+          <span>الموديولات</span>
+          <span class="tab-count">{{ s.modules?.length || 1 }}</span>
+        </button>
+      }
+
+      @if (s.id !== '1') {
+        <button
+          type="button"
+          role="tab"
+          class="store-tab-btn"
           [class.active]="activeTab() === 'subscription'"
           [attr.aria-selected]="activeTab() === 'subscription'"
           (click)="activeTab.set('subscription')"
@@ -265,6 +280,76 @@
     }
 
     <!-- Tab 2: Dedicated Subscriptions & Hosting -->
+    <!-- Tab: Modules -->
+    @if (activeTab() === 'modules' && s.id !== '1') {
+      <div class="tab-panel-single" role="tabpanel">
+        <section class="admin-card modules-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <i class="bi bi-grid-3x3-gap-fill text-primary fs-5"></i>
+              <h2>الموديولات المفعّلة للمتجر</h2>
+            </div>
+          </div>
+
+          <p class="modules-lead">اختار باقة جاهزة، أو شغّل وقفّل كل موديول لوحده. اللي بيتقفل بيختفي من عند المتجر وبياناته بتفضل محفوظة.</p>
+
+          <div class="module-presets" role="group" aria-label="باقات جاهزة">
+            @for (preset of modulePresetList; track preset.key) {
+              <button type="button" class="module-preset" [class.active]="isPresetActive(preset.key)" (click)="applyModulePreset(preset.key)">
+                <strong>{{ preset.label }}</strong>
+                <span>{{ preset.hint }}</span>
+              </button>
+            }
+          </div>
+
+          <ul class="module-list">
+            @for (m of moduleList; track m.key) {
+              <li class="module-row" [class.on]="isModuleOn(m.key)" [class.blocked]="isModuleBlocked(m.key) && !isModuleOn(m.key)">
+                <i class="bi {{ m.icon }} module-icon"></i>
+                <div class="module-text">
+                  <strong>{{ m.label }}</strong>
+                  <span>{{ isModuleBlocked(m.key) && !isModuleOn(m.key) ? (m.key === 'Drivers' ? 'شغّل الدليفري الأول' : 'شغّل تيكاواي أو دليفري أو صالة الأول') : m.hint }}</span>
+                </div>
+                <button type="button" class="module-switch" role="switch"
+                        [attr.aria-checked]="isModuleOn(m.key)"
+                        [attr.aria-label]="m.label"
+                        [disabled]="isModuleBlocked(m.key) && !isModuleOn(m.key)"
+                        (click)="toggleModule(m.key)">
+                  <span class="knob"></span>
+                </button>
+              </li>
+            }
+          </ul>
+
+          <button type="button" class="btn btn-link modules-extras-toggle" (click)="showModuleExtras = !showModuleExtras" [attr.aria-expanded]="showModuleExtras">
+            <i class="bi" [class.bi-chevron-down]="!showModuleExtras" [class.bi-chevron-up]="showModuleExtras"></i>
+            إعدادات إضافية
+          </button>
+          @if (showModuleExtras) {
+            <div class="modules-extras">
+              <label>
+                <span>أقصى عدد لأجهزة البيع</span>
+                <input type="number" class="form-control" min="0" max="100" [(ngModel)]="moduleLimits.maxPosDevices" name="maxPosDevices" />
+              </label>
+              <label>
+                <span>أقصى عدد للفروع</span>
+                <input type="number" class="form-control" min="1" max="100" [(ngModel)]="moduleLimits.maxBranches" name="maxBranches" />
+              </label>
+            </div>
+          }
+
+          <div class="modules-actions">
+            <button type="button" class="btn btn-primary" [disabled]="!modulesDirty() || moduleBusy" (click)="saveModules()">
+              @if (moduleBusy) { <span class="spinner-border spinner-border-sm"></span> } حفظ الموديولات
+            </button>
+            @if (modulesDirty() && !moduleBusy) {
+              <button type="button" class="btn btn-outline-secondary" (click)="cancelModules()">إلغاء التغييرات</button>
+            }
+          </div>
+        </section>
+      </div>
+    }
+
     @if (activeTab() === 'subscription' && s.id !== '1') {
       <div class="tab-panel-single" role="tabpanel">
         <section class="admin-card">

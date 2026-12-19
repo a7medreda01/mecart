@@ -1,0 +1,416 @@
+<div class="resto" dir="rtl">
+  <nav class="rtabs">
+    @for (t of tabs(); track t.key) {
+      <button class="rtab" [class.on]="tab() === t.key" (click)="setTab(t.key)"><i class="bi" [ngClass]="t.icon"></i><span>{{ t.label }}</span></button>
+    }
+  </nav>
+
+  <!-- ===================== لوحة المالك ===================== -->
+  @if (tab() === 'dashboard') {
+    <div class="pane">
+      <div class="toolbar">
+        <div class="seg">
+          <button [class.on]="range() === 'today'" (click)="setRange('today')">النهارده</button>
+          <button [class.on]="range() === 'week'" (click)="setRange('week')">7 أيام</button>
+          <button [class.on]="range() === 'month'" (click)="setRange('month')">الشهر</button>
+        </div>
+        @if (branches().length > 1) {
+          <select class="branch-filter" [ngModel]="dashBranch()" (ngModelChange)="dashBranch.set($event); loadDashboard()">
+            <option [ngValue]="null">كل الفروع</option>
+            @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+          </select>
+        }
+      </div>
+
+      @if (dash(); as d) {
+        <div class="stats">
+          <div class="stat primary"><div class="s-ico"><i class="bi bi-cash-coin"></i></div><div><span class="s-val">{{ d.sales | number:'1.0-0' }}</span><span class="s-lbl">المبيعات</span></div></div>
+          <div class="stat"><div class="s-ico blue"><i class="bi bi-receipt"></i></div><div><span class="s-val">{{ d.orders }}</span><span class="s-lbl">عدد الطلبات</span></div></div>
+          <div class="stat"><div class="s-ico amber"><i class="bi bi-cart-check"></i></div><div><span class="s-val">{{ d.avgTicket | number:'1.0-0' }}</span><span class="s-lbl">متوسط الفاتورة</span></div></div>
+          <div class="stat"><div class="s-ico violet"><i class="bi bi-truck"></i></div><div><span class="s-val">{{ d.deliveryFees | number:'1.0-0' }}</span><span class="s-lbl">رسوم التوصيل</span></div></div>
+          <div class="stat"><div class="s-ico rose"><i class="bi bi-x-octagon"></i></div><div><span class="s-val">{{ d.cancelled.count }}</span><span class="s-lbl">ملغي ({{ d.cancelled.total | number:'1.0-0' }})</span></div></div>
+        </div>
+
+        <div class="cols">
+          <!-- الرصيد -->
+          <section class="card balance">
+            <h3><i class="bi bi-wallet2"></i> الرصيد دلوقتي</h3>
+            <div class="bal-total">{{ d.balance.total | number:'1.0-0' }} <small>{{ settings()?.currency || 'ج.م' }}</small></div>
+            <ul class="bal-breakdown">
+              <li><span><i class="bi bi-cash-stack"></i> كاش في الأدراج</span><b>{{ d.balance.drawers | number:'1.0-0' }}</b></li>
+              <li><span><i class="bi bi-truck"></i> مع الطيارين</span><b>{{ d.balance.withDrivers | number:'1.0-0' }}</b></li>
+              <li><span><i class="bi bi-credit-card"></i> فيزا</span><b>{{ d.balance.visa | number:'1.0-0' }}</b></li>
+              <li class="minus"><span><i class="bi bi-dash-circle"></i> مستحقات الطيارين</span><b>− {{ d.balance.driverDues | number:'1.0-0' }}</b></li>
+            </ul>
+            @if (d.balance.openShifts?.length) {
+              <div class="open-shifts">
+                <span class="muted small">ورديات مفتوحة:</span>
+                @for (s of d.balance.openShifts; track s.id) {
+                  <div class="os-row"><span>{{ s.branch }} — {{ s.openedByName }}</span><b>{{ s.cash | number:'1.0-0' }}</b></div>
+                }
+              </div>
+            }
+          </section>
+
+          <!-- حسب القناة -->
+          <section class="card">
+            <h3><i class="bi bi-diagram-3"></i> المبيعات حسب القناة</h3>
+            <div class="bars">
+              @for (c of d.byChannel; track c.channel) {
+                <div class="bar-row">
+                  <span class="bl"><i class="bi" [ngClass]="channelMeta[c.channel]?.icon"></i> {{ channelMeta[c.channel]?.label || c.channel }}</span>
+                  <div class="track"><div class="fill" [style.width.%]="c.total / maxChannel() * 100" [style.background]="channelMeta[c.channel]?.color"></div></div>
+                  <span class="bv">{{ c.total | number:'1.0-0' }} <small>({{ c.count }})</small></span>
+                </div>
+              } @empty { <p class="empty-sm">لسه مفيش مبيعات في الفترة دي.</p> }
+            </div>
+          </section>
+        </div>
+
+        <div class="cols">
+          <!-- الأكثر مبيعًا -->
+          <section class="card">
+            <h3><i class="bi bi-star"></i> الأكثر مبيعًا</h3>
+            <ol class="top-items">
+              @for (it of d.topItems; track it.name) {
+                <li><span class="ti-name">{{ it.name }}</span><span class="ti-qty">{{ it.qty }}</span><span class="ti-total">{{ it.total | number:'1.0-0' }}</span></li>
+              } @empty { <p class="empty-sm">لسه مفيش.</p> }
+            </ol>
+          </section>
+
+          <!-- أداء الكاشيرية -->
+          <section class="card">
+            <h3><i class="bi bi-people"></i> أداء الكاشيرية</h3>
+            <table class="mini-tbl">
+              <tbody>
+                @for (c of d.byCashier; track c.name) {
+                  <tr><td>{{ c.name }}</td><td class="c">{{ c.count }}</td><td class="l">{{ c.total | number:'1.0-0' }}</td></tr>
+                } @empty { <tr><td class="empty-sm">لسه مفيش.</td></tr> }
+              </tbody>
+            </table>
+            @if (d.byBranch?.length > 1) {
+              <h4 class="sub">حسب الفرع</h4>
+              <table class="mini-tbl">
+                <tbody>
+                  @for (b of d.byBranch; track b.branchId) { <tr><td>{{ b.name }}</td><td class="c">{{ b.count }}</td><td class="l">{{ b.total | number:'1.0-0' }}</td></tr> }
+                </tbody>
+              </table>
+            }
+          </section>
+        </div>
+      } @else { <div class="loading"><div class="sp"></div></div> }
+    </div>
+  }
+
+  <!-- ===================== الفروع ===================== -->
+  @if (tab() === 'branches') {
+    <div class="pane">
+      <div class="toolbar">
+        <p class="muted">{{ branches().length }} / {{ maxBranches() }} فرع</p>
+        <button class="btn primary" [disabled]="branches().length >= maxBranches()" (click)="openBranch()"><i class="bi bi-plus-lg"></i> فرع جديد</button>
+      </div>
+      <div class="grid-cards">
+        @for (b of branches(); track trackId($index, b)) {
+          <div class="entity" [class.off]="!b.isActive">
+            <div class="e-head"><h4><i class="bi bi-shop"></i> {{ b.name }}</h4>@if (!b.isActive) { <span class="tag off">موقوف</span> }</div>
+            @if (b.phone) { <p class="e-line"><i class="bi bi-telephone"></i> {{ b.phone }}</p> }
+            @if (b.address) { <p class="e-line"><i class="bi bi-geo-alt"></i> {{ b.address }}</p> }
+            <p class="e-line"><i class="bi bi-printer"></i> {{ b.kitchenPrinterMode === 'agent' ? ('طابعة مطبخ: ' + (b.kitchenPrinterAddress || '—')) : 'التجهيز من طابعة الجهاز' }}</p>
+            <div class="e-meta"><span>{{ b.devices }} جهاز</span><span>{{ b.tables }} ترابيزة</span><span>{{ b.zones }} منطقة</span>@if (b.latitude) { <span><i class="bi bi-pin-map"></i> على الخريطة</span> }</div>
+            <button class="btn sm" (click)="openBranch(b)"><i class="bi bi-pencil"></i> تعديل</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ===================== الترابيزات ===================== -->
+  @if (tab() === 'tables') {
+    <div class="pane">
+      <div class="toolbar">
+        @if (branches().length > 1) {
+          <select class="branch-filter" [ngModel]="tablesBranch()" (ngModelChange)="setTablesBranch($event)">
+            @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+          </select>
+        } @else { <p class="muted">{{ tables().length }} ترابيزة</p> }
+        <button class="btn primary" (click)="openBulkTables()"><i class="bi bi-plus-lg"></i> إضافة ترابيزات</button>
+      </div>
+      <div class="tables-grid">
+        @for (t of tables(); track trackId($index, t)) {
+          <div class="tbl-card">
+            <strong>{{ t.label }}</strong>
+            <span class="muted small"><i class="bi bi-people"></i> {{ t.seats }}</span>
+            <div class="tbl-actions">
+              <button (click)="openTable(t)" aria-label="تعديل"><i class="bi bi-pencil"></i></button>
+              <button class="del" (click)="deleteTable(t)" aria-label="حذف"><i class="bi bi-trash3"></i></button>
+            </div>
+          </div>
+        } @empty { <p class="empty-sm">مفيش ترابيزات. ضيف من فوق.</p> }
+      </div>
+    </div>
+  }
+
+  <!-- ===================== الطيارين ===================== -->
+  @if (tab() === 'drivers') {
+    <div class="pane">
+      <div class="toolbar">
+        <p class="muted">{{ drivers().length }} طيار</p>
+        <button class="btn primary" (click)="openDriver()"><i class="bi bi-plus-lg"></i> طيار جديد</button>
+      </div>
+      <div class="grid-cards">
+        @for (d of drivers(); track trackId($index, d)) {
+          <div class="entity" [class.off]="!d.isActive">
+            <div class="e-head"><h4><i class="bi bi-person-badge"></i> {{ d.name }}</h4>@if (!d.isActive) { <span class="tag off">موقوف</span> }</div>
+            <p class="e-line"><i class="bi bi-telephone"></i> <span dir="ltr">{{ d.phone }}</span></p>
+            <p class="e-line"><i class="bi bi-cash-coin"></i> عمولة: {{ d.commissionType === 2 ? (d.commissionValue + '% من التوصيل') : (d.commissionValue + ' ثابت/أوردر') }}</p>
+            <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
+            @if (d.openOrders) { <p class="e-line warn"><i class="bi bi-hourglass-split"></i> {{ d.openOrders }} أوردر مفتوح</p> }
+            <div class="e-actions">
+              <button class="btn sm" (click)="openDriver(d)"><i class="bi bi-pencil"></i> تعديل</button>
+              <button class="btn sm ghost" (click)="openSettlements(d)"><i class="bi bi-clock-history"></i> التسويات</button>
+            </div>
+          </div>
+        } @empty { <p class="empty-sm">مفيش طيارين.</p> }
+      </div>
+    </div>
+  }
+
+  <!-- ===================== الأجهزة ===================== -->
+  @if (tab() === 'devices') {
+    <div class="pane">
+      <div class="toolbar">
+        <p class="muted">{{ devices().length }} / {{ maxDevices() }} جهاز شغال</p>
+        <p class="muted small">تسجيل جهاز جديد بيتم من شاشة البيع نفسها (/pos) بحساب المدير.</p>
+      </div>
+      <div class="grid-cards">
+        @for (d of devices(); track trackId($index, d)) {
+          <div class="entity" [class.off]="!d.isActive">
+            <div class="e-head"><h4><i class="bi bi-tablet"></i> {{ d.name }}</h4>
+              <span class="tag" [class.on]="online(d)" [class.off]="!d.isActive">{{ !d.isActive ? 'موقوف' : online(d) ? 'متصل' : 'غير متصل' }}</span>
+            </div>
+            <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
+            <p class="e-line muted small">آخر ظهور: {{ d.lastSeenAt ? (d.lastSeenAt | date:'short') : 'لسه' }}</p>
+            <button class="btn sm" (click)="openDevice(d)"><i class="bi bi-pencil"></i> تعديل / إيقاف</button>
+          </div>
+        } @empty { <p class="empty-sm">مفيش أجهزة متسجلة.</p> }
+      </div>
+    </div>
+  }
+
+  <!-- ===================== الورديات ===================== -->
+  @if (tab() === 'shifts') {
+    <div class="pane">
+      <table class="full-tbl">
+        <thead><tr><th>#</th><th>الفرع</th><th>الكاشير</th><th>فتحت</th><th>قفلت</th><th>طلبات</th><th>مبيعات</th><th>فرق الدرج</th><th></th></tr></thead>
+        <tbody>
+          @for (s of shifts(); track trackId($index, s)) {
+            <tr [class.open]="s.status === 1">
+              <td>{{ s.id }}</td><td>{{ s.branch }}</td><td>{{ s.openedByName }}</td>
+              <td>{{ s.openedAt | date:'short' }}</td>
+              <td>{{ s.status === 1 ? 'مفتوحة' : (s.closedAt | date:'short') }}</td>
+              <td class="c">{{ s.orders }}</td><td class="l">{{ s.sales | number:'1.0-0' }}</td>
+              <td class="l" [class.bad]="s.cashDifference && s.cashDifference !== 0">{{ s.status === 1 ? '—' : (s.cashDifference | number:'1.0-0') }}</td>
+              <td><button class="btn sm" (click)="openShift(s.id)"><i class="bi bi-eye"></i></button></td>
+            </tr>
+          } @empty { <tr><td colspan="9" class="empty-sm">مفيش ورديات.</td></tr> }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- ===================== الإعدادات ===================== -->
+  @if (tab() === 'settings' && settings(); as s) {
+    <div class="pane narrow">
+      <section class="card">
+        <h3><i class="bi bi-cup-hot"></i> الصالة</h3>
+        <label class="fld"><span>نسبة الخدمة %</span><input type="number" min="0" max="50" [ngModel]="s.serviceChargePercent" (ngModelChange)="s.serviceChargePercent = num($event)" /></label>
+        <label class="chk"><input type="checkbox" [ngModel]="s.allowCardDineIn" (ngModelChange)="s.allowCardDineIn = $event" /> <span>قبول فيزا في الصالة</span></label>
+      </section>
+      <section class="card">
+        <h3><i class="bi bi-credit-card-2-front"></i> الدفع بالفيزا</h3>
+        <label class="chk"><input type="checkbox" [ngModel]="s.allowCardTakeaway" (ngModelChange)="s.allowCardTakeaway = $event" /> <span>تيكاواي</span></label>
+        <label class="chk"><input type="checkbox" [ngModel]="s.allowCardDelivery" (ngModelChange)="s.allowCardDelivery = $event" /> <span>دليفري</span></label>
+      </section>
+      <section class="card">
+        <h3><i class="bi bi-truck"></i> حساب التوصيل</h3>
+        <div class="seg">
+          <button [class.on]="s.deliveryPricingMode === 'Zones'" (click)="s.deliveryPricingMode = 'Zones'">مناطق يدوي</button>
+          <button [class.on]="s.deliveryPricingMode === 'Distance'" (click)="s.deliveryPricingMode = 'Distance'">بالمسافة (كيلو)</button>
+        </div>
+        @if (s.deliveryPricingMode === 'Distance') {
+          <div class="row-flds">
+            <label class="fld"><span>رسوم أساسية</span><input type="number" min="0" [ngModel]="s.distanceBaseFee" (ngModelChange)="s.distanceBaseFee = num($event)" /></label>
+            <label class="fld"><span>سعر الكيلو</span><input type="number" min="0" [ngModel]="s.distancePricePerKm" (ngModelChange)="s.distancePricePerKm = num($event)" /></label>
+            <label class="fld"><span>أقصى مسافة (كم)</span><input type="number" min="1" [ngModel]="s.distanceMaxKm" (ngModelChange)="s.distanceMaxKm = num($event)" /></label>
+          </div>
+          <p class="muted small">محتاج تحدد موقع كل فرع من تاب الفروع عشان الحساب يشتغل.</p>
+        }
+      </section>
+      <details class="card extra">
+        <summary><i class="bi bi-gear"></i> إعدادات إضافية</summary>
+        <label class="chk"><input type="checkbox" [ngModel]="s.autoPrint" (ngModelChange)="s.autoPrint = $event" /> <span>طباعة تلقائية لما الطلب يتسجل</span></label>
+        <label class="fld"><span>عدد الطلبات في صفحة شاشة البيع</span><input type="number" min="8" max="60" [ngModel]="s.posPageSize" (ngModelChange)="s.posPageSize = num($event)" /></label>
+        <label class="fld"><span>تذييل الفاتورة</span><input type="text" [ngModel]="s.receiptFooter" (ngModelChange)="s.receiptFooter = $event" placeholder="شكراً لزيارتكم" /></label>
+      </details>
+      <button class="btn primary big" [disabled]="busy()" (click)="saveSettings()"><i class="bi bi-check2"></i> حفظ الإعدادات</button>
+    </div>
+  }
+
+  <!-- ===================== المودالات ===================== -->
+  @if (modal()) { <div class="ov" (click)="modal.set(null)"></div> }
+
+  @if (modal() === 'branch') {
+    <div class="mdl">
+      <div class="m-head"><h3>{{ editBranch().id ? 'تعديل فرع' : 'فرع جديد' }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <label class="fld"><span>اسم الفرع *</span><input type="text" [ngModel]="editBranch().name" (ngModelChange)="patch(editBranch, 'name', $event)" /></label>
+        <div class="row-flds">
+          <label class="fld"><span>التليفون</span><input type="text" dir="ltr" [ngModel]="editBranch().phone" (ngModelChange)="patch(editBranch, 'phone', $event)" /></label>
+          <label class="fld"><span>العنوان</span><input type="text" [ngModel]="editBranch().address" (ngModelChange)="patch(editBranch, 'address', $event)" /></label>
+        </div>
+        <div class="row-flds">
+          <label class="fld"><span>خط العرض (Lat)</span><input type="number" step="any" dir="ltr" [ngModel]="editBranch().latitude" (ngModelChange)="patch(editBranch, 'latitude', num($event))" /></label>
+          <label class="fld"><span>خط الطول (Lng)</span><input type="number" step="any" dir="ltr" [ngModel]="editBranch().longitude" (ngModelChange)="patch(editBranch, 'longitude', num($event))" /></label>
+        </div>
+        <p class="muted small">الموقع بيحدد أقرب فرع لطلبات الأونلاين والحساب بالمسافة.</p>
+        <div class="group">
+          <span class="g-lbl"><i class="bi bi-printer"></i> طابعة المطبخ (بون التجهيز)</span>
+          <div class="seg">
+            <button [class.on]="editBranch().kitchenPrinterMode !== 'agent'" (click)="patch(editBranch, 'kitchenPrinterMode', 'device')">من طابعة الجهاز</button>
+            <button [class.on]="editBranch().kitchenPrinterMode === 'agent'" (click)="patch(editBranch, 'kitchenPrinterMode', 'agent')">طابعة خارجية</button>
+          </div>
+          @if (editBranch().kitchenPrinterMode === 'agent') {
+            <label class="fld"><span>عنوان طابعة المطبخ (IP للواي فاي / COM للبلوتوث)</span><input type="text" dir="ltr" placeholder="192.168.1.50 أو COM5" [ngModel]="editBranch().kitchenPrinterAddress" (ngModelChange)="patch(editBranch, 'kitchenPrinterAddress', $event)" /></label>
+          }
+        </div>
+        @if (editBranch().id) { <label class="chk"><input type="checkbox" [ngModel]="editBranch().isActive" (ngModelChange)="patch(editBranch, 'isActive', $event)" /> <span>الفرع شغال</span></label> }
+        @if (modalError()) { <p class="err">{{ modalError() }}</p> }
+      </div>
+      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveBranch()">حفظ</button></div>
+    </div>
+  }
+
+  @if (modal() === 'driver') {
+    <div class="mdl">
+      <div class="m-head"><h3>{{ editDriver().id ? 'تعديل طيار' : 'طيار جديد' }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <label class="fld"><span>الاسم *</span><input type="text" [ngModel]="editDriver().name" (ngModelChange)="patch(editDriver, 'name', $event)" /></label>
+        <label class="fld"><span>الموبايل *</span><input type="tel" dir="ltr" [ngModel]="editDriver().phone" (ngModelChange)="patch(editDriver, 'phone', $event)" /></label>
+        @if (branches().length > 1) {
+          <label class="fld"><span>الفرع</span>
+            <select [ngModel]="editDriver().branchId" (ngModelChange)="patch(editDriver, 'branchId', $event)">
+              <option [ngValue]="null">كل الفروع</option>
+              @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+            </select>
+          </label>
+        }
+        <div class="group">
+          <span class="g-lbl"><i class="bi bi-cash-coin"></i> العمولة</span>
+          <div class="seg">
+            <button [class.on]="editDriver().commissionType === 1" (click)="patch(editDriver, 'commissionType', 1)">مبلغ ثابت / أوردر</button>
+            <button [class.on]="editDriver().commissionType === 2" (click)="patch(editDriver, 'commissionType', 2)">% من رسوم التوصيل</button>
+          </div>
+          <label class="fld"><span>{{ editDriver().commissionType === 2 ? 'النسبة %' : 'المبلغ' }}</span><input type="number" min="0" [ngModel]="editDriver().commissionValue" (ngModelChange)="patch(editDriver, 'commissionValue', num($event))" /></label>
+        </div>
+        @if (editDriver().id) { <label class="chk"><input type="checkbox" [ngModel]="editDriver().isActive" (ngModelChange)="patch(editDriver, 'isActive', $event)" /> <span>الطيار شغال</span></label> }
+        @if (modalError()) { <p class="err">{{ modalError() }}</p> }
+      </div>
+      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveDriver()">حفظ</button></div>
+    </div>
+  }
+
+  @if (modal() === 'tablesBulk') {
+    <div class="mdl">
+      <div class="m-head"><h3>إضافة ترابيزات</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        @if (branches().length > 1) {
+          <label class="fld"><span>الفرع</span>
+            <select [ngModel]="bulkTables().branchId" (ngModelChange)="patch(bulkTables, 'branchId', $event)">
+              @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+            </select>
+          </label>
+        }
+        <div class="row-flds">
+          <label class="fld"><span>عدد الترابيزات</span><input type="number" min="1" max="100" [ngModel]="bulkTables().count" (ngModelChange)="patch(bulkTables, 'count', num($event) || 1)" /></label>
+          <label class="fld"><span>عدد الكراسي</span><input type="number" min="1" max="50" [ngModel]="bulkTables().seats" (ngModelChange)="patch(bulkTables, 'seats', num($event) || 4)" /></label>
+        </div>
+        <label class="fld"><span>بادئة الاسم (اختياري)</span><input type="text" placeholder="مثال: T" [ngModel]="bulkTables().prefix" (ngModelChange)="patch(bulkTables, 'prefix', $event)" /></label>
+        @if (modalError()) { <p class="err">{{ modalError() }}</p> }
+      </div>
+      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveBulkTables()">إضافة</button></div>
+    </div>
+  }
+
+  @if (modal() === 'table') {
+    <div class="mdl sm">
+      <div class="m-head"><h3>ترابيزة {{ editTable().label }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <label class="fld"><span>الاسم</span><input type="text" [ngModel]="editTable().label" (ngModelChange)="patch(editTable, 'label', $event)" /></label>
+        <label class="fld"><span>عدد الكراسي</span><input type="number" min="1" [ngModel]="editTable().seats" (ngModelChange)="patch(editTable, 'seats', num($event))" /></label>
+        @if (modalError()) { <p class="err">{{ modalError() }}</p> }
+      </div>
+      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveTable()">حفظ</button></div>
+    </div>
+  }
+
+  @if (modal() === 'device') {
+    <div class="mdl sm">
+      <div class="m-head"><h3>{{ editDevice().name }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <label class="fld"><span>اسم الجهاز</span><input type="text" [ngModel]="editDevice().name" (ngModelChange)="patch(editDevice, 'name', $event)" /></label>
+        @if (branches().length > 1) {
+          <label class="fld"><span>الفرع</span>
+            <select [ngModel]="editDevice().branchId" (ngModelChange)="patch(editDevice, 'branchId', $event)">
+              @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
+            </select>
+          </label>
+        }
+        <label class="chk"><input type="checkbox" [ngModel]="editDevice().isActive" (ngModelChange)="patch(editDevice, 'isActive', $event)" /> <span>الجهاز شغال (لو قفلته مش هيقدر يبيع)</span></label>
+        @if (modalError()) { <p class="err">{{ modalError() }}</p> }
+      </div>
+      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveDevice()">حفظ</button></div>
+    </div>
+  }
+
+  @if (modal() === 'settlements') {
+    <div class="mdl">
+      <div class="m-head"><h3><i class="bi bi-clock-history"></i> سجل التسويات</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <table class="full-tbl">
+          <thead><tr><th>التاريخ</th><th>أوردرات</th><th>كاش</th><th>عمولة</th><th>للدرج</th><th>الكاشير</th></tr></thead>
+          <tbody>
+            @for (s of settlements(); track s.id) {
+              <tr><td>{{ s.settledAt | date:'short' }}</td><td class="c">{{ s.ordersCount }}</td><td class="l">{{ s.cashCollected | number:'1.0-0' }}</td><td class="l">{{ s.commission | number:'1.0-0' }}</td><td class="l">{{ s.netToDrawer | number:'1.0-0' }}</td><td>{{ s.settledByName }}</td></tr>
+            } @empty { <tr><td colspan="6" class="empty-sm">مفيش تسويات.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  @if (modal() === 'shift' && shiftDetail(); as sd) {
+    <div class="mdl">
+      <div class="m-head"><h3>وردية #{{ sd.shift.id }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-body">
+        <div class="kv-grid">
+          <div><span>المبيعات</span><b>{{ sd.summary.sales | number:'1.0-0' }}</b></div>
+          <div><span>عهدة الفتح</span><b>{{ sd.summary.openingCash | number:'1.0-0' }}</b></div>
+          <div><span>كاش مباشر</span><b>{{ sd.summary.cashSales | number:'1.0-0' }}</b></div>
+          <div><span>فيزا</span><b>{{ sd.summary.cardSales | number:'1.0-0' }}</b></div>
+          <div><span>صافي الطيارين</span><b>{{ sd.summary.driverSettlementsNet | number:'1.0-0' }}</b></div>
+          <div><span>المفروض بالدرج</span><b>{{ sd.summary.expectedCash | number:'1.0-0' }}</b></div>
+          @if (sd.shift.countedCash != null) { <div><span>اللي اتعد</span><b>{{ sd.shift.countedCash | number:'1.0-0' }}</b></div>
+          <div [class.bad-kv]="sd.shift.cashDifference !== 0"><span>الفرق</span><b>{{ sd.shift.cashDifference | number:'1.0-0' }}</b></div> }
+        </div>
+        @if (sd.cancelled?.length) {
+          <h4 class="sub">طلبات ملغية</h4>
+          <table class="full-tbl">
+            <tbody>
+              @for (c of sd.cancelled; track c.id) { <tr><td>#{{ c.shiftSeq }}</td><td>{{ c.customerName }}</td><td class="l">{{ c.total | number:'1.0-0' }}</td><td>{{ c.cancelReason }}</td><td>{{ c.cancelledBy }}</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  }
+</div>

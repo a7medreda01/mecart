@@ -1,0 +1,217 @@
+// أنواع شاشة البيع. الأسماء مختصرة لأنها نفس شكل رد السيرفر (أخف في النقل والتخزين).
+
+export type PosChannel = 'takeaway' | 'delivery' | 'dinein';
+export type PosPayment = 'cash' | 'card';
+
+export interface PosCategory { id: number; n: string; }
+export interface PosVariant { id: string; n: string; p: number; }
+export interface PosProduct {
+  id: number; c: number; n: string; p: number;
+  /** كود سريع للبحث */
+  code?: string | null;
+  /** بالوزن (سعر الكيلو) */
+  w: boolean;
+  /** متاح */
+  a: boolean;
+  v: PosVariant[];
+  pg: number[];
+  mg: number[];
+}
+export interface PosPrepOption { id: number; n: string; p: number; f: boolean; }
+export interface PosPrepGroup { id: number; n: string; req: boolean; o: PosPrepOption[]; }
+export interface PosModOption { id: number; n: string; p: number; }
+export interface PosModGroup { id: number; n: string; req: boolean; min: number; max: number; o: PosModOption[]; }
+
+export interface PosMenu {
+  categories: PosCategory[];
+  products: PosProduct[];
+  prepGroups: PosPrepGroup[];
+  modGroups: PosModGroup[];
+}
+
+export interface PosZone { id: number; n: string; fee: number; pid?: number | null; }
+export interface PosDriverRef { id: number; n: string; ph: string; }
+export interface PosTable { id: number; n: string; s: number; order?: number | null; hall?: string | null; at?: string | null; total?: number | null; bill?: boolean; }
+
+export interface PosShift {
+  id: number;
+  openedAt: string;
+  openingCash: number;
+  lastSeq: number;
+  lastSeqTakeaway: number;
+  lastSeqDelivery: number;
+  lastSeqDineIn: number;
+  openedByName: string;
+}
+
+export interface PosUser { id: number; fullName: string; role: string; isManager: boolean; }
+
+export interface PosBootstrap {
+  store: { name: string; phone?: string; address?: string; currency: string; logo?: string };
+  branch: { id: number; name: string; phone?: string; address?: string; kitchenPrinterMode: 'device' | 'agent'; kitchenPrinterAddress?: string | null };
+  device: { id: number; name: string };
+  user: PosUser;
+  channels: PosChannel[];
+  modules: { drivers: boolean; printing: boolean; offline: boolean };
+  settings: {
+    serviceChargePercent: number;
+    allowCardTakeaway: boolean;
+    allowCardDelivery: boolean;
+    allowCardDineIn: boolean;
+    autoPrint: boolean;
+    receiptFooter?: string | null;
+    posPageSize: number;
+    deliveryPricingMode: 'Zones' | 'Distance';
+  };
+  shift?: PosShift | null;
+  menu: PosMenu;
+  zones: PosZone[];
+  drivers: PosDriverRef[];
+  tables: PosTable[];
+  serverTime: string;
+}
+
+export interface PosCartMod { id: number; n: string; p: number; }
+
+export interface PosCartLine {
+  key: string;
+  productId: number;
+  name: string;
+  qty: number;
+  /** سعر الوحدة (أو الكيلو) */
+  unit: number;
+  grams?: number;
+  variantId?: string;
+  variantName?: string;
+  prepId?: number;
+  prepName?: string;
+  prepPrice?: number;
+  prepFinal?: boolean;
+  mods: PosCartMod[];
+  note?: string;
+  total: number;
+}
+
+export interface PosOrderLine {
+  id?: number;
+  n: string;
+  q: number;
+  w?: number | null;
+  p: number;
+  t: number;
+  prep?: string | null;
+  mods: string[];
+  note?: string | null;
+}
+
+export interface PosOrder {
+  billRequested?: boolean;
+  id: number;
+  seq?: number | null;
+  no: string;
+  clientRef?: string | null;
+  ch: PosChannel;
+  src: 'pos' | 'online';
+  st: number;
+  pay: 'cash' | 'card' | 'online';
+  paid: boolean;
+  cashPaid?: number;
+  cardPaid?: number;
+  sub: number;
+  disc: number;
+  fee: number;
+  svc: number;
+  total: number;
+  cust: string;
+  phone?: string | null;
+  addr?: string | null;
+  zone?: string | null;
+  tableId?: number | null;
+  table?: string | null;
+  driverId?: number | null;
+  driver?: string | null;
+  driverPhone?: string | null;
+  settled?: boolean;
+  cashier?: string | null;
+  notes?: string | null;
+  at: string;
+  offline?: boolean;
+  lines?: PosOrderLine[] | null;
+  /** طلب لسه في طابور المزامنة (لسه ماوصلش السيرفر) */
+  pending?: boolean;
+}
+
+export interface PosOrderRequest {
+  clientRef: string;
+  channel: PosChannel;
+  shiftId?: number;
+  seq?: number;
+  offline?: boolean;
+  createdAtClient?: string;
+  clientTotal?: number;
+  customerName?: string;
+  customerPhone?: string;
+  address?: string;
+  zoneId?: number | null;
+  deliveryFee?: number | null;
+  tableId?: number | null;
+  payment: PosPayment;
+  cardAmount?: number;
+  notes?: string;
+  items: {
+    productId: number;
+    quantityUnits: number;
+    variantId?: string;
+    customWeightGrams?: number;
+    preparationOptionId?: number;
+    modifierSelections?: { modifierOptionId: number; quantity: number }[];
+    specialInstructions?: string;
+  }[];
+}
+
+export interface PosShiftSummary {
+  shiftId: number;
+  ordersCount: number;
+  sales: number;
+  takeawaySales: number;
+  deliverySales: number;
+  dineInSales: number;
+  onlineSales: number;
+  cashSales: number;
+  cardSales: number;
+  openingCash: number;
+  driverSettlementsNet: number;
+  driverCommissionsPaid: number;
+  expectedCash: number;
+  withDrivers: number;
+  openTabs: number;
+  unsettledDrivers: number;
+  cancelledCount: number;
+  cancelledAmount: number;
+  missingNumbers: string[];
+}
+
+export interface PosDriverRow {
+  id: number; n: string; ph: string;
+  orders: number; outNow: number; cash: number; commission: number; net: number;
+}
+
+export interface PosStaff { id: number; fullName: string; role: string; }
+
+export const CHANNEL_LABELS: Record<PosChannel, string> = {
+  takeaway: 'تيكاواي',
+  delivery: 'دليفري',
+  dinein: 'صالة'
+};
+
+export const STATUS_LABELS: Record<number, string> = {
+  1: 'جديد',
+  2: 'مستني تأكيد',
+  3: 'متأكد',
+  4: 'بيتجهز',
+  5: 'جاهز',
+  6: 'مع الطيار',
+  7: 'خلص',
+  8: 'ملغي',
+  9: 'مرفوض'
+};

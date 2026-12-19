@@ -219,6 +219,17 @@
             </select>
           </div>
 
+          <!-- Module Preset -->
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-bold small" for="modulePreset">الموديولات</label>
+            <select id="modulePreset" class="form-select py-2" [(ngModel)]="newStore.modulePreset" name="modulePreset">
+              @for (preset of modulePresets; track preset.key) {
+                <option [value]="preset.key">{{ preset.label }} — {{ preset.hint }}</option>
+              }
+            </select>
+            <small class="text-muted d-block mt-1">تقدر تغيّرها بعدين من تاب «الموديولات» في صفحة المتجر.</small>
+          </div>
+
           <div class="col-12 col-md-6"><label class="form-label fw-bold small" for="ownerUsername">اسم دخول مالك المتجر</label><input id="ownerUsername" class="form-control" name="ownerUsername" [(ngModel)]="newStore.ownerUsername" pattern="[a-zA-Z0-9._-]{3,50}" required autocomplete="off" /></div>
           <div class="col-12 col-md-6"><label class="form-label fw-bold small" for="ownerPassword">كلمة مرور أولية (اختياري)</label><input id="ownerPassword" class="form-control" type="password" name="ownerPassword" [(ngModel)]="newStore.ownerPassword" minlength="12" maxlength="128" autocomplete="new-password" /><small class="text-muted">اتركها فارغة لتوليد كلمة مرور قوية تعرض مرة واحدة بعد الإنشاء.</small></div>
           <!-- Custom Domain (Optional) -->

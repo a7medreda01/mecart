@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { NotificationService } from '../services/notification.service';
 export const adminGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService), router = inject(Router);
   const login = () => router.createUrlTree(['/admin/login'], { queryParams: { ...router.parseUrl(state.url).queryParams, returnUrl: state.url }, queryParamsHandling: 'replace' });
@@ -43,6 +44,13 @@ export const storeGuard: CanActivateFn = () => {
   const auth = inject(AuthService), router = inject(Router);
   if (auth.currentAdmin()?.role === 'KitchenStaff') {
     return router.createUrlTree(['/'], { queryParamsHandling: 'preserve' });
+  }
+  // الكاشير والويتر مالهمش دخول على لوحة التحكم، شغلهم على شاشة البيع (/pos)
+  const role = auth.currentAdmin()?.role;
+  if (role === 'Cashier' || role === 'Waiter') {
+    auth.logoutAdmin();
+    inject(NotificationService).error('لوحة التحكم للمديرين بس. الكاشير بيشتغل من شاشة البيع.');
+    return router.createUrlTree(['/admin/login']);
   }
   // On apex platform domain (mecart.app) without a tenant parameter
   if (isPlatformContext()) {

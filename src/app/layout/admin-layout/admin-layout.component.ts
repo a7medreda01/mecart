@@ -74,8 +74,11 @@ export class AdminLayoutComponent implements OnInit {
   readonly storeName = computed(() => this.settingsService.settings().restaurantName || 'المتجر');
   readonly storeLogo = computed(() => this.settingsService.settings().logoUrl || '');
   readonly storeLinks = computed(() => {
+    const modules = this.authService.currentAdmin()?.modules ?? [];
+    const hasPos = ['Takeaway', 'Delivery', 'DineIn'].some(m => modules.includes(m));
     return [
       { path: 'orders', icon: 'receipt', label: 'الطلبات' },
+      ...(hasPos ? [{ path: 'restaurant', icon: 'shop', label: 'المطعم وشاشة البيع' }] : []),
       { path: 'catalog', icon: 'grid', label: 'المنتجات والأقسام' },
       { path: 'delivery-zones', icon: 'geo-alt', label: 'مناطق التوصيل' },
       { path: 'reports', icon: 'bar-chart', label: 'التقارير' },

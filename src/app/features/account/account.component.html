@@ -522,6 +522,25 @@
             </div>
           </div>
 
+          <!-- Driver (out for delivery) -->
+          @if (selectedOrder()!.driverName && selectedOrder()!.orderType !== 'Pickup') {
+            <div class="modal-info-tile mb-3">
+              <i class="bi bi-scooter text-primary fs-5 me-2"></i>
+              <div class="flex-grow-1">
+                <span class="tile-label d-block text-muted small">{{ languageService.text('مندوب التوصيل', 'Your Driver') }}</span>
+                <strong class="tile-val">{{ selectedOrder()!.driverName }}</strong>
+                @if (selectedOrder()!.outForDeliveryAt) {
+                  <span class="text-muted small d-block">{{ languageService.text('خرج الساعة', 'Left at') }} {{ selectedOrder()!.outForDeliveryAt | date:'shortTime' }}</span>
+                }
+              </div>
+              @if (selectedOrder()!.driverPhone) {
+                <a class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" [href]="'tel:' + selectedOrder()!.driverPhone" dir="ltr">
+                  <i class="bi bi-telephone-fill"></i> {{ selectedOrder()!.driverPhone }}
+                </a>
+              }
+            </div>
+          }
+
           <!-- Delivery Address -->
           <div class="modal-info-tile mb-3">
             <i class="bi bi-geo-alt-fill text-danger fs-5 me-2"></i>

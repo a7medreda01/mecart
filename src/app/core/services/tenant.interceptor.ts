@@ -21,7 +21,8 @@ export const tenantInterceptor: HttpInterceptorFn = (request, next) => {
     const adminRequest = request.url.includes('/admin/');
     const stored = adminRequest ? sessionStorage.getItem(adminSessionKey()) || localStorage.getItem(adminSessionKey()) : localStorage.getItem(customerSessionKey('gendofly_customer_session'));
     const session = JSON.parse(stored || 'null');
-    if (session?.token) headers['Authorization'] = `Bearer ${session.token}`;
+    // شاشة البيع بتبعت توكن الكاشير بنفسها
+    if (session?.token && !request.headers.has('Authorization')) headers['Authorization'] = `Bearer ${session.token}`;
   } catch { /* Invalid stored session is handled by the login flow. */ }
   const customHost = !['localhost','127.0.0.1','mecart.app','www.mecart.app','supermarket1.runasp.net'].includes(host) && !host.endsWith('.mecart.app') && !host.endsWith('.vercel.app') && !host.includes('vercel.app');
   if (customHost) headers['X-Store-Host'] = host;
@@ -29,7 +30,7 @@ export const tenantInterceptor: HttpInterceptorFn = (request, next) => {
   const handleResponse = (req: typeof request) => next(req).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 404)) {
-        if (!isPlatformContext() && !request.url.includes('/admin/')) {
+        if (!isPlatformContext() && !request.url.includes('/admin/') && !request.url.includes('/pos/')) {
           const isSusp = err.status === 403 || err.error?.isSuspended;
           settingsService.setStoreUnavailable(
             isSusp ? 'suspended' : 'not_found',

@@ -7,6 +7,7 @@ import { HttpClient } from '@angular/common/http';
 import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { MODULE_PRESETS } from '../../../core/constants/store-modules';
 
 export interface StoreTenant {
   id: string;
@@ -32,6 +33,9 @@ export interface StoreTenant {
   ownerEmail: string;
   createdAt: string;
   logoUrl?: string;
+  modules?: string[];
+  maxPosDevices?: number;
+  maxBranches?: number;
   ownerAccess?: { username: string; password: string; loginPath: string };
 }
 
@@ -48,6 +52,7 @@ export class AdminStoresComponent implements OnInit {
   private readonly http = inject(HttpClient);
   protected readonly authService = inject(AuthService);
   readonly canDeleteStore = computed(() => this.authService.currentAdmin()?.canDeleteStore === true || this.authService.currentAdmin()?.role === 'SuperAdmin');
+  readonly modulePresets = MODULE_PRESETS;
   supportLoginUrl = signal<string | null>(null);
   createdOwnerAccess = signal<{ username: string; password: string; url: string } | null>(null);
   loadError = signal<string>('');
@@ -77,7 +82,8 @@ export class AdminStoresComponent implements OnInit {
     ownerEmail: '',
     ownerUsername: 'owner',
     ownerPassword: '',
-    enableInstantSSL: true
+    enableInstantSSL: true,
+    modulePreset: 'online-store'
   };
 
   activityPresetList = [
@@ -211,7 +217,8 @@ export class AdminStoresComponent implements OnInit {
       ownerEmail: '',
       ownerUsername: 'owner',
       ownerPassword: '',
-      enableInstantSSL: true
+      enableInstantSSL: true,
+      modulePreset: 'online-store'
     };
     this.isModalOpen.set(true);
   }

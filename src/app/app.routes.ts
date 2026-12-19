@@ -68,6 +68,12 @@ export const routes: Routes = [
     ]
   },
   {
+    // شاشة البيع: صفحة مستقلة على دومين المتجر، من غير هيدر الموقع ولا لوحة التحكم
+    path: 'pos',
+    canMatch: [() => !isPlatformContext()],
+    loadComponent: () => import('./features/pos/pos.component').then(m => m.PosComponent)
+  },
+  {
     path: 'admin/login',
     loadComponent: () => import('./features/admin/admin-login/admin-login.component').then(m => m.AdminLoginComponent)
   },
@@ -95,6 +101,7 @@ export const routes: Routes = [
     children: [
       { path: 'commerce', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-commerce/admin-commerce.component').then(m => m.AdminCommerceComponent) },
       { path: 'orders', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-orders/admin-orders.component').then(m => m.AdminOrdersComponent) },
+      { path: 'restaurant', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-restaurant/admin-restaurant.component').then(m => m.AdminRestaurantComponent) },
       { path: 'catalog', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-catalog/admin-catalog.component').then(m => m.AdminCatalogComponent) },
       { path: 'delivery-zones', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-delivery-zones/admin-delivery-zones.component').then(m => m.AdminDeliveryZonesComponent) },
       { path: 'reports', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-reports/admin-reports.component').then(m => m.AdminReportsComponent) },

@@ -5,6 +5,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdminStoresComponent, StoreTenant } from './admin-stores.component';
+import { MODULE_PRESETS, STORE_MODULES, StoreModuleKey, normalizeModules } from '../../../core/constants/store-modules';
 
 @Component({
   standalone: true,
@@ -19,7 +20,23 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
   private readonly route = inject(ActivatedRoute);
 
   readonly store = computed(() => this.stores().find(s => s.id === this.route.snapshot.paramMap.get('id')));
-  readonly activeTab = signal<'overview' | 'subscription' | 'domains' | 'operations' | 'danger'>('overview');
+  readonly activeTab = signal<'overview' | 'modules' | 'subscription' | 'domains' | 'operations' | 'danger'>('overview');
+
+  // Modules
+  readonly moduleList = STORE_MODULES;
+  readonly modulePresetList = MODULE_PRESETS;
+  readonly moduleDraft = signal<StoreModuleKey[]>([]);
+  readonly moduleLimits = { maxPosDevices: 2, maxBranches: 1 };
+  moduleBusy = false;
+  showModuleExtras = false;
+  readonly modulesDirty = computed(() => {
+    const s = this.store();
+    const current = normalizeModules((s?.modules ?? []) as StoreModuleKey[]);
+    const draft = this.moduleDraft();
+    return current.join(',') !== draft.join(',')
+      || (s?.maxPosDevices ?? 2) !== this.moduleLimits.maxPosDevices
+      || (s?.maxBranches ?? 1) !== this.moduleLimits.maxBranches;
+  });
 
   // Registry Details Edit
   editing = false;
@@ -63,6 +80,7 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
     effect(() => {
       const s = this.store();
       if (s) {
+        this.resetModuleDraft(s);
         this.subdomainInput = s.subdomain;
         this.customDomainInput = s.customDomain || '';
         if (s.customDomain && this.dnsConfigured() === null && !this.dnsChecking()) {
@@ -102,6 +120,64 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
       event.preventDefault();
       this.closeDeleteModal();
     }
+  }
+
+  // --- Modules ---
+  private resetModuleDraft(s: StoreTenant): void {
+    this.moduleDraft.set(normalizeModules((s.modules ?? ['Online']) as StoreModuleKey[]));
+    this.moduleLimits.maxPosDevices = s.maxPosDevices ?? 2;
+    this.moduleLimits.maxBranches = s.maxBranches ?? 1;
+  }
+
+  isModuleOn(key: StoreModuleKey): boolean { return this.moduleDraft().includes(key); }
+
+  isModuleBlocked(key: StoreModuleKey): boolean {
+    const info = this.moduleList.find(m => m.key === key);
+    return !!info?.requiresAny && !info.requiresAny.some(r => this.moduleDraft().includes(r));
+  }
+
+  toggleModule(key: StoreModuleKey): void {
+    if (this.isModuleBlocked(key) && !this.isModuleOn(key)) return;
+    const next = new Set(this.moduleDraft());
+    next.has(key) ? next.delete(key) : next.add(key);
+    this.moduleDraft.set(normalizeModules(next));
+  }
+
+  applyModulePreset(presetKey: string): void {
+    const preset = this.modulePresetList.find(p => p.key === presetKey);
+    if (preset) this.moduleDraft.set(normalizeModules(preset.modules));
+  }
+
+  isPresetActive(presetKey: string): boolean {
+    const preset = this.modulePresetList.find(p => p.key === presetKey);
+    return !!preset && normalizeModules(preset.modules).join(',') === this.moduleDraft().join(',');
+  }
+
+  cancelModules(): void {
+    const s = this.store();
+    if (s) this.resetModuleDraft(s);
+  }
+
+  saveModules(): void {
+    const s = this.store();
+    if (!s || this.moduleBusy) return;
+    if (this.moduleDraft().length === 0) {
+      this.notice.error('لازم موديول واحد على الأقل.');
+      return;
+    }
+    this.moduleBusy = true;
+    const body = { modules: this.moduleDraft(), ...this.moduleLimits };
+    this.detailApi.put<{ modules: string[]; maxPosDevices: number; maxBranches: number }>('admin/tenants/' + s.id + '/modules', body).subscribe({
+      next: res => {
+        this.stores.update(list => list.map(x => x.id === s.id ? { ...x, modules: res.modules, maxPosDevices: res.maxPosDevices, maxBranches: res.maxBranches } : x));
+        this.moduleBusy = false;
+        this.notice.success('تم حفظ الموديولات. هتظهر عند المتجر خلال دقيقتين على الأكثر.');
+      },
+      error: err => {
+        this.moduleBusy = false;
+        this.notice.error(err.error?.message || 'تعذر حفظ الموديولات.');
+      }
+    });
   }
 
   // --- Subdomain Update ---

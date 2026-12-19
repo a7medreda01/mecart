@@ -1,0 +1,400 @@
+import { Injectable } from '@angular/core';
+import { CHANNEL_LABELS, PosBootstrap, PosOrder, PosOrderLine, PosShiftSummary } from './pos.models';
+import { posStorageKey } from './pos-api.service';
+
+/** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
+export type ReceiptBlock =
+  | { k: 't'; text: string; size?: 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l' }
+  | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
+  | { k: 'hr' }
+  | { k: 'gap' };
+
+export interface PrinterSettings {
+  /** browser = طابعة الجهاز عن طريق المتصفح، agent = برنامج الطباعة (USB/شبكة/بلوتوث) */
+  mode: 'browser' | 'agent';
+  /** هدف برنامج الطباعة: اسم طابعة ويندوز، أو IP، أو COM */
+  target?: string;
+  width: 80 | 58;
+  agentUrl: string;
+}
+
+const DEFAULT_SETTINGS: PrinterSettings = { mode: 'browser', width: 80, agentUrl: 'http://127.0.0.1:17777' };
+
+export interface AgentStatus {
+  ok: boolean;
+  version?: string;
+  printers?: string[];
+  ports?: string[];
+}
+
+/**
+ * الطباعة على طابعة حرارية 80مم.
+ * - بون التجهيز: للمطبخ، بخط كبير ومن غير أسعار.
+ * - الفاتورة: للعميل/الكاشير بالأسعار.
+ * لو طابعة المطبخ "agent" البون بيروح لبرنامج الطباعة، غير كده بيطلع من طابعة الجهاز.
+ */
+@Injectable({ providedIn: 'root' })
+export class PosPrintService {
+  get settings(): PrinterSettings {
+    try {
+      const raw = localStorage.getItem(posStorageKey('printer'));
+      return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    } catch { return { ...DEFAULT_SETTINGS }; }
+  }
+
+  saveSettings(s: PrinterSettings): void {
+    try { localStorage.setItem(posStorageKey('printer'), JSON.stringify(s)); } catch { /* التخزين مقفول */ }
+  }
+
+  // ===================== محتوى الإيصالات =====================
+
+  private money(v: number | null | undefined, currency: string): string {
+    const n = Math.round((v ?? 0) * 100) / 100;
+    return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
+  }
+
+  private time(iso: string): string {
+    try {
+      return new Date(iso).toLocaleString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Africa/Cairo' });
+    } catch { return ''; }
+  }
+
+  private orderNo(o: PosOrder): string {
+    return o.seq ? `#${o.seq}` : o.no;
+  }
+
+  private header(o: PosOrder): string {
+    const ch = o.src === 'online' ? 'أونلاين' : CHANNEL_LABELS[o.ch];
+    return o.ch === 'dinein' && o.table ? `${ch} - ترابيزة ${o.table}` : o.src === 'online' ? `${ch} - ${CHANNEL_LABELS[o.ch]}` : ch;
+  }
+
+  private lineBlocks(lines: PosOrderLine[], withPrices: boolean, currency: string, big: boolean): ReceiptBlock[] {
+    const out: ReceiptBlock[] = [];
+    for (const l of lines) {
+      const qty = l.w ? `${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}×`;
+      if (withPrices) out.push({ k: 'row', r: `${qty} ${l.n}`, l: this.money(l.t, currency), bold: true });
+      else out.push({ k: 't', text: `${qty}  ${l.n}`, size: big ? 'l' : 'm', bold: true, align: 'r' });
+      if (l.prep) out.push({ k: 't', text: `   • ${l.prep}`, size: big ? 'm' : 's', align: 'r' });
+      for (const m of l.mods || []) out.push({ k: 't', text: `   + ${m}`, size: big ? 'm' : 's', align: 'r' });
+      if (l.note) out.push({ k: 't', text: `   ملاحظة: ${l.note}`, size: big ? 'm' : 's', bold: true, align: 'r' });
+    }
+    return out;
+  }
+
+  /** بون التجهيز للمطبخ. لو addedOnly بنطبع الأصناف الجديدة بس (زيادة على ترابيزة). */
+  kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string): ReceiptBlock[] {
+    const blocks: ReceiptBlock[] = [
+      { k: 't', text: title ?? 'بون تجهيز', size: 'm', align: 'c' },
+      { k: 't', text: this.orderNo(o), size: 'xl', bold: true, align: 'c' },
+      { k: 't', text: this.header(o), size: 'l', bold: true, align: 'c' },
+      { k: 't', text: this.time(o.at), size: 's', align: 'c' },
+      { k: 'hr' },
+      ...this.lineBlocks(lines ?? o.lines ?? [], false, '', true)
+    ];
+    if (o.notes) blocks.push({ k: 'hr' }, { k: 't', text: `ملاحظات: ${o.notes}`, size: 'm', bold: true, align: 'r' });
+    if (o.cashier) blocks.push({ k: 'gap' }, { k: 't', text: o.cashier, size: 's', align: 'c' });
+    return blocks;
+  }
+
+  /** فاتورة العميل. */
+  invoice(o: PosOrder, boot: PosBootstrap, title = 'فاتورة'): ReceiptBlock[] {
+    const c = boot.store.currency || 'ج.م';
+    const blocks: ReceiptBlock[] = [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: boot.branch.name, size: 's', align: 'c' }
+    ];
+    if (boot.branch.phone || boot.store.phone) blocks.push({ k: 't', text: (boot.branch.phone || boot.store.phone)!, size: 's', align: 'c' });
+    blocks.push(
+      { k: 'hr' },
+      { k: 't', text: title, size: 'm', align: 'c' },
+      { k: 't', text: this.orderNo(o), size: 'xl', bold: true, align: 'c' },
+      { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' },
+      { k: 'row', r: this.time(o.at), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
+    );
+    if (o.ch === 'delivery') {
+      blocks.push({ k: 'hr' }, { k: 't', text: `العميل: ${o.cust}`, size: 'm', bold: true, align: 'r' });
+      if (o.phone) blocks.push({ k: 't', text: `موبايل: ${o.phone}`, size: 'm', bold: true, align: 'r' });
+      if (o.zone) blocks.push({ k: 't', text: `المنطقة: ${o.zone}`, size: 's', align: 'r' });
+      if (o.addr) blocks.push({ k: 't', text: `العنوان: ${o.addr}`, size: 'm', align: 'r' });
+      if (o.driver) blocks.push({ k: 't', text: `الطيار: ${o.driver}`, size: 's', align: 'r' });
+    }
+    blocks.push({ k: 'hr' }, ...this.lineBlocks(o.lines ?? [], true, c, false), { k: 'hr' });
+    blocks.push({ k: 'row', r: 'الإجمالي الفرعي', l: this.money(o.sub, c) });
+    if (o.disc) blocks.push({ k: 'row', r: 'خصم', l: '- ' + this.money(o.disc, c) });
+    if (o.fee) blocks.push({ k: 'row', r: 'التوصيل', l: this.money(o.fee, c) });
+    if (o.svc) blocks.push({ k: 'row', r: `خدمة ${boot.settings.serviceChargePercent}%`, l: this.money(o.svc, c) });
+    blocks.push(
+      { k: 'row', r: 'المطلوب', l: this.money(o.total, c), bold: true, size: 'l' }
+    );
+    // الدفع المقسّم
+    if (o.paid && (o.cashPaid ?? 0) > 0 && (o.cardPaid ?? 0) > 0) {
+      blocks.push({ k: 'row', r: 'كاش', l: this.money(o.cashPaid, c), size: 's' });
+      blocks.push({ k: 'row', r: 'فيزا', l: this.money(o.cardPaid, c), size: 's' });
+    } else {
+      blocks.push({ k: 't', text: o.pay === 'online' ? 'مدفوع أونلاين' : o.paid ? (o.pay === 'card' ? 'الدفع: فيزا' : 'الدفع: كاش') : o.ch === 'dinein' ? 'الحساب لسه مادفعش' : o.pay === 'card' ? 'فيزا عند الاستلام' : 'كاش عند الاستلام', size: 's', align: 'c' });
+    }
+    if (o.notes) blocks.push({ k: 't', text: `ملاحظات: ${o.notes}`, size: 's', align: 'r' });
+    if (boot.settings.receiptFooter) blocks.push({ k: 'gap' }, { k: 't', text: boot.settings.receiptFooter, size: 's', align: 'c' });
+    return blocks;
+  }
+
+  shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }): ReceiptBlock[] {
+    const c = boot.store.currency || 'ج.م';
+    const b: ReceiptBlock[] = [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: `تقفيل وردية - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
+      { k: 't', text: `${boot.device.name} - ${extra.openedBy}`, size: 's', align: 'c' },
+      { k: 'row', r: 'من', l: this.time(extra.openedAt), size: 's' }
+    ];
+    if (extra.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(extra.closedAt), size: 's' });
+    b.push(
+      { k: 'hr' },
+      { k: 'row', r: 'عدد الطلبات', l: String(s.ordersCount) },
+      { k: 'row', r: 'تيكاواي', l: this.money(s.takeawaySales, c) },
+      { k: 'row', r: 'دليفري', l: this.money(s.deliverySales, c) },
+      { k: 'row', r: 'صالة', l: this.money(s.dineInSales, c) },
+      { k: 'row', r: 'أونلاين', l: this.money(s.onlineSales, c) },
+      { k: 'row', r: 'إجمالي المبيعات', l: this.money(s.sales, c), bold: true },
+      { k: 'hr' },
+      { k: 'row', r: 'عهدة الفتح', l: this.money(s.openingCash, c) },
+      { k: 'row', r: 'كاش مباشر', l: this.money(s.cashSales, c) },
+      { k: 'row', r: 'صافي تسويات الطيارين', l: this.money(s.driverSettlementsNet, c) },
+      { k: 'row', r: 'عمولات اتصرفت', l: this.money(s.driverCommissionsPaid, c), size: 's' },
+      { k: 'row', r: 'فيزا', l: this.money(s.cardSales, c) },
+      { k: 'row', r: 'المفروض في الدرج', l: this.money(s.expectedCash, c), bold: true, size: 'l' }
+    );
+    if (extra.counted !== undefined) {
+      b.push({ k: 'row', r: 'اللي اتعد', l: this.money(extra.counted, c), bold: true });
+      b.push({ k: 'row', r: 'الفرق', l: this.money(extra.diff ?? 0, c), bold: true });
+    }
+    if (s.cancelledCount) b.push({ k: 'hr' }, { k: 'row', r: `ملغي (${s.cancelledCount})`, l: this.money(s.cancelledAmount, c), size: 's' });
+    return b;
+  }
+
+  settlementSlip(st: { driverName: string; ordersCount: number; cashCollected: number; commission: number; netToDrawer: number; settledAt: string; settledByName: string }, boot: PosBootstrap): ReceiptBlock[] {
+    const c = boot.store.currency || 'ج.م';
+    return [
+      { k: 't', text: 'تسوية طيار', size: 'l', bold: true, align: 'c' },
+      { k: 't', text: st.driverName, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: this.time(st.settledAt), size: 's', align: 'c' },
+      { k: 'hr' },
+      { k: 'row', r: 'عدد الأوردرات', l: String(st.ordersCount) },
+      { k: 'row', r: 'الكاش اللي معاه', l: this.money(st.cashCollected, c) },
+      { k: 'row', r: 'عمولته', l: this.money(st.commission, c) },
+      { k: 'row', r: 'سلّم للدرج', l: this.money(st.netToDrawer, c), bold: true, size: 'l' },
+      { k: 'gap' },
+      { k: 't', text: `الكاشير: ${st.settledByName}`, size: 's', align: 'c' },
+      { k: 't', text: 'توقيع الطيار: ................', size: 's', align: 'c' }
+    ];
+  }
+
+  // ===================== الطباعة =====================
+
+  /**
+   * يطبع مجموعة إيصالات. اللي رايح لطابعة الجهاز بيتجمع في أمر طباعة واحد (صفحة لكل إيصال)
+   * عشان الكاشير مايدوسش "طباعة" أكتر من مرة.
+   */
+  async print(jobs: { blocks: ReceiptBlock[]; target?: 'device' | string }[]): Promise<{ ok: boolean; error?: string }> {
+    const s = this.settings;
+    const deviceJobs: ReceiptBlock[][] = [];
+    let error: string | undefined;
+
+    for (const job of jobs) {
+      const toAgentTarget = job.target && job.target !== 'device' ? job.target : s.mode === 'agent' ? (s.target || 'default') : null;
+      if (toAgentTarget) {
+        try {
+          await this.sendToAgent(job.blocks, toAgentTarget, s);
+        } catch {
+          // البرنامج مش شغال: نطبع على طابعة الجهاز بدل ما الطلب يضيع
+          error = 'برنامج الطباعة مش شغال، الإيصال طلع على طابعة الجهاز.';
+          deviceJobs.push(job.blocks);
+        }
+      } else {
+        deviceJobs.push(job.blocks);
+      }
+    }
+
+    if (deviceJobs.length) this.browserPrint(deviceJobs, s.width);
+    return { ok: !error, error };
+  }
+
+  private browserPrint(pages: ReceiptBlock[][], width: 80 | 58): void {
+    if (typeof document === 'undefined') return;
+    const html = this.toHtml(pages, width);
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;top:0';
+    frame.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(html);
+    doc.close();
+    const go = () => {
+      try {
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      } finally {
+        setTimeout(() => frame.remove(), 60_000);
+      }
+    };
+    // نستنى الخط يتحمل
+    setTimeout(go, 150);
+  }
+
+  private esc(t: string): string {
+    return t.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+  }
+
+  toHtml(pages: ReceiptBlock[][], width: 80 | 58): string {
+    const paper = width === 58 ? 48 : 72;
+    const body = pages.map((blocks, i) => `<section class="rc${i < pages.length - 1 ? ' br' : ''}">${blocks.map(b => {
+      switch (b.k) {
+        case 'hr': return '<hr>';
+        case 'gap': return '<div class="gap"></div>';
+        case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
+        default: return `<div class="t z-${b.size ?? 'm'} a-${b.align ?? 'r'}${b.bold ? ' b' : ''}">${this.esc(b.text)}</div>`;
+      }
+    }).join('')}</section>`).join('');
+    return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال</title><style>
+@page{size:${width}mm auto;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff}
+.rc{width:${paper}mm;margin:0 auto;padding:2mm 0 6mm}
+.br{break-after:page;page-break-after:always}
+.t{line-height:1.35;overflow-wrap:anywhere}
+.a-c{text-align:center}.a-r{text-align:right}.a-l{text-align:left}
+.z-s{font-size:11px}.z-m{font-size:14px}.z-l{font-size:18px}.z-xl{font-size:30px}
+.row.z-m{font-size:13px}.row.z-l{font-size:17px}
+.b{font-weight:700}
+.row{display:flex;justify-content:space-between;gap:6px;line-height:1.4}
+.amt{white-space:nowrap;direction:ltr}
+hr{border:0;border-top:1px dashed #000;margin:4px 0}
+.gap{height:8px}
+</style></head><body>${body}</body></html>`;
+  }
+
+  // ===================== برنامج الطباعة =====================
+
+  async agentStatus(url = this.settings.agentUrl): Promise<AgentStatus> {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 2500);
+      const res = await fetch(url.replace(/\/+$/, '') + '/status', { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return { ok: false };
+      return { ok: true, ...(await res.json()) };
+    } catch { return { ok: false }; }
+  }
+
+  private async sendToAgent(blocks: ReceiptBlock[], target: string, s: PrinterSettings): Promise<void> {
+    const raster = this.toRaster(blocks, s.width);
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(s.agentUrl.replace(/\/+$/, '') + '/print', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target, width: raster.width, height: raster.height, data: raster.data, cut: true }),
+      signal: ctrl.signal
+    });
+    clearTimeout(t);
+    if (!res.ok) throw new Error(await res.text());
+  }
+
+  /** يرسم الإيصال صورة أبيض وأسود (1 بت) بعرض الطابعة. المتصفح بيتكفل بالحروف العربي. */
+  toRaster(blocks: ReceiptBlock[], width: 80 | 58): { width: number; height: number; data: string } {
+    const W = width === 58 ? 384 : 576;
+    const pad = 8;
+    const inner = W - pad * 2;
+    const font = (size: string | undefined, bold?: boolean) => {
+      const px = size === 'xl' ? 56 : size === 'l' ? 32 : size === 's' ? 20 : 25;
+      return { css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px };
+    };
+
+    const measureCanvas = document.createElement('canvas');
+    const mctx = measureCanvas.getContext('2d')!;
+    type Draw = { y: number; h: number; fn: (ctx: CanvasRenderingContext2D, y: number) => void };
+    const draws: Draw[] = [];
+    let y = pad;
+
+    const wrap = (text: string, maxW: number): string[] => {
+      const words = text.split(/\s+/);
+      const out: string[] = [];
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? cur + ' ' + w : w;
+        if (mctx.measureText(next).width <= maxW || !cur) cur = next;
+        else { out.push(cur); cur = w; }
+      }
+      if (cur) out.push(cur);
+      return out;
+    };
+
+    for (const b of blocks) {
+      if (b.k === 'hr') {
+        const yy = y + 6;
+        draws.push({ y: yy, h: 2, fn: (ctx, at) => { ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(pad, at); ctx.lineTo(W - pad, at); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); } });
+        y += 14;
+      } else if (b.k === 'gap') {
+        y += 14;
+      } else if (b.k === 'row') {
+        const f = font(b.size, b.bold);
+        mctx.font = f.css;
+        const lw = mctx.measureText(b.l).width;
+        const lines = wrap(b.r, inner - lw - 12);
+        const lh = Math.round(f.px * 1.35);
+        const top = y;
+        draws.push({
+          y: top, h: lh * lines.length, fn: (ctx, at) => {
+            ctx.font = f.css;
+            ctx.direction = 'rtl'; ctx.textAlign = 'right';
+            lines.forEach((ln, i) => ctx.fillText(ln, W - pad, at + f.px + i * lh));
+            ctx.direction = 'ltr'; ctx.textAlign = 'left';
+            ctx.fillText(b.l, pad, at + f.px);
+          }
+        });
+        y += lh * lines.length;
+      } else {
+        const f = font(b.size, b.bold);
+        mctx.font = f.css;
+        const lines = wrap(b.text, inner);
+        const lh = Math.round(f.px * 1.35);
+        const align = b.align ?? 'r';
+        draws.push({
+          y, h: lh * lines.length, fn: (ctx, at) => {
+            ctx.font = f.css;
+            ctx.direction = 'rtl';
+            ctx.textAlign = align === 'c' ? 'center' : align === 'l' ? 'left' : 'right';
+            const x = align === 'c' ? W / 2 : align === 'l' ? pad : W - pad;
+            lines.forEach((ln, i) => ctx.fillText(ln, x, at + f.px + i * lh));
+          }
+        });
+        y += lh * lines.length;
+      }
+    }
+    const H = Math.ceil(y + pad + 40);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+    for (const d of draws) d.fn(ctx, d.y);
+
+    const img = ctx.getImageData(0, 0, W, H).data;
+    const bytesPerRow = W / 8;
+    const bits = new Uint8Array(bytesPerRow * H);
+    for (let row = 0; row < H; row++) {
+      for (let col = 0; col < W; col++) {
+        const i = (row * W + col) * 4;
+        const lum = img[i] * 0.299 + img[i + 1] * 0.587 + img[i + 2] * 0.114;
+        if (lum < 150) bits[row * bytesPerRow + (col >> 3)] |= 0x80 >> (col & 7);
+      }
+    }
+    let bin = '';
+    for (let i = 0; i < bits.length; i += 0x8000) bin += String.fromCharCode(...bits.subarray(i, i + 0x8000));
+    return { width: W, height: H, data: btoa(bin) };
+  }
+}

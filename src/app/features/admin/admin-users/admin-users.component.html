@@ -260,6 +260,10 @@
                         }
                         <option value="Manager">مدير</option>
                         <option value="Staff">موظف</option>
+                        @if (hasPos) {
+                          <option value="Cashier">كاشير</option>
+                          <option value="Waiter">ويتر</option>
+                        }
                       </select>
                     }
                   </div>
@@ -362,6 +366,10 @@
                   }
                   <option value="Manager">مدير</option>
                   <option value="Staff">موظف</option>
+                  @if (hasPos) {
+                    <option value="Cashier">كاشير</option>
+                    <option value="Waiter">ويتر</option>
+                  }
                 </select>
               }
               <small class="text-muted">{{ user.createdAt | date:'yyyy/MM/dd' }}</small>
@@ -419,7 +427,7 @@
           </div>
 
           <div class="form-group mb-3">
-            <label class="form-label font-bold">البريد الإلكتروني *</label>
+            <label class="form-label font-bold">البريد الإلكتروني {{ isPosRole(newUser.role) ? '(اختياري)' : '*' }}</label>
             <input
               type="email"
               dir="ltr"
@@ -427,7 +435,7 @@
               [(ngModel)]="newUser.email"
               name="email"
               placeholder="name@example.com"
-              required
+              [required]="!isPosRole(newUser.role)"
             />
             <small class="text-muted">يُستخدم لتسجيل الدخول وإرسال رابط التفعيل</small>
           </div>
@@ -462,8 +470,36 @@
                   <div class="role-desc">كامل الصلاحيات وإدارة المستخدمين والإعدادات وحذف الموارد</div>
                 </div>
               </label>
+
+              @if (hasPos) {
+                <label class="role-radio-card" [class.selected]="newUser.role === 'Cashier'">
+                  <input type="radio" [(ngModel)]="newUser.role" name="role" value="Cashier" />
+                  <div class="role-info">
+                    <div class="role-name font-bold">كاشير</div>
+                    <div class="role-desc">شاشة البيع بس: الطلبات والوردية والطباعة. مش بيدخل لوحة التحكم</div>
+                  </div>
+                </label>
+
+                <label class="role-radio-card" [class.selected]="newUser.role === 'Waiter'">
+                  <input type="radio" [(ngModel)]="newUser.role" name="role" value="Waiter" />
+                  <div class="role-info">
+                    <div class="role-name font-bold">ويتر</div>
+                    <div class="role-desc">الصالة بس: يفتح ترابيزة ويضيف أصناف ويطلب الحساب</div>
+                  </div>
+                </label>
+              }
             </div>
           </div>
+
+          @if (isPosRole(newUser.role)) {
+            <div class="form-group mb-3">
+              <label class="form-label font-bold" for="newUserPin">PIN الدخول السريع *</label>
+              <input id="newUserPin" type="password" inputmode="numeric" dir="ltr" class="form-control"
+                     [(ngModel)]="newUser.pin" name="pin" maxlength="6" pattern="[0-9]{4,6}"
+                     placeholder="4 لـ 6 أرقام" autocomplete="new-password" required />
+              <small class="text-muted">الكاشير بيدوس على اسمه ويكتب الـ PIN عشان يفتح شاشة البيع.</small>
+            </div>
+          }
 
           <div class="form-group mb-4">
             <label class="form-label font-bold">كلمة المرور الأولية (اختياري)</label>
