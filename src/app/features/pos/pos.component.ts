@@ -77,6 +77,7 @@ export class PosComponent implements OnInit {
 
   // ===== الوردية =====
   readonly openingCash = signal<number | null>(null);
+  readonly isDesktopApp = typeof window !== 'undefined' && !!(window as any).__MECART_DESKTOP__;
 
   // ===== البيع =====
   readonly channel = signal<PosChannel>('takeaway');

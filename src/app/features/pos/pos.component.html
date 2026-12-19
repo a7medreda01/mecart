@@ -100,7 +100,14 @@
   @if (view() === 'sell' && boot(); as b) {
     <header class="topbar">
       <div class="who">
-        <strong>{{ b.branch.name }}</strong>
+        <div class="who-top">
+          <strong>{{ b.branch.name }}</strong>
+          @if (!isDesktopApp) {
+            <a class="dl-app-btn" href="/downloads/PosDesktop.zip" download="MeCartPOS.zip" title="تحميل تطبيق الكاشير للكمبيوتر (مدمج مع الطباعة التلقائية)">
+              <i class="bi bi-windows"></i><span>تحميل التطبيق</span>
+            </a>
+          }
+        </div>
         <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }</span>
       </div>
       <div class="status">

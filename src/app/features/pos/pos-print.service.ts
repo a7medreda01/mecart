@@ -40,7 +40,9 @@ export class PosPrintService {
   get settings(): PrinterSettings {
     try {
       const raw = localStorage.getItem(posStorageKey('printer'));
-      return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+      if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const isDesktop = typeof window !== 'undefined' && !!(window as any).__MECART_DESKTOP__;
+      return isDesktop ? { ...DEFAULT_SETTINGS, mode: 'agent' } : { ...DEFAULT_SETTINGS };
     } catch { return { ...DEFAULT_SETTINGS }; }
   }
 
