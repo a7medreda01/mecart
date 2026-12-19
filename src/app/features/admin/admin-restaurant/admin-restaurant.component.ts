@@ -165,8 +165,13 @@ export class AdminRestaurantComponent implements OnInit {
     try { this.drivers.set(await firstValueFrom(this.api.get<Driver[]>('admin/restaurant/drivers'))); }
     catch (e) { this.toast.error(this.err(e)); }
   }
+  isShiftOpen(s: any): boolean { return s?.status === 1 || s?.status === 'Open'; }
+  isPercentCommission(v: any): boolean { return v === 2 || v === 'PercentOfDeliveryFee'; }
+
   openDriver(d?: Driver): void {
-    this.editDriver.set(d ? { ...d } : { name: '', phone: '', commissionType: 1, commissionValue: 0, isActive: true, branchId: null });
+    this.editDriver.set(d
+      ? { ...d, branchId: d.branchId ?? null, commissionType: this.isPercentCommission(d.commissionType) ? 2 : 1 }
+      : { name: '', phone: '', commissionType: 1, commissionValue: 0, isActive: true, branchId: null });
     this.modalError.set(''); this.modal.set('driver');
   }
   async saveDriver(): Promise<void> {

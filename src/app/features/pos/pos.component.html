@@ -516,14 +516,14 @@
               @if (o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5 || o.st === 6) && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
                 <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
-              @if (o.ch === 'takeaway' && (o.st === 4 || o.st === 5)) { <button class="btn sm primary" (click)="orderAction(o, 'complete')"><i class="bi bi-check2"></i> اتسلّم</button> }
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
-                <button class="btn sm" (click)="openTab(o.id)"><i class="bi bi-door-open"></i> فتح</button>
                 @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)"><i class="bi bi-cash-coin"></i> الحساب</button> }
               }
               <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
               <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
-              <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              @if (o.st < 6) {
+                <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              }
               @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }
             </div>
           </div>
@@ -587,7 +587,9 @@
                 <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
               }
               <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
-              <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              @if (o.st < 6) {
+                <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
+              }
               @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }
             </div>
           </div>
@@ -619,11 +621,14 @@
         </label>
       }
       @if (assignError()) { <p class="error">{{ assignError() }}</p> }
-      <div class="chips col">
-        @for (d of boot()?.drivers ?? []; track d.id) {
-          <button class="chip big" [disabled]="busy()" (click)="assignDriver(d.id)">{{ d.n }} <small dir="ltr">{{ d.ph }}</small></button>
-        } @empty { <p class="muted">مفيش طيارين. ضيفهم من لوحة التحكم ← المطعم.</p> }
-      </div>
+      @if (assignLoading()) { <div class="spinner small"></div> }
+      @else {
+        <div class="chips col">
+          @for (d of assignDrivers(); track d.id) {
+            <button class="chip big" [disabled]="busy()" (click)="assignDriver(d.id)">{{ d.n }} <small dir="ltr">{{ d.ph }}</small></button>
+          } @empty { <p class="muted">كل الطيارين بره دلوقتي — سجّل عودة طيار الأول.</p> }
+        </div>
+      }
       <p class="muted small">الفاتورة هتطبع وقت الخروج.</p>
       <button class="btn full" (click)="panel.set('orders')">رجوع</button>
     </div>

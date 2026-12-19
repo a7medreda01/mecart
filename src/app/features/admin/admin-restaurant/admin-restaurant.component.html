@@ -162,7 +162,7 @@
           <div class="entity" [class.off]="!d.isActive">
             <div class="e-head"><h4><i class="bi bi-person-badge"></i> {{ d.name }}</h4>@if (!d.isActive) { <span class="tag off">موقوف</span> }</div>
             <p class="e-line"><i class="bi bi-telephone"></i> <span dir="ltr">{{ d.phone }}</span></p>
-            <p class="e-line"><i class="bi bi-cash-coin"></i> عمولة: {{ d.commissionType === 2 ? (d.commissionValue + '% من التوصيل') : (d.commissionValue + ' ثابت/أوردر') }}</p>
+            <p class="e-line"><i class="bi bi-cash-coin"></i> عمولة: {{ isPercentCommission(d.commissionType) ? (d.commissionValue + '% من التوصيل') : (d.commissionValue + ' ثابت/أوردر') }}</p>
             <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
             @if (d.openOrders) { <p class="e-line warn"><i class="bi bi-hourglass-split"></i> {{ d.openOrders }} أوردر مفتوح</p> }
             <div class="e-actions">
@@ -201,16 +201,37 @@
   @if (tab() === 'shifts') {
     <div class="pane">
       <table class="full-tbl">
-        <thead><tr><th>#</th><th>الفرع</th><th>الكاشير</th><th>فتحت</th><th>قفلت</th><th>طلبات</th><th>مبيعات</th><th>فرق الدرج</th><th></th></tr></thead>
+        <thead>
+          <tr>
+            <th class="c">#</th>
+            <th>الفرع</th>
+            <th>الكاشير</th>
+            <th>فتحت</th>
+            <th class="c">قفلت</th>
+            <th class="c">طلبات</th>
+            <th class="num">مبيعات</th>
+            <th class="num">فرق الدرج</th>
+            <th class="c">عرض</th>
+          </tr>
+        </thead>
         <tbody>
           @for (s of shifts(); track trackId($index, s)) {
-            <tr [class.open]="s.status === 1">
-              <td>{{ s.id }}</td><td>{{ s.branch }}</td><td>{{ s.openedByName }}</td>
-              <td>{{ s.openedAt | date:'short' }}</td>
-              <td>{{ s.status === 1 ? 'مفتوحة' : (s.closedAt | date:'short') }}</td>
-              <td class="c">{{ s.orders }}</td><td class="l">{{ s.sales | number:'1.0-0' }}</td>
-              <td class="l" [class.bad]="s.cashDifference && s.cashDifference !== 0">{{ s.status === 1 ? '—' : (s.cashDifference | number:'1.0-0') }}</td>
-              <td><button class="btn sm" (click)="openShift(s.id)"><i class="bi bi-eye"></i></button></td>
+            <tr [class.open]="isShiftOpen(s)">
+              <td class="c">{{ s.id }}</td>
+              <td><strong>{{ s.branch }}</strong></td>
+              <td>{{ s.openedByName }}</td>
+              <td class="nowrap">{{ s.openedAt | date:'short' }}</td>
+              <td class="c nowrap">
+                @if (isShiftOpen(s)) {
+                  <span class="tag on">مفتوحة</span>
+                } @else {
+                  {{ s.closedAt | date:'short' }}
+                }
+              </td>
+              <td class="c">{{ s.orders }}</td>
+              <td class="num">{{ s.sales | number:'1.0-0' }}</td>
+              <td class="num" [class.bad]="!isShiftOpen(s) && s.cashDifference && s.cashDifference !== 0">{{ isShiftOpen(s) ? '—' : (s.cashDifference | number:'1.0-0') }}</td>
+              <td class="c"><button class="btn sm" (click)="openShift(s.id)" aria-label="عرض تفاصيل الوردية"><i class="bi bi-eye"></i></button></td>
             </tr>
           } @empty { <tr><td colspan="9" class="empty-sm">مفيش ورديات.</td></tr> }
         </tbody>
@@ -298,7 +319,7 @@
         <label class="fld"><span>الموبايل *</span><input type="tel" dir="ltr" [ngModel]="editDriver().phone" (ngModelChange)="patch(editDriver, 'phone', $event)" /></label>
         @if (branches().length > 1) {
           <label class="fld"><span>الفرع</span>
-            <select [ngModel]="editDriver().branchId" (ngModelChange)="patch(editDriver, 'branchId', $event)">
+            <select [ngModel]="editDriver().branchId ?? null" (ngModelChange)="patch(editDriver, 'branchId', $event)">
               <option [ngValue]="null">كل الفروع</option>
               @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
             </select>
@@ -306,11 +327,11 @@
         }
         <div class="group">
           <span class="g-lbl"><i class="bi bi-cash-coin"></i> العمولة</span>
-          <div class="seg">
-            <button [class.on]="editDriver().commissionType === 1" (click)="patch(editDriver, 'commissionType', 1)">مبلغ ثابت / أوردر</button>
-            <button [class.on]="editDriver().commissionType === 2" (click)="patch(editDriver, 'commissionType', 2)">% من رسوم التوصيل</button>
+          <div class="seg full-seg">
+            <button type="button" [class.on]="!isPercentCommission(editDriver().commissionType)" (click)="patch(editDriver, 'commissionType', 1)">مبلغ ثابت / أوردر</button>
+            <button type="button" [class.on]="isPercentCommission(editDriver().commissionType)" (click)="patch(editDriver, 'commissionType', 2)">% من رسوم التوصيل</button>
           </div>
-          <label class="fld"><span>{{ editDriver().commissionType === 2 ? 'النسبة %' : 'المبلغ' }}</span><input type="number" min="0" [ngModel]="editDriver().commissionValue" (ngModelChange)="patch(editDriver, 'commissionValue', num($event))" /></label>
+          <label class="fld"><span>{{ isPercentCommission(editDriver().commissionType) ? 'النسبة %' : 'المبلغ' }}</span><input type="number" min="0" [ngModel]="editDriver().commissionValue" (ngModelChange)="patch(editDriver, 'commissionValue', num($event))" /></label>
         </div>
         @if (editDriver().id) { <label class="chk"><input type="checkbox" [ngModel]="editDriver().isActive" (ngModelChange)="patch(editDriver, 'isActive', $event)" /> <span>الطيار شغال</span></label> }
         @if (modalError()) { <p class="err">{{ modalError() }}</p> }
@@ -377,10 +398,10 @@
       <div class="m-head"><h3><i class="bi bi-clock-history"></i> سجل التسويات</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
       <div class="m-body">
         <table class="full-tbl">
-          <thead><tr><th>التاريخ</th><th>أوردرات</th><th>كاش</th><th>عمولة</th><th>للدرج</th><th>الكاشير</th></tr></thead>
+          <thead><tr><th>التاريخ</th><th class="c">أوردرات</th><th class="num">كاش</th><th class="num">عمولة</th><th class="num">للدرج</th><th>الكاشير</th></tr></thead>
           <tbody>
             @for (s of settlements(); track s.id) {
-              <tr><td>{{ s.settledAt | date:'short' }}</td><td class="c">{{ s.ordersCount }}</td><td class="l">{{ s.cashCollected | number:'1.0-0' }}</td><td class="l">{{ s.commission | number:'1.0-0' }}</td><td class="l">{{ s.netToDrawer | number:'1.0-0' }}</td><td>{{ s.settledByName }}</td></tr>
+              <tr><td class="nowrap">{{ s.settledAt | date:'short' }}</td><td class="c">{{ s.ordersCount }}</td><td class="num">{{ s.cashCollected | number:'1.0-0' }}</td><td class="num">{{ s.commission | number:'1.0-0' }}</td><td class="num">{{ s.netToDrawer | number:'1.0-0' }}</td><td>{{ s.settledByName }}</td></tr>
             } @empty { <tr><td colspan="6" class="empty-sm">مفيش تسويات.</td></tr> }
           </tbody>
         </table>

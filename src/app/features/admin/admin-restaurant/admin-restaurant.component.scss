@@ -57,6 +57,7 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--p
 
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
 .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 4px; gap: 3px;
+  &.full-seg { display: flex; width: 100%; button { flex: 1; } }
   button { min-height: 38px; padding: 6px 16px; border: 0; border-radius: 8px; background: transparent; font-weight: 700; color: var(--muted); font-size: 14px;
     &.on { background: var(--surface); color: var(--primary); box-shadow: var(--sh-xs); } } }
 .branch-filter { max-width: 220px; }
@@ -99,9 +100,13 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--p
     .ti-name { font-weight: 700; } .ti-qty { color: var(--muted); font-weight: 700; } .ti-total { font-weight: 800; direction: ltr; } } }
 
 .mini-tbl, .full-tbl { width: 100%; border-collapse: collapse; font-size: 14px;
-  th { font-size: 12px; color: var(--muted); font-weight: 700; text-align: start; padding: 8px 6px; border-bottom: 1px solid var(--line); }
-  td { padding: 9px 6px; border-bottom: 1px solid var(--line); }
-  td.c { text-align: center; color: var(--muted); } td.l { text-align: left; font-weight: 800; direction: ltr; } td.l.bad, .bad { color: var(--danger); }
+  th { font-size: 12.5px; color: var(--muted); font-weight: 700; text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; }
+  th.c, td.c { text-align: center; }
+  th.num, td.num { text-align: center; font-weight: 800; direction: ltr; white-space: nowrap; }
+  td.nowrap { white-space: nowrap; }
+  td.l { text-align: left; font-weight: 800; direction: ltr; }
+  td.bad, .bad { color: var(--danger); }
   tbody tr:last-child td { border-bottom: 0; } }
 .full-tbl { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden;
   th { background: var(--surface-2); padding: 12px 10px; } td { padding: 12px 10px; }
@@ -146,14 +151,14 @@ details.extra { summary { cursor: pointer; font-weight: 800; display: flex; alig
 
 /* المودالات */
 .ov { position: fixed; inset: 0; background: rgba(15,23,42,.5); backdrop-filter: blur(2px); z-index: 1000; }
-.mdl { position: fixed; z-index: 1001; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 40px); background: var(--surface); border-radius: var(--r); box-shadow: var(--sh); display: flex; flex-direction: column; animation: pop .2s ease;
+.mdl { position: fixed; z-index: 1001; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 48px); background: var(--surface); border-radius: var(--r); box-shadow: var(--sh); display: flex; flex-direction: column; overflow: hidden; animation: pop .2s ease;
   &.sm { width: min(420px, calc(100% - 24px)); } }
 @keyframes pop { from { opacity: 0; transform: translate(-50%, -47%); } }
-.m-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line);
+.m-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); flex-shrink: 0;
   h3 { margin: 0; font-size: 17px; font-weight: 800; display: flex; gap: 8px; align-items: center; } }
 .x { width: 38px; height: 38px; border-radius: 9px; border: 0; background: var(--surface-2); display: grid; place-items: center; color: var(--ink-2); }
-.m-body { padding: 16px 18px; overflow-y: auto; }
-.m-foot { padding: 14px 18px; border-top: 1px solid var(--line); }
+.m-body { padding: 16px 18px; overflow-y: auto; flex: 1; min-height: 0; }
+.m-foot { padding: 14px 18px; border-top: 1px solid var(--line); flex-shrink: 0; }
 .err { color: var(--danger); font-weight: 700; margin: 10px 0 0; }
 
 .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px;

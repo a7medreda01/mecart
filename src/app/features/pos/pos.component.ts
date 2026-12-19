@@ -148,6 +148,8 @@ export class PosComponent implements OnInit {
   readonly assignManager = signal<number | null>(null);
   readonly assignPin = signal('');
   readonly assignError = signal('');
+  readonly assignDrivers = signal<PosDriverRow[]>([]);
+  readonly assignLoading = signal(false);
   readonly settleManager = signal<number | null>(null);
   readonly settlePin = signal('');
   readonly settleError = signal('');
@@ -903,7 +905,7 @@ export class PosComponent implements OnInit {
     const req = this.buildRequest(isHold);
     if (this.shift()) req.seq = await this.nextSeq(ch);
     const local: PosOrder = {
-      id: 0, seq: req.seq, no: `${this.seqPrefix(ch)}${this.shift()?.id ?? ''}-${req.seq ?? ''}`, clientRef: req.clientRef, ch, src: 'pos', st: isHold ? 1 : 4, isHold,
+      id: 0, seq: req.seq, no: `${this.seqPrefix(ch)}${this.shift()?.id ?? ''}-${req.seq ?? ''}`, clientRef: req.clientRef, ch, src: 'pos', st: isHold ? 1 : (ch === 'takeaway' ? 7 : 4), isHold,
       scheduledFor: req.scheduledFor ?? null,
       pay: req.payment, paid: !isHold && ch === 'takeaway', sub: this.subtotal(), disc: 0, fee: this.deliveryFee(), svc: this.serviceCharge(),
       total: this.total(), cust: req.customerName || (ch === 'takeaway' ? 'تيكاواي' : ch === 'dinein' ? 'صالة' : 'عميل دليفري'),
@@ -1276,13 +1278,24 @@ export class PosComponent implements OnInit {
 
   // ===== خروج مع طيار =====
 
-  openAssign(o: PosOrder): void {
+  async openAssign(o: PosOrder): Promise<void> {
     this.selectedOrder.set(o);
     this.assignPin.set('');
     this.assignError.set('');
     this.assignManager.set(this.managers()[0]?.id ?? null);
     if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('assign');
+    this.assignLoading.set(true);
+    try {
+      const list = await firstValueFrom(this.api.get<PosDriverRow[]>('drivers'));
+      this.drivers.set(list ?? []);
+      this.assignDrivers.set((list ?? []).filter(d => !d.outNow));
+    } catch (e) {
+      this.assignDrivers.set([]);
+      this.assignError.set(PosApiService.error(e).message);
+    } finally {
+      this.assignLoading.set(false);
+    }
   }
 
   async assignDriver(driverId: number): Promise<void> {
