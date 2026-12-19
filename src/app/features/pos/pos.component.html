@@ -276,6 +276,7 @@
           <ul class="lines">
             @for (l of cart(); track trackKey($index, l)) {
               <li>
+                <button type="button" class="l-rm" (click)="removeLine(l)" aria-label="إزالة الصنف" title="إزالة الصنف"><i class="bi bi-x"></i></button>
                 <div class="l-main">
                   <div class="l-name-row">
                     <span class="l-name">{{ l.name }}</span>
@@ -292,7 +293,6 @@
                     <button (click)="changeQty(l, 1)" aria-label="أكتر">+</button>
                   } @else {
                     <span class="wt-pill">{{ l.grams | number:'1.0-0' }} جم</span>
-                    <button class="wt-del" (click)="removeLine(l)" aria-label="شيل"><i class="bi bi-x-lg"></i></button>
                   }
                 </div>
                 <span class="l-total">{{ l.total | number:'1.0-2' }}</span>
