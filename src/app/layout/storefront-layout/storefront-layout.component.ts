@@ -97,7 +97,6 @@ import { SettingsService } from '../../core/services/settings.service';
           @if (settingsService.settings().showMobileBottomNav !== false && settingsService.settings().storeLayout?.showMobileBottomNav !== false) {
             <app-mobile-bottom-nav></app-mobile-bottom-nav>
           }
-          @if(pixels.configured()){@if(pixels.consent()===null){<aside class="marketing-consent" aria-label="تفضيلات التتبع"><p>نستخدم أدوات قياس من منصات التواصل لتحسين الإعلانات وقياس الزيارات والطلبات. هل توافق على تشغيلها؟</p><button type="button" (click)="pixels.choose('accepted')">أوافق</button><button type="button" (click)="pixels.choose('rejected')">لا أوافق</button></aside>}@else{<button type="button" class="marketing-preferences" (click)="pixels.preferences()">تفضيلات التتبع</button>}}
         }
       </div>
     }
@@ -257,7 +256,6 @@ import { SettingsService } from '../../core/services/settings.service';
         font-size: 20px;
       }
     }
-    .marketing-consent{position:fixed;z-index:1200;bottom:90px;inset-inline:16px;max-width:560px;margin:auto;padding:18px;background:var(--card-bg,#fff);color:var(--text-main,#123);border:1px solid var(--border-color,#ddd);border-radius:16px;box-shadow:0 8px 40px #1233}.marketing-consent p{line-height:1.8;font-size:14px}.marketing-consent button{min-height:44px;padding:8px 20px;margin:4px;border:1px solid var(--primary-color);border-radius:10px;background:transparent;color:inherit;font:inherit}.marketing-preferences{position:fixed;bottom:10px;inset-inline-start:10px;z-index:990;font:inherit;font-size:11px;border:1px solid rgba(255,255,255,0.18);border-radius:6px;background:rgba(0,0,0,0.55);color:#fff;padding:2px 8px;opacity:0.55;transition:opacity .2s;text-decoration:none}.marketing-preferences:hover{opacity:1}
     .storefront-wrapper {
       display: flex;
       flex-direction: column;

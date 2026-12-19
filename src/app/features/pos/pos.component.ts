@@ -118,6 +118,9 @@ export class PosComponent implements OnInit {
   readonly itemMods = signal<Record<number, boolean>>({});
   readonly itemNote = signal('');
   readonly itemError = signal('');
+  readonly prepSplitMode = signal(false);
+  readonly itemPrepSplits = signal<Record<number, number>>({});
+  readonly prepSplitAllocated = computed(() => Object.values(this.itemPrepSplits()).reduce((s, n) => s + (n || 0), 0));
 
   // ===== الطلبات =====
   readonly ordersScope = signal<OrdersScope>('shift');
@@ -150,6 +153,8 @@ export class PosComponent implements OnInit {
   readonly assignError = signal('');
   readonly assignDrivers = signal<PosDriverRow[]>([]);
   readonly assignLoading = signal(false);
+  readonly selectedOrderIds = signal<number[]>([]);
+  readonly isBatchAssign = signal(false);
   readonly settleManager = signal<number | null>(null);
   readonly settlePin = signal('');
   readonly settleError = signal('');
@@ -620,7 +625,7 @@ export class PosComponent implements OnInit {
   }
 
   private lineTotal(l: Omit<PosCartLine, 'key' | 'total'>): number {
-    let base = l.grams ? (l.grams / 1000) * l.unit : l.unit * l.qty;
+    let base = l.grams != null ? (l.grams / 1000) * l.unit : l.unit * l.qty;
     if (l.prepId) base = l.prepFinal ? (l.prepPrice ?? 0) * l.qty : base + (l.prepPrice ?? 0) * l.qty;
     base += l.mods.reduce((s, m) => s + m.p, 0) * l.qty;
     return this.round(base);
@@ -630,10 +635,10 @@ export class PosComponent implements OnInit {
     const key = this.lineKey(l);
     this.cart.update(lines => {
       const existing = lines.find(x => x.key === key);
-      if (existing && !l.grams) {
+      if (existing && l.grams == null) {
         return lines.map(x => x.key === key ? { ...x, qty: x.qty + l.qty, total: this.lineTotal({ ...x, qty: x.qty + l.qty }) } : x);
       }
-      return [...lines, { ...l, key: key + (l.grams ? '|' + uid() : ''), total: this.lineTotal(l) }];
+      return [...lines, { ...l, key: key + (l.grams != null ? '|' + uid() : ''), total: this.lineTotal(l) }];
     });
   }
 
@@ -688,13 +693,17 @@ export class PosComponent implements OnInit {
     this.itemMods.set({});
     this.itemNote.set('');
     this.itemError.set('');
+    this.prepSplitMode.set(false);
+    this.itemPrepSplits.set({});
     this.panel.set('item');
   }
 
   onItemGramsChange(g: number | null): void {
     this.itemGrams.set(g);
     const p = this.itemProduct();
-    if (!p || !p.w || !g || g <= 0) { this.itemPrice.set(null); return; }
+    if (!p || !p.w) return;
+    if (g == null) { this.itemPrice.set(null); return; }
+    if (g <= 0) { this.itemGrams.set(0); this.itemPrice.set(0); return; }
     const variant = p.v.find(v => v.id === this.itemVariant());
     const unit = variant?.p ?? p.p;
     this.itemPrice.set(this.round((g / 1000) * unit));
@@ -703,19 +712,93 @@ export class PosComponent implements OnInit {
   onItemPriceChange(price: number | null): void {
     this.itemPrice.set(price);
     const p = this.itemProduct();
-    if (!p || !p.w || !price || price <= 0) return;
+    if (!p || !p.w) return;
+    if (price == null) { this.itemGrams.set(null); return; }
+    if (price <= 0) { this.itemPrice.set(0); this.itemGrams.set(0); return; }
     const variant = p.v.find(v => v.id === this.itemVariant());
     const unit = variant?.p ?? p.p;
-    if (unit > 0) this.itemGrams.set(Math.max(50, Math.round((price / unit) * 1000)));
+    if (unit > 0) this.itemGrams.set(Math.max(0, Math.round((price / unit) * 1000)));
+  }
+
+  onItemQtyChange(val: number | null): void {
+    const q = Math.max(1, val || 1);
+    this.itemQty.set(q);
+    if (q <= 1 && this.prepSplitMode()) {
+      this.prepSplitMode.set(false);
+      this.itemPrepSplits.set({});
+    }
+  }
+
+  togglePrepSplit(): void {
+    if (!this.prepSplitMode()) {
+      const cur = this.itemPrep();
+      const next: Record<number, number> = {};
+      if (cur != null) next[cur] = this.itemQty();
+      this.itemPrepSplits.set(next);
+      this.prepSplitMode.set(true);
+      this.itemError.set('');
+    } else {
+      this.prepSplitMode.set(false);
+      this.itemPrepSplits.set({});
+      this.itemError.set('');
+    }
+  }
+
+  changePrepSplit(optId: number, delta: number): void {
+    const cur = this.itemPrepSplits()[optId] ?? 0;
+    const maxAllowed = this.itemQty() - (this.prepSplitAllocated() - cur);
+    const next = Math.max(0, Math.min(maxAllowed, cur + delta));
+    this.itemPrepSplits.update(m => ({ ...m, [optId]: next }));
+    this.itemError.set('');
   }
 
   toggleMod(id: number): void {
     this.itemMods.update(m => ({ ...m, [id]: !m[id] }));
   }
 
+  private buildSplitLines(p: PosProduct): Omit<PosCartLine, 'key' | 'total'>[] {
+    const variant = p.v.find(v => v.id === this.itemVariant());
+    const mods: PosCartMod[] = this.modGroupsOf(p).flatMap(g => g.o).filter(o => this.itemMods()[o.id]).map(o => ({ id: o.id, n: o.n, p: o.p }));
+    const prepOpts = this.prepGroupsOf(p).flatMap(g => g.o);
+    const splits = Object.entries(this.itemPrepSplits())
+      .map(([id, cnt]) => ({ id: Number(id), cnt: Number(cnt) || 0 }))
+      .filter(x => x.cnt > 0);
+    const totalQty = splits.reduce((s, x) => s + x.cnt, 0);
+    const totalGrams = Math.max(0, this.itemGrams() ?? 0);
+    let usedGrams = 0;
+
+    return splits.map((sp, idx) => {
+      const prep = prepOpts.find(o => o.id === sp.id);
+      const isLast = idx === splits.length - 1;
+      const shareGrams = totalQty > 0
+        ? (isLast ? Math.max(0, totalGrams - usedGrams) : Math.round(totalGrams * (sp.cnt / totalQty)))
+        : 0;
+      usedGrams += shareGrams;
+      return {
+        productId: p.id,
+        name: p.n + (variant ? ` — ${variant.n}` : ''),
+        qty: sp.cnt,
+        unit: variant?.p ?? p.p,
+        grams: shareGrams,
+        allowPieces: true,
+        variantId: variant?.id,
+        variantName: variant?.n,
+        prepId: prep?.id,
+        prepName: prep?.n,
+        prepPrice: prep?.p,
+        prepFinal: prep?.f,
+        mods,
+        note: this.itemNote().trim() || undefined
+      };
+    });
+  }
+
   readonly itemPreview = computed(() => {
     const p = this.itemProduct();
     if (!p) return 0;
+    if (p.w && p.bc !== false && this.prepSplitMode()) {
+      return this.round(this.buildSplitLines(p).reduce((s, l) => s + this.lineTotal(l), 0));
+    }
     return this.lineTotal(this.buildItemLine(p));
   });
 
@@ -734,7 +817,7 @@ export class PosComponent implements OnInit {
       name: p.n + (variant ? ` — ${variant.n}` : ''),
       qty: p.w && !allowPieces ? 1 : Math.max(1, this.itemQty()),
       unit: variant?.p ?? p.p,
-      grams: p.w ? Math.max(50, this.itemGrams() ?? 1000) : undefined,
+      grams: p.w ? Math.max(0, this.itemGrams() ?? 0) : undefined,
       allowPieces,
       variantId: variant?.id,
       variantName: variant?.n,
@@ -754,6 +837,18 @@ export class PosComponent implements OnInit {
       const count = g.o.filter(o => this.itemMods()[o.id]).length;
       if ((g.req || g.min > 0) && count < Math.max(1, g.min)) { this.itemError.set(`اختار من "${g.n}".`); return; }
       if (g.max > 0 && count > g.max) { this.itemError.set(`"${g.n}": بحد أقصى ${g.max}.`); return; }
+    }
+    if (p.w && p.bc !== false && this.prepSplitMode()) {
+      const targetQty = Math.max(1, this.itemQty());
+      const allocated = this.prepSplitAllocated();
+      if (allocated !== targetQty) {
+        this.itemError.set(`وزّع كل العدد على طرق التجهيز (${allocated} / ${targetQty}).`);
+        return;
+      }
+      const splitLines = this.buildSplitLines(p);
+      for (const sl of splitLines) this.addLine(sl);
+      this.panel.set(null);
+      return;
     }
     for (const g of this.prepGroupsOf(p)) {
       if (g.req && !g.o.some(o => o.id === this.itemPrep())) { this.itemError.set(`اختار ${g.n}.`); return; }
@@ -1145,6 +1240,7 @@ export class PosComponent implements OnInit {
 
   async openOrders(target?: OrdersScope | OrdersTab): Promise<void> {
     this.panel.set('orders');
+    this.clearOrderSelection();
     if (target === 'delivery' || target === 'takeaway' || target === 'dinein') {
       this.ordersTab.set(target);
       if (target === 'delivery') this.deliverySubTab.set('new');
@@ -1160,14 +1256,34 @@ export class PosComponent implements OnInit {
 
   async setOrdersTab(tab: OrdersTab): Promise<void> {
     this.ordersTab.set(tab);
+    this.clearOrderSelection();
     this.ordersPage.set(1);
     await this.loadOrders();
   }
 
   async setDeliverySubTab(sub: DeliverySubTab): Promise<void> {
     this.deliverySubTab.set(sub);
+    this.clearOrderSelection();
     this.ordersPage.set(1);
     await this.loadOrders();
+  }
+
+  isOrderSelected(id: number): boolean { return this.selectedOrderIds().includes(id); }
+  toggleOrderSelect(id: number, e: Event): void {
+    e.stopPropagation();
+    this.selectedOrderIds.update(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
+  }
+  allPreparingSelected(): boolean {
+    const list = this.orders();
+    return list.length > 0 && list.every(o => this.selectedOrderIds().includes(o.id));
+  }
+  toggleSelectAllPreparing(): void {
+    if (this.allPreparingSelected()) this.selectedOrderIds.set([]);
+    else this.selectedOrderIds.set(this.orders().map(o => o.id));
+  }
+  clearOrderSelection(): void {
+    this.selectedOrderIds.set([]);
+    this.isBatchAssign.set(false);
   }
 
   async loadOrders(): Promise<void> {
@@ -1278,7 +1394,28 @@ export class PosComponent implements OnInit {
 
   // ===== خروج مع طيار =====
 
+  async openBatchAssign(): Promise<void> {
+    if (!this.selectedOrderIds().length) { this.flash('اختار طلب واحد على الأقل.', 'warn'); return; }
+    this.isBatchAssign.set(true);
+    this.selectedOrder.set(null);
+    this.assignPin.set('');
+    this.assignError.set('');
+    this.panel.set('assign');
+    this.assignLoading.set(true);
+    try {
+      const list = await firstValueFrom(this.api.get<PosDriverRow[]>('drivers'));
+      this.drivers.set(list ?? []);
+      this.assignDrivers.set((list ?? []).filter(d => !d.outNow));
+    } catch (e) {
+      this.assignDrivers.set([]);
+      this.assignError.set(PosApiService.error(e).message);
+    } finally {
+      this.assignLoading.set(false);
+    }
+  }
+
   async openAssign(o: PosOrder): Promise<void> {
+    this.isBatchAssign.set(false);
     this.selectedOrder.set(o);
     this.assignPin.set('');
     this.assignError.set('');
@@ -1299,22 +1436,34 @@ export class PosComponent implements OnInit {
   }
 
   async assignDriver(driverId: number): Promise<void> {
+    if (this.isBatchAssign()) {
+      const ids = this.selectedOrderIds();
+      if (!ids.length) return;
+      this.busy.set(true);
+      this.assignError.set('');
+      try {
+        const res = await firstValueFrom(this.api.post<PosOrder[]>('orders/assign-driver-batch', { orderIds: ids, driverId }));
+        const drvName = res?.[0]?.driver ?? '';
+        this.flash(`خرج ${res.length} طلب مع ${drvName}.`, 'ok');
+        const pr = await this.printer.print(res.map(ord => ({ blocks: this.printer.invoice(ord, this.boot()!) })));
+        if (pr.error) this.flash(pr.error, 'warn');
+        this.clearOrderSelection();
+        this.panel.set('orders');
+        await this.loadOrders();
+      } catch (e) {
+        this.assignError.set(PosApiService.error(e).message);
+      } finally {
+        this.busy.set(false);
+      }
+      return;
+    }
     const o = this.selectedOrder();
     if (!o) return;
     const isReassign = !!o.driverId && o.driverId !== driverId;
-    const isManager = this.user()?.isManager;
-    if (isReassign && !isManager && (!this.assignManager() || this.assignPin().length < 4)) {
-      this.assignError.set('تغيير الطيار محتاج PIN المدير.');
-      return;
-    }
     this.busy.set(true);
     this.assignError.set('');
     try {
-      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, {
-        driverId,
-        managerId: isReassign && !isManager ? this.assignManager() : null,
-        managerPin: isReassign && !isManager ? this.assignPin() : null
-      }));
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, { driverId }));
       this.flash(isReassign ? 'اتغيّر الطيار إلى ' + (res.driver ?? '') : 'خرج مع ' + (res.driver ?? ''), 'ok');
       const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
       if (pr.error) this.flash(pr.error, 'warn');

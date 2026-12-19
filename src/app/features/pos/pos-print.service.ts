@@ -6,6 +6,7 @@ import { posStorageKey } from './pos-api.service';
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
   | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
+  | { k: 'kitem'; title: string; qty: string; prep?: string | null; mods?: string[]; note?: string | null }
   | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; qty: string; price: string; total: string; sub?: string[] }[] }
   | { k: 'hr' }
   | { k: 'gap' };
@@ -93,35 +94,38 @@ export class PosPrintService {
       return out;
     }
     for (const l of lines) {
-      const qty = l.w ? `${l.q > 1 ? l.q + '× ' : ''}${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}×`;
-      out.push({ k: 't', text: `${qty}  ${l.n}`, size: big ? 'l' : 'm', bold: true, align: 'r' });
-      if (l.prep) out.push({ k: 't', text: `   • ${l.prep}`, size: big ? 'm' : 's', align: 'r' });
-      for (const m of l.mods || []) out.push({ k: 't', text: `   + ${m}`, size: big ? 'm' : 's', align: 'r' });
-      if (l.note) out.push({ k: 't', text: `   ★ ملاحظة: ${l.note}`, size: big ? 'm' : 's', bold: true, align: 'r' });
+      const qty = l.w != null
+        ? `${l.q > 1 ? l.q + ' عدد · ' : ''}${l.w.toLocaleString('en-US')} جم`
+        : `${l.q}×`;
+      out.push({
+        k: 'kitem',
+        title: l.n,
+        qty,
+        prep: l.prep,
+        mods: l.mods || [],
+        note: l.note
+      });
     }
     return out;
   }
 
-  /** بون التجهيز للمطبخ. لو modified=true بنطبع عنوان بارز "أوردر معدّل". */
+  /** بون التجهيز للمطبخ بتصميم واضح وسريع القراءة. */
   kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false): ReceiptBlock[] {
-    const blocks: ReceiptBlock[] = [];
-    if (modified) {
-      blocks.push({ k: 't', text: '★ أوردر معدّل ★', size: 'l', bold: true, align: 'c', invert: true });
-      blocks.push({ k: 'gap' });
-    }
-    blocks.push(
-      { k: 't', text: title ?? (modified ? 'تعديل بون تجهيز' : 'بون تجهيز'), size: 'm', bold: modified, align: 'c' },
+    const blocks: ReceiptBlock[] = [
+      { k: 't', text: modified ? '★ أوردر معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'l', bold: true, align: 'c', invert: true },
+      { k: 'gap' },
       { k: 't', text: this.orderNo(o), size: 'xl', bold: true, align: 'c' },
       { k: 't', text: this.header(o), size: 'l', bold: true, align: 'c' },
-      { k: 't', text: this.time(o.at), size: 's', align: 'c' }
-    );
-    if (o.scheduledFor) blocks.push({ k: 't', text: `مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c' });
+      { k: 'row', r: this.time(o.at), l: o.cashier ? `كاشير: ${o.cashier}` : '', size: 's' }
+    ];
+    if (o.scheduledFor) {
+      blocks.push({ k: 'gap' }, { k: 't', text: `⏰ مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c', invert: true });
+    }
     blocks.push(
       { k: 'hr' },
       ...this.lineBlocks(lines ?? o.lines ?? [], false, '', true)
     );
-    if (o.notes) blocks.push({ k: 'hr' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
-    if (o.cashier) blocks.push({ k: 'gap' }, { k: 't', text: o.cashier, size: 's', align: 'c' });
+    if (o.notes) blocks.push({ k: 'gap' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
     return blocks;
   }
 
@@ -316,6 +320,12 @@ export class PosPrintService {
         case 'hr': return '<hr>';
         case 'gap': return '<div class="gap"></div>';
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
+        case 'kitem': {
+          const prepHtml = b.prep ? `<div class="ki-prep">▶ ${this.esc(b.prep)}</div>` : '';
+          const modsHtml = (b.mods || []).map(m => `<div class="ki-mod">+ ${this.esc(m)}</div>`).join('');
+          const noteHtml = b.note ? `<div class="ki-note">★ ملاحظة: ${this.esc(b.note)}</div>` : '';
+          return `<div class="ki"><div class="ki-top"><span class="ki-name">${this.esc(b.title)}</span><span class="ki-qty">${this.esc(b.qty)}</span></div>${prepHtml}${modsHtml}${noteHtml}</div>`;
+        }
         case 'tbl': {
           const h = b.headers ?? ['الصنف', 'الكمية', 'السعر', 'الإجمالي'];
           const rowsHtml = b.rows.map(r =>
@@ -346,6 +356,13 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff}
 .rc-tbl .c-it{text-align:right;width:44%}
 .rc-tbl .c-n{text-align:center;white-space:nowrap;direction:ltr}
 .rc-tbl .sub{font-size:10px;color:#333;margin-top:1px}
+.ki{border:1.5px solid #000;border-radius:4px;padding:5px 7px;margin:5px 0;page-break-inside:avoid}
+.ki-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.ki-name{font-size:16px;font-weight:700;line-height:1.3}
+.ki-qty{background:#000;color:#fff;font-size:13px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap}
+.ki-prep{font-size:13.5px;font-weight:700;margin-top:3px;border-right:3px solid #000;padding-right:5px}
+.ki-mod{font-size:12.5px;margin-top:2px;padding-right:6px}
+.ki-note{font-size:13px;font-weight:700;margin-top:3px;padding:2px 5px;border:1px dashed #000}
 hr{border:0;border-top:1px dashed #000;margin:5px 0}
 .gap{height:8px}
 </style></head><body>${body}</body></html>`;
@@ -431,6 +448,47 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
           }
         });
         y += lh * lines.length;
+      } else if (b.k === 'kitem') {
+        const fTitle = font('l', true);
+        const fQty = font('m', true);
+        const fSub = font('m', true);
+        mctx.font = fQty.css;
+        const qtyW = mctx.measureText(b.qty).width + 18;
+        mctx.font = fTitle.css;
+        const titleLines = wrap(b.title, inner - qtyW - 18);
+        const lhT = Math.round(fTitle.px * 1.28);
+        const lhS = Math.round(fSub.px * 1.3);
+        const extraLines: { txt: string; bold: boolean; box?: boolean }[] = [];
+        if (b.prep) extraLines.push({ txt: `▶ ${b.prep}`, bold: true });
+        for (const m of b.mods || []) extraLines.push({ txt: `+ ${m}`, bold: false });
+        if (b.note) extraLines.push({ txt: `★ ملاحظة: ${b.note}`, bold: true, box: true });
+        const boxH = 12 + Math.max(lhT * titleLines.length, fQty.px + 12) + extraLines.length * (lhS + 4) + 10;
+        const top = y;
+        draws.push({
+          y: top, h: boxH, fn: (ctx, at) => {
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
+            ctx.strokeRect(pad, at, inner, boxH);
+            // qty badge on left
+            ctx.fillStyle = '#000';
+            ctx.fillRect(pad + 8, at + 8, qtyW, fQty.px + 12);
+            ctx.fillStyle = '#fff'; ctx.font = fQty.css;
+            ctx.direction = 'rtl'; ctx.textAlign = 'center';
+            ctx.fillText(b.qty, pad + 8 + qtyW / 2, at + 8 + fQty.px + 2);
+            // title on right
+            ctx.fillStyle = '#000'; ctx.font = fTitle.css; ctx.textAlign = 'right';
+            titleLines.forEach((ln, idx) => ctx.fillText(ln, W - pad - 10, at + 8 + fTitle.px + idx * lhT));
+            let cy = at + 12 + Math.max(lhT * titleLines.length, fQty.px + 12);
+            for (const ex of extraLines) {
+              ctx.font = font('m', ex.bold).css;
+              if (ex.box) {
+                ctx.setLineDash([4, 3]); ctx.strokeRect(pad + 10, cy, inner - 20, lhS); ctx.setLineDash([]);
+              }
+              ctx.fillText(ex.txt, W - pad - 12, cy + fSub.px - 2);
+              cy += lhS + 4;
+            }
+          }
+        });
+        y += boxH + 8;
       } else if (b.k === 'tbl') {
         const fH = font('s', true);
         const fR = font('s', false);

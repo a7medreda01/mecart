@@ -8,16 +8,15 @@ export class MarketingPixelsService {
  private readonly settings=inject(SettingsService);
  private readonly router=inject(Router);
  private route=signal('');
- consent=signal<'accepted'|'rejected'|null>(null);
+ consent=signal<'accepted'|'rejected'|null>('accepted');
  private initialized=new Set<string>();
  private lastPage='';
  constructor(){
   if(typeof window==='undefined')return;
-  try{const c=localStorage.getItem(customerSessionKey('marketing_consent_v1'));if(c==='accepted'||c==='rejected')this.consent.set(c);}catch{}
   this.route.set(this.router.url);
   this.router.events.subscribe(e=>{if(e instanceof NavigationEnd)this.route.set(e.urlAfterRedirects);});
-  effect(()=>{const config=this.settings.settings();const consent=this.consent();const route=this.route();
-   if(consent!=='accepted'||!this.allowed()){this.lastPage='';return;}
+  effect(()=>{const config=this.settings.settings();const route=this.route();
+   if(!this.allowed()){this.lastPage='';return;}
    this.init(config);const key=[config.metaPixelId,config.tikTokPixelId,config.snapPixelId,route].join('|');
    if(key!==this.lastPage){this.lastPage=key;this.emit('PageView',{});}
   });
@@ -42,7 +41,7 @@ export class MarketingPixelsService {
   }
  }
  track(event:'ViewContent'|'AddToCart'|'InitiateCheckout'|'Purchase',data:{ids?:string[];value?:number;quantity?:number;orderId?:string}={}){
-  if(this.consent()!=='accepted'||!this.allowed())return;
+  if(!this.allowed())return;
   if(event==='Purchase'){
    if(!data.orderId)return;const key=customerSessionKey('pixel_purchase_'+data.orderId);try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch{if(this.initialized.has(key))return;this.initialized.add(key);}
   }

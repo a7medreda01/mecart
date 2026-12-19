@@ -279,14 +279,14 @@
                 <div class="l-main">
                   <div class="l-name-row">
                     <span class="l-name">{{ l.name }}</span>
-                    @if (l.grams && l.allowPieces) { <span class="wt-qty">{{ l.qty }} عدد</span> }
+                    @if (l.grams != null && l.allowPieces) { <span class="wt-qty">{{ l.qty }} عدد</span> }
                   </div>
                   @if (l.prepName) { <span class="l-sub">{{ l.prepName }}</span> }
                   @for (m of l.mods; track m.id) { <span class="l-sub">+ {{ m.n }}</span> }
                   @if (l.note) { <span class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</span> }
                 </div>
                 <div class="qty">
-                  @if (!l.grams) {
+                  @if (l.grams == null) {
                     <button (click)="changeQty(l, -1)" aria-label="أقل">−</button>
                     <span>{{ l.qty }}</span>
                     <button (click)="changeQty(l, 1)" aria-label="أكتر">+</button>
@@ -393,30 +393,54 @@
             <div class="wt-inputs" [class.two-cols]="p.bc === false">
               <label class="wt-field">
                 <span>الوزن (جرام)</span>
-                <input type="number" inputmode="numeric" min="50" [ngModel]="itemGrams()" (ngModelChange)="onItemGramsChange(num($event))" (focus)="selectAll($event)" />
+                <input type="number" inputmode="numeric" min="0" [ngModel]="itemGrams()" (ngModelChange)="onItemGramsChange(num($event))" (focus)="selectAll($event)" />
               </label>
               <label class="wt-field">
                 <span>السعر ({{ currency() }})</span>
-                <input type="number" inputmode="decimal" min="1" [ngModel]="itemPrice()" (ngModelChange)="onItemPriceChange(num($event))" (focus)="selectAll($event)" />
+                <input type="number" inputmode="decimal" min="0" [ngModel]="itemPrice()" (ngModelChange)="onItemPriceChange(num($event))" (focus)="selectAll($event)" />
               </label>
               @if (p.bc !== false) {
                 <label class="wt-field">
                   <span>العدد</span>
-                  <input type="number" inputmode="numeric" min="1" [ngModel]="itemQty()" (ngModelChange)="itemQty.set(Math.max(1, num($event) || 1))" (focus)="selectAll($event)" />
+                  <input type="number" inputmode="numeric" min="1" [ngModel]="itemQty()" (ngModelChange)="onItemQtyChange(num($event))" (focus)="selectAll($event)" />
                 </label>
               }
             </div>
             <div class="muted small">سعر الكيلو: {{ p.p | number:'1.0-2' }} {{ currency() }}</div>
           </div>
         }
-        @for (g of prepGroupsOf(p); track g.id) {
-          <div class="group"><h3>{{ g.n }} @if (g.req) { <small class="req">مطلوب</small> }</h3>
-            <div class="chips">
-              @if (!g.req) { <button class="chip" [class.on]="!itemPrep()" (click)="itemPrep.set(null)">بدون</button> }
-              @for (o of g.o; track o.id) {
-                <button class="chip" [class.on]="itemPrep() === o.id" (click)="itemPrep.set(o.id)">{{ o.n }} @if (o.p) { <small>{{ o.f ? '' : '+' }}{{ o.p | number:'1.0-2' }}</small> }</button>
+        @for (g of prepGroupsOf(p); track g.id; let gIdx = $index) {
+          <div class="group">
+            <div class="prep-head">
+              <h3>{{ g.n }} @if (g.req) { <small class="req">مطلوب</small> }</h3>
+              @if (gIdx === 0 && p.w && p.bc !== false && itemQty() > 1) {
+                <button type="button" class="split-toggle" [class.on]="prepSplitMode()" (click)="togglePrepSplit()">
+                  <i class="bi bi-diagram-3"></i>
+                  <span>{{ prepSplitMode() ? ('الموزّع: ' + prepSplitAllocated() + ' / ' + itemQty()) : 'توزيع العدد' }}</span>
+                </button>
               }
             </div>
+            @if (gIdx === 0 && p.w && p.bc !== false && prepSplitMode()) {
+              <div class="prep-splits">
+                @for (o of g.o; track o.id) {
+                  <div class="ps-row" [class.on]="(itemPrepSplits()[o.id] ?? 0) > 0">
+                    <div class="ps-name">{{ o.n }} @if (o.p) { <small>{{ o.f ? '' : '+' }}{{ o.p | number:'1.0-2' }}</small> }</div>
+                    <div class="qty">
+                      <button type="button" (click)="changePrepSplit(o.id, -1)">−</button>
+                      <span>{{ itemPrepSplits()[o.id] ?? 0 }}</span>
+                      <button type="button" (click)="changePrepSplit(o.id, 1)">+</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="chips">
+                @if (!g.req) { <button class="chip" [class.on]="!itemPrep()" (click)="itemPrep.set(null)">بدون</button> }
+                @for (o of g.o; track o.id) {
+                  <button class="chip" [class.on]="itemPrep() === o.id" (click)="itemPrep.set(o.id)">{{ o.n }} @if (o.p) { <small>{{ o.f ? '' : '+' }}{{ o.p | number:'1.0-2' }}</small> }</button>
+                }
+              </div>
+            }
           </div>
         }
         @if (!p.w) {
@@ -487,11 +511,32 @@
           }
         }
 
+        @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter' && orders().length) {
+          <div class="batch-bar">
+            <button type="button" class="batch-sel-all" (click)="toggleSelectAllPreparing()">
+              <i class="bi" [class.bi-check-square-fill]="allPreparingSelected()" [class.bi-square]="!allPreparingSelected()"></i>
+              <span>{{ allPreparingSelected() ? 'إلغاء تحديد الكل' : 'تحديد الكل' }}</span>
+            </button>
+            @if (selectedOrderIds().length) {
+              <div class="batch-acts">
+                <span class="batch-cnt">محدد: {{ selectedOrderIds().length }}</span>
+                <button type="button" class="btn sm primary" [disabled]="busy()" (click)="openBatchAssign()">
+                  <i class="bi bi-truck"></i> خروج مع طيار ({{ selectedOrderIds().length }})
+                </button>
+              </div>
+            }
+          </div>
+        }
         @if (ordersLoading()) { <div class="spinner small"></div> }
         @for (o of orders(); track trackById($index, o)) {
-          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
+          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="startEditOrder(o)">
             <div class="oc-head">
               <div class="oc-title">
+                @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
+                  <button type="button" class="oc-chk" [class.on]="isOrderSelected(o.id)" (click)="toggleOrderSelect(o.id, $event)" aria-label="تحديد الطلب">
+                    <i class="bi" [class.bi-check-lg]="isOrderSelected(o.id)"></i>
+                  </button>
+                }
                 <span class="oc-seq">{{ seqLabel(o) }}</span>
                 @if (showCust(o)) { <strong class="oc-cust">{{ o.cust }}</strong> }
                 @if (o.table) { <strong class="oc-cust">ترابيزة {{ o.table }}</strong> }
@@ -608,18 +653,9 @@
   }
 
   <!-- اختيار الطيار -->
-  @if (panel() === 'assign' && selectedOrder(); as o) {
+  @if (panel() === 'assign' && (selectedOrder() || isBatchAssign())) {
     <div class="dialog" role="dialog" aria-modal="true" aria-label="اختار الطيار">
-      <h2>{{ o.driverId ? ('تغيير طيار طلب ' + seqLabel(o)) : ('طلب ' + seqLabel(o) + ' يخرج مع مين؟') }}</h2>
-      @if (o.driverId && !user()?.isManager) {
-        <p class="muted small">تغيير الطيار محتاج موافقة المدير (الـ PIN بتاعه).</p>
-        <div class="chips">
-          @for (m of managers(); track m.id) { <button class="chip" [class.on]="assignManager() === m.id" (click)="assignManager.set(m.id)">{{ m.fullName }}</button> }
-        </div>
-        <label class="field"><span>PIN المدير</span>
-          <input type="password" inputmode="numeric" maxlength="6" dir="ltr" [ngModel]="assignPin()" (ngModelChange)="assignPin.set($event)" />
-        </label>
-      }
+      <h2>{{ isBatchAssign() ? ('خروج ' + selectedOrderIds().length + ' طلب مع مين؟') : (selectedOrder()!.driverId ? ('تغيير طيار طلب ' + seqLabel(selectedOrder()!)) : ('طلب ' + seqLabel(selectedOrder()!) + ' يخرج مع مين؟')) }}</h2>
       @if (assignError()) { <p class="error">{{ assignError() }}</p> }
       @if (assignLoading()) { <div class="spinner small"></div> }
       @else {
