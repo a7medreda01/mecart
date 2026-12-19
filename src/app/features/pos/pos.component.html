@@ -174,7 +174,7 @@
               <div class="edit-banner-acts">
                 <button type="button" class="btn sm" (click)="clearCart()">إلغاء التعديل</button>
                 @if (canCancel(eo)) {
-                  <button type="button" class="btn sm danger" (click)="openCancel(eo)">إلغاء الأوردر</button>
+                  <button type="button" class="btn sm danger" (click)="openCancel(eo, null)">إلغاء الأوردر</button>
                 }
               </div>
             </div>
@@ -288,6 +288,7 @@
                     <span>{{ l.qty }}</span>
                     <button (click)="changeQty(l, 1)" aria-label="أكتر">+</button>
                   } @else {
+                    @if (l.qty > 1) { <span class="wt-qty">{{ l.qty }}×</span> }
                     <span class="wt-pill">{{ l.grams }} جم</span>
                     <button class="wt-del" (click)="removeLine(l)" aria-label="شيل"><i class="bi bi-x-lg"></i></button>
                   }
@@ -442,7 +443,7 @@
   }
 
   <!-- الطلبات -->
-  @if (panel() === 'orders' || panel() === 'assign' || panel() === 'pay' || panel() === 'cancel') {
+  @if (panel() === 'orders' || panel() === 'assign' || panel() === 'pay' || (panel() === 'cancel' && cancelReturnPanel() === 'orders')) {
     <div class="sheet wide" role="dialog" aria-modal="true" aria-label="الطلبات">
       <div class="sheet-head">
         <div class="switch small">
@@ -508,7 +509,7 @@
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()">
               @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
-              @if (o.ch === 'delivery' && !o.settled && o.st !== 8 && o.st !== 9 && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
+              @if (o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5 || o.st === 6) && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
                 <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
               @if (o.ch === 'takeaway' && (o.st === 4 || o.st === 5)) { <button class="btn sm primary" (click)="orderAction(o, 'complete')"><i class="bi bi-check2"></i> اتسلّم</button> }
@@ -671,7 +672,7 @@
       @if (cancelError()) { <p class="error">{{ cancelError() }}</p> }
       <div class="two">
         <button class="btn danger big" [disabled]="busy()" (click)="confirmCancel()">إلغاء الطلب</button>
-        <button class="btn big" (click)="panel.set('orders')">رجوع</button>
+        <button class="btn big" (click)="panel.set(cancelReturnPanel())">رجوع</button>
       </div>
     </div>
   }
@@ -772,39 +773,110 @@
   <!-- سجلات الطيارين -->
   @if (panel() === 'driver-logs') {
     <div class="sheet wide" role="dialog" aria-modal="true" aria-label="سجلات الطيارين">
-      <div class="sheet-head"><h2><i class="bi bi-journal-text"></i> سجلات تسويات الطيارين</h2><button class="x" (click)="openDrivers()" aria-label="رجوع">✕</button></div>
+      <div class="sheet-head"><h2><i class="bi bi-journal-text"></i> سجلات الطيارين</h2><button class="x" (click)="openDrivers()" aria-label="رجوع">✕</button></div>
       <div class="sheet-body">
-        <div class="orders-filters">
-          <select [ngModel]="driverLogShiftId()" (ngModelChange)="driverLogShiftId.set($event); loadDriverLogs()">
-            <option [ngValue]="null">كل الورديات</option>
+        <div class="dlog-filters">
+          <select [ngModel]="driverLogShiftId()" (ngModelChange)="driverLogShiftId.set($event)" aria-label="الوردية">
+            <option [ngValue]="null">الوردية (آخر 5)…</option>
             @for (sh of driverLogShifts(); track sh.id) {
-              <option [ngValue]="sh.id">وردية {{ sh.id }} — {{ sh.openedByName }} ({{ sh.openedAt | date:'shortDate' }})</option>
+              <option [ngValue]="sh.id">وردية {{ sh.id }} — {{ sh.openedByName }} ({{ sh.openedAt | date:'MM/dd' }})</option>
             }
           </select>
-          <input type="date" [ngModel]="driverLogFrom()" (ngModelChange)="driverLogFrom.set($event); loadDriverLogs()" />
-          <input type="date" [ngModel]="driverLogTo()" (ngModelChange)="driverLogTo.set($event); loadDriverLogs()" />
-          <button class="btn sm" (click)="loadDriverLogs()"><i class="bi bi-arrow-clockwise"></i></button>
+          <select [ngModel]="driverLogDriverId()" (ngModelChange)="driverLogDriverId.set($event)" aria-label="الطيار">
+            <option [ngValue]="null">كل الطيارين…</option>
+            @for (dr of driverLogDrivers(); track dr.id) {
+              <option [ngValue]="dr.id">{{ dr.name }}</option>
+            }
+          </select>
+          <input type="date" aria-label="من" title="من" [ngModel]="driverLogFrom()" (ngModelChange)="driverLogFrom.set($event)" />
+          <input type="date" aria-label="إلى" title="إلى" [ngModel]="driverLogTo()" (ngModelChange)="driverLogTo.set($event)" />
+          <button class="btn sm primary" [disabled]="driverLogsLoading()" (click)="loadDriverLogs()"><i class="bi bi-search"></i> عرض</button>
+          @if (driverLogOrders().length) {
+            <button class="btn sm" (click)="printDriverLog()"><i class="bi bi-printer"></i> طباعة بون</button>
+          }
         </div>
-        @if (driverLogsLoading()) { <div class="spinner small"></div> }
+
+        @if (!driverLogSearched()) {
+          <p class="empty"><i class="bi bi-funnel"></i>اختر الوردية أو الطيار أو المدة ثم اضغط «عرض» لإظهار السجل.</p>
+        } @else if (driverLogsLoading()) {
+          <div class="spinner small"></div>
+        } @else {
+          @if (driverLogOrders().length) {
+            <div class="dlog-summary">
+              <div><span>عدد الأوردرات</span><strong>{{ driverLogOrders().length }}</strong></div>
+              <div><span>إجمالي الأوردرات</span><strong>{{ driverLogTotal() | number:'1.0-2' }} {{ currency() }}</strong></div>
+              <div><span>إجمالي عمولة المندوب</span><strong>{{ driverLogCommission() | number:'1.0-2' }} {{ currency() }}</strong></div>
+              <div class="net"><span>الصافي</span><strong>{{ (driverLogTotal() - driverLogCommission()) | number:'1.0-2' }} {{ currency() }}</strong></div>
+            </div>
+            <div class="dlog-list">
+              @for (lo of driverLogOrders(); track lo.id) {
+                <button type="button" class="dlog-row" (click)="openLogOrder(lo.id)">
+                  <div class="dlog-main">
+                    <div class="dlog-top">
+                      <span class="oc-seq">{{ lo.seq ? ('D-' + lo.seq) : lo.no }}</span>
+                      <strong>{{ lo.cust }}</strong>
+                      @if (lo.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ lo.driver }}</span> }
+                    </div>
+                    <div class="dlog-addr"><i class="bi bi-geo-alt"></i> {{ lo.zone ? lo.zone + ' — ' : '' }}{{ lo.addr || 'بدون عنوان' }}</div>
+                  </div>
+                  <div class="dlog-nums">
+                    <div class="dn-total">{{ lo.total | number:'1.0-2' }} <small>{{ currency() }}</small></div>
+                    <div class="dn-comm">عمولة: {{ lo.commission | number:'1.0-2' }}</div>
+                  </div>
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="empty"><i class="bi bi-inbox"></i>مفيش أوردرات مسجلة بالفلتر ده.</p>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- عرض تفاصيل أوردر من السجل -->
+  @if (panel() === 'order-view' && viewingOrder(); as vo) {
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">
+      <div class="sheet-head">
+        <h2><i class="bi bi-receipt"></i> طلب {{ seqLabel(vo) }}</h2>
+        <button class="x" (click)="panel.set('driver-logs')" aria-label="رجوع">✕</button>
+      </div>
+      <div class="sheet-body ov-detail">
+        <div class="ov-meta">
+          <div><span>العميل</span><strong>{{ vo.cust }}</strong></div>
+          @if (vo.phone) { <div><span>الموبايل</span><strong dir="ltr">{{ vo.phone }}</strong></div> }
+          @if (vo.zone) { <div><span>المنطقة</span><strong>{{ vo.zone }}</strong></div> }
+          @if (vo.addr) { <div class="span2"><span>العنوان</span><strong>{{ vo.addr }}</strong></div> }
+          @if (vo.driver) { <div><span>الطيار</span><strong>{{ vo.driver }}</strong></div> }
+          <div><span>التاريخ</span><strong>{{ vo.at | date:'short' }}</strong></div>
+        </div>
         <table class="tbl">
-          <thead><tr><th>الطيار</th><th>وردية</th><th>أوردرات</th><th>الكاش</th><th>العمولة</th><th>الصافي</th><th>بواسطة</th><th>التاريخ</th></tr></thead>
+          <thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
           <tbody>
-            @for (l of driverLogs(); track l.id) {
+            @for (l of vo.lines ?? []; track $index) {
               <tr>
-                <td><strong>{{ l.driverName }}</strong></td>
-                <td>#{{ l.shiftId }}</td>
-                <td>{{ l.ordersCount }}</td>
-                <td>{{ l.cashCollected | number:'1.0-2' }}</td>
-                <td>{{ l.commission | number:'1.0-2' }}</td>
-                <td><strong>{{ l.netToDrawer | number:'1.0-2' }}</strong></td>
-                <td>{{ l.settledByName }}</td>
-                <td>{{ l.settledAt | date:'short' }}</td>
+                <td>
+                  <strong>{{ l.n }}</strong>
+                  @if (l.prep) { <div class="muted small">• {{ l.prep }}</div> }
+                  @for (m of l.mods; track $index) { <div class="muted small">+ {{ m }}</div> }
+                  @if (l.note) { <div class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</div> }
+                </td>
+                <td>{{ l.w ? ((l.q > 1 ? l.q + '× ' : '') + (l.w / 1000) + ' كجم') : (l.q + '×') }}</td>
+                <td><strong>{{ l.t | number:'1.0-2' }}</strong></td>
               </tr>
-            } @empty {
-              <tr><td colspan="8" class="empty-sm">مفيش تسويات مسجلة بالفلتر ده.</td></tr>
             }
           </tbody>
         </table>
+        @if (vo.notes) { <div class="l-note"><i class="bi bi-chat-left-text-fill"></i> ملاحظة الطلب: {{ vo.notes }}</div> }
+        <div class="sum">
+          <div class="row"><span>الإجمالي الفرعي</span><span>{{ vo.sub | number:'1.0-2' }}</span></div>
+          @if (vo.fee) { <div class="row"><span>التوصيل</span><span>{{ vo.fee | number:'1.0-2' }}</span></div> }
+          <div class="row total"><span>الإجمالي</span><span>{{ vo.total | number:'1.0-2' }} {{ currency() }}</span></div>
+        </div>
+      </div>
+      <div class="sheet-foot two">
+        <button class="btn big" (click)="reprint(vo, 'invoice')"><i class="bi bi-receipt"></i> طباعة فاتورة</button>
+        <button class="btn big" (click)="reprint(vo, 'kitchen')"><i class="bi bi-printer"></i> طباعة بون</button>
       </div>
     </div>
   }

@@ -12,7 +12,7 @@ import {
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
-type Panel = null | 'orders' | 'orders-search' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type Panel = null | 'orders' | 'orders-search' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'order-view' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
 type OrdersTab = 'delivery' | 'takeaway' | 'dinein';
 type DeliverySubTab = 'new' | 'preparing' | 'ontheway';
 type OrdersScope = 'shift' | 'active' | 'tables' | 'online';
@@ -151,17 +151,25 @@ export class PosComponent implements OnInit {
   readonly settlePin = signal('');
   readonly settleError = signal('');
   readonly driverLogs = signal<any[]>([]);
+  readonly driverLogOrders = signal<any[]>([]);
   readonly driverLogShifts = signal<{ id: number; openedAt: string; openedByName: string; status: string }[]>([]);
+  readonly driverLogDrivers = signal<{ id: number; name: string }[]>([]);
   readonly driverLogShiftId = signal<number | null>(null);
+  readonly driverLogDriverId = signal<number | null>(null);
   readonly driverLogFrom = signal<string>('');
   readonly driverLogTo = signal<string>('');
+  readonly driverLogSearched = signal(false);
   readonly driverLogsLoading = signal(false);
+  readonly viewingOrder = signal<PosOrder | null>(null);
+  readonly driverLogTotal = computed(() => this.round(this.driverLogOrders().reduce((s, o) => s + (o.total || 0), 0)));
+  readonly driverLogCommission = computed(() => this.round(this.driverLogOrders().reduce((s, o) => s + (o.commission || 0), 0)));
 
   // ===== الإلغاء =====
   readonly cancelReason = signal('');
   readonly cancelManager = signal<number | null>(null);
   readonly cancelPin = signal('');
   readonly cancelError = signal('');
+  readonly cancelReturnPanel = signal<Panel>('orders');
 
   // ===== تقفيل الوردية =====
   readonly summary = signal<PosShiftSummary | null>(null);
@@ -955,7 +963,7 @@ export class PosComponent implements OnInit {
       this.custPhone.set(full.phone ?? '');
       this.address.set(full.addr ?? '');
       this.zoneId.set(full.zoneId ?? null);
-      this.manualFee.set(full.zoneId ? null : (full.fee || null));
+      this.manualFee.set(full.fee ?? null);
       this.tableId.set(full.tableId ?? null);
       this.notes.set(full.notes ?? '');
       if (full.scheduledFor) {
@@ -1347,8 +1355,9 @@ export class PosComponent implements OnInit {
 
   // ===== الإلغاء =====
 
-  openCancel(o: PosOrder): void {
+  openCancel(o: PosOrder, returnTo: Panel = 'orders'): void {
     this.selectedOrder.set(o);
+    this.cancelReturnPanel.set(returnTo);
     this.cancelReason.set('');
     this.cancelPin.set('');
     this.cancelError.set('');
@@ -1377,9 +1386,10 @@ export class PosComponent implements OnInit {
         reason: this.cancelReason().trim(), managerId: isManager ? null : this.cancelManager(), managerPin: isManager ? null : this.cancelPin()
       }));
       this.replaceOrder(res);
+      if (this.editingOrder()?.id === o.id) this.clearCart();
       if (o.tableId) this.markTable(o.tableId, null);
       this.flash('الطلب اتلغى.', 'ok');
-      this.panel.set('orders');
+      this.panel.set(this.cancelReturnPanel());
     } catch (e) {
       this.cancelError.set(PosApiService.error(e).message);
     } finally {
@@ -1456,25 +1466,74 @@ export class PosComponent implements OnInit {
 
   async openDriverLogs(): Promise<void> {
     this.showDriverMenu.set(false);
+    this.driverLogShiftId.set(null);
+    this.driverLogDriverId.set(null);
+    this.driverLogFrom.set('');
+    this.driverLogTo.set('');
+    this.driverLogSearched.set(false);
+    this.driverLogs.set([]);
+    this.driverLogOrders.set([]);
     this.panel.set('driver-logs');
-    await this.loadDriverLogs();
+    try {
+      const res = await firstValueFrom(this.api.get<{ shifts: any[]; drivers: any[] }>('drivers/logs'));
+      this.driverLogShifts.set(res.shifts ?? []);
+      this.driverLogDrivers.set(res.drivers ?? []);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
   }
 
   async loadDriverLogs(): Promise<void> {
+    const hasFilter = this.driverLogShiftId() != null || this.driverLogDriverId() != null || !!this.driverLogFrom() || !!this.driverLogTo();
+    if (!hasFilter) {
+      this.flash('اختار الوردية أو الطيار أو المدة الأول.', 'warn');
+      return;
+    }
     this.driverLogsLoading.set(true);
+    this.driverLogSearched.set(true);
     try {
-      const res = await firstValueFrom(this.api.get<{ items: any[]; shifts: any[] }>('drivers/logs', {
+      const res = await firstValueFrom(this.api.get<{ items: any[]; orders: any[]; shifts: any[]; drivers: any[] }>('drivers/logs', {
         shiftId: this.driverLogShiftId(),
+        driverId: this.driverLogDriverId(),
         from: this.driverLogFrom() ? new Date(this.driverLogFrom()).toISOString() : null,
         to: this.driverLogTo() ? new Date(this.driverLogTo()).toISOString() : null
       }));
       this.driverLogs.set(res.items ?? []);
-      this.driverLogShifts.set(res.shifts ?? []);
+      this.driverLogOrders.set(res.orders ?? []);
+      if (res.shifts) this.driverLogShifts.set(res.shifts);
+      if (res.drivers) this.driverLogDrivers.set(res.drivers);
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
       this.driverLogsLoading.set(false);
     }
+  }
+
+  async openLogOrder(orderId: number): Promise<void> {
+    try {
+      const o = await firstValueFrom(this.api.get<PosOrder>(`orders/${orderId}`));
+      this.viewingOrder.set(o);
+      this.panel.set('order-view');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async printDriverLog(): Promise<void> {
+    const orders = this.driverLogOrders();
+    const b = this.boot();
+    if (!orders.length || !b) { this.flash('مفيش طلبات للطباعة.', 'warn'); return; }
+    const parts: string[] = [];
+    if (this.driverLogShiftId()) parts.push(`وردية #${this.driverLogShiftId()}`);
+    if (this.driverLogDriverId()) {
+      const d = this.driverLogDrivers().find(x => x.id === this.driverLogDriverId());
+      if (d) parts.push(`الطيار: ${d.name}`);
+    }
+    if (this.driverLogFrom() || this.driverLogTo()) parts.push(`${this.driverLogFrom() || '…'} → ${this.driverLogTo() || '…'}`);
+    const res = await this.printer.print([{
+      blocks: this.printer.driverLogSlip({ title: 'سجل طلبات الطيارين', subtitle: parts.join(' | ') }, orders, b)
+    }]);
+    if (res.error) this.flash(res.error, 'warn');
   }
 
   // ===================== الطابعة =====================
@@ -1691,7 +1750,7 @@ export class PosComponent implements OnInit {
   onEscape(): void {
     const p = this.panel();
     if (!p || p === 'closed') return;
-    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' || p === 'orders-search' ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
+    this.panel.set(p === 'cancel' ? this.cancelReturnPanel() : p === 'order-view' ? 'driver-logs' : (p === 'assign' || p === 'pay' || p === 'orders-search') ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
   }
 
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }

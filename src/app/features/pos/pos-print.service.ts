@@ -76,7 +76,7 @@ export class PosPrintService {
         k: 'tbl',
         headers: ['الصنف', 'الكمية', 'السعر', 'الإجمالي'],
         rows: lines.map(l => {
-          const qty = l.w ? `${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}`;
+          const qty = l.w ? `${l.q > 1 ? l.q + '× ' : ''}${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}`;
           const sub: string[] = [];
           if (l.prep) sub.push(`• ${l.prep}`);
           for (const m of l.mods || []) sub.push(`+ ${m}`);
@@ -93,7 +93,7 @@ export class PosPrintService {
       return out;
     }
     for (const l of lines) {
-      const qty = l.w ? `${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}×`;
+      const qty = l.w ? `${l.q > 1 ? l.q + '× ' : ''}${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}×`;
       out.push({ k: 't', text: `${qty}  ${l.n}`, size: big ? 'l' : 'm', bold: true, align: 'r' });
       if (l.prep) out.push({ k: 't', text: `   • ${l.prep}`, size: big ? 'm' : 's', align: 'r' });
       for (const m of l.mods || []) out.push({ k: 't', text: `   + ${m}`, size: big ? 'm' : 's', align: 'r' });
@@ -215,6 +215,41 @@ export class PosPrintService {
       { k: 't', text: `الكاشير: ${st.settledByName}`, size: 's', align: 'c' },
       { k: 't', text: 'توقيع الطيار: ................', size: 's', align: 'c' }
     ];
+  }
+
+  /** بون طولي لسجل طلبات الطيارين. */
+  driverLogSlip(
+    meta: { title: string; subtitle?: string },
+    orders: { no: string; seq?: number | null; cust: string; addr?: string | null; zone?: string | null; total: number; commission: number; driver?: string | null }[],
+    boot: PosBootstrap
+  ): ReceiptBlock[] {
+    const c = boot.store.currency || 'ج.م';
+    const totalSales = orders.reduce((s, o) => s + (o.total || 0), 0);
+    const totalComm = orders.reduce((s, o) => s + (o.commission || 0), 0);
+    const blocks: ReceiptBlock[] = [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: meta.title || 'سجل طلبات الطيارين', size: 'm', bold: true, align: 'c' }
+    ];
+    if (meta.subtitle) blocks.push({ k: 't', text: meta.subtitle, size: 's', align: 'c' });
+    blocks.push({ k: 't', text: this.time(new Date().toISOString()), size: 's', align: 'c' }, { k: 'hr' });
+
+    for (const o of orders) {
+      const label = o.seq ? `D-${o.seq}` : o.no;
+      blocks.push({ k: 'row', r: `${label} · ${o.cust}`, l: this.money(o.total, c), bold: true });
+      const addrText = [o.zone, o.addr].filter(Boolean).join(' - ');
+      if (addrText) blocks.push({ k: 't', text: addrText, size: 's', align: 'r' });
+      const metaLine = [o.driver ? `الطيار: ${o.driver}` : '', `العمولة: ${this.money(o.commission, c)}`].filter(Boolean).join(' | ');
+      blocks.push({ k: 't', text: metaLine, size: 's', align: 'r' });
+      blocks.push({ k: 'hr' });
+    }
+
+    blocks.push(
+      { k: 'row', r: 'عدد الأوردرات', l: String(orders.length), bold: true },
+      { k: 'row', r: 'إجمالي الأوردرات', l: this.money(totalSales, c), bold: true },
+      { k: 'row', r: 'إجمالي عمولة المندوب', l: this.money(totalComm, c), bold: true },
+      { k: 'row', r: 'الصافي', l: this.money(totalSales - totalComm, c), bold: true, size: 'l' }
+    );
+    return blocks;
   }
 
   // ===================== الطباعة =====================
