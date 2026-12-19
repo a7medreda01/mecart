@@ -1823,7 +1823,8 @@
     gap: 0.85rem !important;
   }
 
-  .tab-save-footer {
+  /* نخفي أزرار الحفظ السفلية المكررة على الموبايل، لكن نُبقي زر التابات اللي مالهاش زر حفظ علوي (التكاملات، الدومين). */
+  .tab-save-footer:not(.tab-save-footer--standalone) {
     display: none !important;
   }
 
