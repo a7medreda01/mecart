@@ -376,7 +376,13 @@
   <!-- اختيارات الصنف -->
   @if (panel() === 'item' && itemProduct(); as p) {
     <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="p.n">
-      <div class="sheet-head"><h2>{{ p.n }}</h2><button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button></div>
+      <div class="sheet-head item-head">
+        <div class="item-head-main">
+          <h2>{{ p.n }}</h2>
+          @if (itemError()) { <span class="head-err"><i class="bi bi-exclamation-circle-fill"></i> {{ itemError() }}</span> }
+        </div>
+        <button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button>
+      </div>
       <div class="sheet-body">
         @if (p.v.length) {
           <div class="group"><h3>المقاس</h3>
@@ -462,7 +468,6 @@
           </div>
         }
         <input type="text" placeholder="ملاحظة للمطبخ (اختياري)" [ngModel]="itemNote()" (ngModelChange)="itemNote.set($event)" />
-        @if (itemError()) { <p class="error">{{ itemError() }}</p> }
       </div>
       <div class="sheet-foot">
         <button class="btn primary big full" (click)="confirmItem()"><i class="bi bi-plus-lg"></i> أضف — {{ itemPreview() | number:'1.0-2' }} {{ currency() }}</button>
@@ -758,7 +763,7 @@
                 @if (d.outNow) {
                   <button class="btn sm warn" [disabled]="busy()" (click)="driverReturn(d)"><i class="bi bi-box-arrow-in-left"></i> عودة</button>
                 }
-                <button class="btn sm primary" [disabled]="!d.orders" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
+                <button class="btn sm primary" [disabled]="!d.orders || d.outNow > 0" [title]="d.outNow > 0 ? 'سجّل عودة الطيار الأول' : ''" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
               </div>
             </div>
           </div>
@@ -785,7 +790,12 @@
           <div class="row total"><span>الصافي للدرج</span><span>{{ st.netToDrawer | number:'1.0-2' }} {{ currency() }}</span></div>
         </div>
       </div>
-      <div class="sheet-foot"><button class="btn primary big full" [disabled]="busy()" (click)="openConfirmSettle()"><i class="bi bi-cash-coin"></i> تسوية وطباعة</button></div>
+      <div class="sheet-foot">
+        @if (statementOutCount() > 0) {
+          <p class="error">الطيار لسه بره ومعاه {{ statementOutCount() }} أوردر — سجّل عودته الأول قبل التسوية.</p>
+        }
+        <button class="btn primary big full" [disabled]="busy() || statementOutCount() > 0" (click)="openConfirmSettle()"><i class="bi bi-cash-coin"></i> تسوية وطباعة</button>
+      </div>
     </div>
   }
 
@@ -1062,6 +1072,19 @@
         </div>
         @if (printerSettings().mode === 'agent') {
           <div class="group"><h3>البرنامج</h3>
+            <div class="agent-dl">
+              <a class="btn sm primary full" href="/downloads/PrintAgent.zip" download="MeCartPrintAgent.zip">
+                <i class="bi bi-download"></i> تحميل برنامج الطباعة (Windows)
+              </a>
+              <details class="agent-guide">
+                <summary><i class="bi bi-info-circle"></i> طريقة التشغيل والربط (مرة واحدة)</summary>
+                <ol>
+                  <li>فك الضغط وشغّل <strong>MeCartPrintAgent.exe</strong> (لو ظهر تحذير ويندوز اضغط <strong>More info</strong> ثم <strong>Run anyway</strong>).</li>
+                  <li>سيب الشباك الأسود مفتوح، ثم اضغط هنا <strong>«دوّر على البرنامج والطابعات»</strong> واختار الطابعة.</li>
+                  <li><strong>للتشغيل تلقائياً مع الويندوز:</strong> اضغط <code>Win + R</code> واكتب <code>shell:startup</code> وحط اختصار (Shortcut) للبرنامج جوه الفولدر.</li>
+                </ol>
+              </details>
+            </div>
             <button class="btn full" [disabled]="agentChecking()" (click)="findAgent()">{{ agentChecking() ? 'بدوّر…' : 'دوّر على البرنامج والطابعات' }}</button>
             @if (agent(); as a) {
               @if (a.ok) {

@@ -147,6 +147,7 @@ export class PosComponent implements OnInit {
   // ===== الطيارين =====
   readonly drivers = signal<PosDriverRow[]>([]);
   readonly statement = signal<any | null>(null);
+  readonly statementOutCount = computed(() => (this.statement()?.orders ?? []).filter((r: any) => r.status === 6).length);
   readonly showDriverMenu = signal(false);
   readonly assignManager = signal<number | null>(null);
   readonly assignPin = signal('');
@@ -1643,6 +1644,10 @@ export class PosComponent implements OnInit {
   }
 
   openConfirmSettle(): void {
+    if (this.statementOutCount() > 0) {
+      this.flash('مينفعش تسوية الطيار قبل تسجيل عودته.', 'err');
+      return;
+    }
     this.settlePin.set('');
     this.settleError.set('');
     this.settleManager.set(this.managers()[0]?.id ?? null);
