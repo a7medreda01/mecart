@@ -92,8 +92,21 @@ export interface PosCartLine {
   total: number;
 }
 
+export interface PosCustomerSuggestion {
+  phone: string;
+  name: string;
+  address?: string | null;
+  zoneId?: number | null;
+  zoneName?: string | null;
+  deliveryFee?: number;
+}
+
 export interface PosOrderLine {
   id?: number;
+  pid?: number;
+  vid?: string | null;
+  prepId?: number | null;
+  modIds?: number[];
   n: string;
   q: number;
   w?: number | null;
@@ -113,6 +126,8 @@ export interface PosOrder {
   ch: PosChannel;
   src: 'pos' | 'online';
   st: number;
+  isHold?: boolean;
+  scheduledFor?: string | null;
   pay: 'cash' | 'card' | 'online';
   paid: boolean;
   cashPaid?: number;
@@ -125,6 +140,7 @@ export interface PosOrder {
   cust: string;
   phone?: string | null;
   addr?: string | null;
+  zoneId?: number | null;
   zone?: string | null;
   tableId?: number | null;
   table?: string | null;
@@ -157,6 +173,8 @@ export interface PosOrderRequest {
   tableId?: number | null;
   payment: PosPayment;
   cardAmount?: number;
+  isHold?: boolean;
+  scheduledFor?: string | null;
   notes?: string;
   items: {
     productId: number;
@@ -189,6 +207,10 @@ export interface PosShiftSummary {
   cancelledCount: number;
   cancelledAmount: number;
   missingNumbers: string[];
+  takeawayCount?: number;
+  deliveryCount?: number;
+  dineInCount?: number;
+  onlineCount?: number;
 }
 
 export interface PosDriverRow {

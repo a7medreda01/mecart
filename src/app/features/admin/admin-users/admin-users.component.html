@@ -226,7 +226,12 @@
                       <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role === 'Staff'"></i>
                     </div>
                     <div>
-                      <div class="fw-bold text-dark">{{ user.fullName }}</div>
+                      <div class="fw-bold text-dark">
+                        {{ user.fullName }}
+                        @if (user.role === 'Cashier' || user.role === 'Waiter') {
+                          <span class="badge bg-info-subtle text-info border border-info-subtle small-badge ms-1">POS</span>
+                        }
+                      </div>
                       @if (user.id === auth.currentAdmin()?.userId) {
                         <span class="badge bg-light text-primary border border-primary-subtle small-badge">حسابك الحالي</span>
                       }
@@ -287,14 +292,16 @@
                 </td>
                 <td class="text-end">
                   <div class="d-flex align-items-center justify-content-end gap-1">
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-primary"
-                      (click)="resendInvite(user)"
-                      title="إعادة إرسال رابط التفعيل / الاستعادة"
-                    >
-                      <i class="bi bi-link-45deg me-1"></i> رابط الدعوة
-                    </button>
+                    @if (!isPlatform) {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        (click)="openPinModal(user)"
+                        title="تعيين أو تغيير PIN البيع (الافتراضي 0000)"
+                      >
+                        <i class="bi bi-key-fill me-1"></i> PIN البيع
+                      </button>
+                    }
                     @if (user.id !== auth.currentAdmin()?.userId) {
                       <button
                         type="button"
@@ -326,6 +333,9 @@
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="fw-bold text-dark">{{ user.fullName }}</span>
+                  @if (user.role === 'Cashier' || user.role === 'Waiter') {
+                    <span class="badge bg-info-subtle text-info border border-info-subtle small-badge">POS</span>
+                  }
                   @if (user.id === auth.currentAdmin()?.userId) {
                     <span class="badge bg-light text-primary border border-primary-subtle small-badge">حسابك الحالي</span>
                   }
@@ -376,13 +386,15 @@
             </div>
 
             <div class="d-flex align-items-center gap-1">
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-primary py-1 px-2"
-                (click)="resendInvite(user)"
-              >
-                <i class="bi bi-link-45deg"></i> رابط الدعوة
-              </button>
+              @if (!isPlatform) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary py-1 px-2"
+                  (click)="openPinModal(user)"
+                >
+                  <i class="bi bi-key-fill"></i> PIN البيع
+                </button>
+              }
               @if (user.id !== auth.currentAdmin()?.userId) {
                 <button
                   type="button"
@@ -491,13 +503,13 @@
             </div>
           </div>
 
-          @if (isPosRole(newUser.role)) {
+          @if (!isPlatform) {
             <div class="form-group mb-3">
-              <label class="form-label font-bold" for="newUserPin">PIN الدخول السريع *</label>
+              <label class="form-label font-bold" for="newUserPin">PIN البيع {{ isPosRole(newUser.role) ? '*' : '(اختياري — الافتراضي 0000)' }}</label>
               <input id="newUserPin" type="password" inputmode="numeric" dir="ltr" class="form-control"
                      [(ngModel)]="newUser.pin" name="pin" maxlength="6" pattern="[0-9]{4,6}"
-                     placeholder="4 لـ 6 أرقام" autocomplete="new-password" required />
-              <small class="text-muted">الكاشير بيدوس على اسمه ويكتب الـ PIN عشان يفتح شاشة البيع.</small>
+                     placeholder="0000 (4 لـ 6 أرقام)" autocomplete="new-password" [required]="isPosRole(newUser.role)" />
+              <small class="text-muted">يُستخدم للدخول السريع لشاشة البيع والموافقة على العمليات (الإلغاء، تسوية الطيار، تغيير الطيار).</small>
             </div>
           }
 
@@ -518,7 +530,7 @@
               @if (isSaving()) {
                 <span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...
               } @else {
-                <i class="bi bi-check-lg me-1"></i> حفظ وتوليد رابط الدعوة
+                <i class="bi bi-check-lg me-1"></i> حفظ المستخدم
               }
             </button>
           </div>
@@ -571,6 +583,49 @@
             </div>
           }
         </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Set POS PIN -->
+  @if (showPinModal()) {
+    <div class="modal-backdrop-custom" (click)="closePinModal()">
+      <div class="modal-card" style="max-width: 420px;" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title font-bold m-0">
+            <i class="bi bi-key-fill text-primary me-2"></i>
+            PIN البيع — {{ pinTargetUser()?.fullName }}
+          </h4>
+          <button type="button" class="btn-close-custom" (click)="closePinModal()">&times;</button>
+        </div>
+        <form (ngSubmit)="saveUserPin()" class="modal-body">
+          <div class="form-group mb-3">
+            <label class="form-label font-bold">PIN الجديد (4 إلى 6 أرقام)</label>
+            <input
+              type="password"
+              inputmode="numeric"
+              dir="ltr"
+              maxlength="6"
+              class="form-control text-center fs-4 fw-bold"
+              style="letter-spacing: 6px;"
+              [(ngModel)]="pinValue"
+              name="pinValue"
+              placeholder="0000"
+              autocomplete="new-password"
+              required
+            />
+            <small class="text-muted d-block mt-2">
+              الـ PIN الافتراضي لأي حساب هو <strong>0000</strong>. يُستخدم لدخول شاشة البيع والموافقة على إلغاء الطلبات، تغيير الطيار، والتسوية.
+            </small>
+          </div>
+          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+            <button type="button" class="btn btn-secondary" (click)="closePinModal()">إلغاء</button>
+            <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+              @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+              حفظ PIN البيع
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   }

@@ -805,3 +805,87 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Power BI Merged Tabs & Executive KPIs ===== */
+.bi-tabs-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+.bi-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  &:hover { border-color: #0e8f82; color: #0e8f82; }
+  &.active {
+    background: linear-gradient(135deg, #0e8f82, #0b7568);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(14, 143, 130, 0.25);
+  }
+}
+.bi-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.bi-kpi {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  .bi-kpi-ico {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 1.35rem; flex-shrink: 0;
+  }
+  .bi-kpi-body {
+    display: flex; flex-direction: column; min-width: 0;
+    span { font-size: 0.8rem; font-weight: 700; color: #64748b; }
+    strong { font-size: 1.35rem; font-weight: 900; color: #0f172a; line-height: 1.2; direction: ltr; text-align: right;
+      small { font-size: 0.78rem; color: #64748b; font-weight: 700; } }
+  }
+  &.bi-emerald .bi-kpi-ico { background: #d1fae5; color: #059669; }
+  &.bi-blue .bi-kpi-ico { background: #dbeafe; color: #2563eb; }
+  &.bi-cyan .bi-kpi-ico { background: #cffafe; color: #0891b2; }
+  &.bi-rose .bi-kpi-ico { background: #ffe4e6; color: #e11d48; }
+}
+.bi-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bi-table {
+  width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 520px;
+  th { font-size: 0.78rem; font-weight: 800; color: #64748b; text-align: right; padding: 10px 8px; border-bottom: 1.5px solid #e2e8f0; background: #f8fafc; }
+  td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tbody tr:hover { background: #f8fafc; }
+  .bi-rank {
+    width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 800; font-size: 0.78rem; background: #e2e8f0; color: #334155;
+    &.gold { background: #fef3c7; color: #b45309; }
+    &.silver { background: #e2e8f0; color: #475569; }
+    &.bronze { background: #ffedd5; color: #c2410c; }
+  }
+  .bi-prog-cell { width: 160px; }
+  .bi-prog-track { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bi-prog-fill { height: 100%; background: linear-gradient(90deg, #0e8f82, #14b8a6); border-radius: 999px; }
+}
+.text-emerald { color: #059669 !important; }
+@media (max-width: 1024px) {
+  .bi-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .bi-kpi-strip { grid-template-columns: 1fr; }
+  .bi-tab { padding: 8px 14px; font-size: 0.82rem; }
+}

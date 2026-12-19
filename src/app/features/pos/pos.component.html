@@ -109,13 +109,10 @@
         @if (rejectedCount()) { <button class="pill err" (click)="openOrders('shift')">{{ rejectedCount() }} مرفوض</button> }
       </div>
       <nav class="actions">
-        <button class="tb" (click)="openOrders('shift')"><i class="bi bi-receipt"></i><span>الطلبات</span></button>
-        @if (b.channels.includes('delivery') || b.channels.includes('takeaway')) {
-          <button class="tb" (click)="openOrders('online')"><i class="bi bi-globe2"></i><span>أونلاين</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
-        }
+        <button class="tb" (click)="openOrders('delivery')"><i class="bi bi-receipt"></i><span>الطلبات</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
         @if (b.modules.drivers && b.channels.includes('delivery') && user()?.role !== 'Waiter') { <button class="tb" (click)="openDrivers()"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
         <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة"><i class="bi bi-printer"></i></button>
-        @if (user()?.role !== 'Waiter') { <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>تقفيل</span></button> }
+        @if (user()?.isManager) { <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>تقفيل</span></button> }
         <button class="tb danger-ghost" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>خروج</span></button>
       </nav>
     </header>
@@ -166,9 +163,29 @@
         </div>
 
         <div class="cart-body">
+          @if (editingOrder(); as eo) {
+            <div class="edit-banner">
+              <div><i class="bi bi-pencil-square"></i> <strong>تعديل طلب {{ seqLabel(eo) }}</strong>@if (eo.src === 'online') { <span class="tag-online">أونلاين</span> } @if (eo.isHold) { <span class="tag-hold">مسودة</span> }</div>
+              <button type="button" class="btn sm" (click)="clearCart()">إلغاء</button>
+            </div>
+          }
           @if (channel() === 'delivery' && !tabOrder()) {
-            <div class="form-grid">
-              <input type="tel" inputmode="tel" dir="ltr" placeholder="موبايل العميل" [ngModel]="custPhone()" (ngModelChange)="custPhone.set($event)" (blur)="lookupCustomer()" />
+            <div class="form-grid compact">
+              <div class="ac-wrap">
+                <input type="tel" inputmode="tel" dir="ltr" placeholder="موبايل العميل" [ngModel]="custPhone()" (ngModelChange)="onPhoneInput($event)" (blur)="lookupCustomer()" autocomplete="off" />
+                @if (showCustDropdown() && customerSuggestions().length) {
+                  <div class="ac-list">
+                    @for (cs of customerSuggestions(); track cs.phone) {
+                      <button type="button" class="ac-item" (mousedown)="pickCustomer(cs)">
+                        <div class="ac-top"><strong>{{ cs.name }}</strong><span dir="ltr">{{ cs.phone }}</span></div>
+                        @if (cs.address || cs.zoneName) {
+                          <div class="ac-sub">{{ cs.zoneName ? cs.zoneName + ' · ' : '' }}{{ cs.address }}</div>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
               <input type="text" placeholder="الاسم" [ngModel]="custName()" (ngModelChange)="custName.set($event)" />
               <select [ngModel]="zoneId()" (ngModelChange)="zoneId.set($event)" aria-label="المنطقة">
                 <option [ngValue]="null">{{ b.zones.length ? 'المنطقة…' : 'رسوم يدوي' }}</option>
@@ -177,7 +194,13 @@
               @if (!zoneId()) {
                 <input type="number" inputmode="decimal" min="0" placeholder="رسوم التوصيل" [ngModel]="manualFee()" (ngModelChange)="manualFee.set(num($event))" />
               }
-              <textarea rows="2" class="span2" placeholder="العنوان بالتفصيل" [ngModel]="address()" (ngModelChange)="address.set($event)"></textarea>
+              <textarea rows="2" class="span2" placeholder="العنوان بالتفصيل" [ngModel]="address()" (ngModelChange)="onAddressInput($event)"></textarea>
+              @if (showSchedule()) {
+                <label class="span2 sched-in">
+                  <span><i class="bi bi-clock"></i> ميعاد الجدولة</span>
+                  <input type="datetime-local" [ngModel]="scheduledFor()" (ngModelChange)="scheduledFor.set($event)" />
+                </label>
+              }
             </div>
           }
 
@@ -185,17 +208,18 @@
             @if (tabOrder(); as tab) {
               <div class="tab-box">
                 <div class="tab-top">
-                  <div><strong>ترابيزة {{ tab.table ?? '—' }}</strong> <span class="muted">{{ seqLabel(tab) }}</span></div>
+                  <div class="tab-title-row"><strong>ترابيزة {{ tab.table ?? '—' }}</strong><span class="seq-pill">{{ seqLabel(tab) }}</span></div>
                   @if (tab.billRequested) { <span class="chip bill"><i class="bi bi-hand-index"></i> طلب الحساب</span> }
                 </div>
-                <div class="muted">عليها {{ tab.total | number:'1.0-2' }} {{ currency() }}</div>
-                <div class="tab-actions">
-                  @if (user()?.role !== 'Waiter') { <button class="btn primary" (click)="openPay(tab)"><i class="bi bi-cash-coin"></i> الحساب</button> }
-                  @if (!tab.billRequested) { <button class="btn warn" (click)="requestBill()"><i class="bi bi-hand-index"></i> طلب الحساب</button> }
-                  <button class="btn" (click)="tableAction.set(tableAction() === 'move' ? null : 'move')"><i class="bi bi-arrow-left-right"></i> نقل</button>
-                  <button class="btn" (click)="tableAction.set(tableAction() === 'merge' ? null : 'merge')"><i class="bi bi-union"></i> دمج</button>
-                  <button class="btn" (click)="reprint(tab, 'invoice')"><i class="bi bi-printer"></i> الشيك</button>
-                  <button class="btn link" (click)="clearCart()">طلب جديد</button>
+                <div class="tab-meta">عليها <strong>{{ tab.total | number:'1.0-2' }} {{ currency() }}</strong></div>
+                <div class="tab-actions-grid">
+                  @if (user()?.role !== 'Waiter') { <button class="btn primary sm" (click)="openPay(tab)"><i class="bi bi-cash-coin"></i> الحساب</button> }
+                  @if (!tab.billRequested) { <button class="btn warn sm" (click)="requestBill()"><i class="bi bi-hand-index"></i> طلب الحساب</button> }
+                  <button class="btn sm" (click)="startEditOrder(tab)"><i class="bi bi-pencil-square"></i> تعديل</button>
+                  <button class="btn sm" (click)="tableAction.set(tableAction() === 'move' ? null : 'move')"><i class="bi bi-arrow-left-right"></i> نقل</button>
+                  <button class="btn sm" (click)="tableAction.set(tableAction() === 'merge' ? null : 'merge')"><i class="bi bi-union"></i> دمج</button>
+                  <button class="btn sm" (click)="reprint(tab, 'invoice')"><i class="bi bi-printer"></i> الشيك</button>
+                  <button class="btn sm link" (click)="clearCart()"><i class="bi bi-plus-circle"></i> طلب جديد</button>
                 </div>
                 @if (tableAction() === 'move') {
                   <div class="pick-box">
@@ -257,7 +281,8 @@
                     <span>{{ l.qty }}</span>
                     <button (click)="changeQty(l, 1)" aria-label="أكتر">+</button>
                   } @else {
-                    <button (click)="removeLine(l)" aria-label="شيل">✕</button>
+                    <span class="wt-pill">{{ l.grams }} جم</span>
+                    <button class="wt-del" (click)="removeLine(l)" aria-label="شيل"><i class="bi bi-x-lg"></i></button>
                   }
                 </div>
                 <span class="l-total">{{ l.total | number:'1.0-2' }}</span>
@@ -282,10 +307,12 @@
             @if (channel() === 'takeaway') {
               <div class="pay-area">
                 @if (cardAllowed()) {
-                  <div class="pay-switch three">
-                    <button [class.on]="!splitMode() && payment() === 'cash'" (click)="splitMode.set(false); payment.set('cash')"><i class="bi bi-cash"></i> كاش</button>
-                    <button [class.on]="!splitMode() && payment() === 'card'" (click)="splitMode.set(false); payment.set('card')"><i class="bi bi-credit-card"></i> فيزا</button>
-                    <button [class.on]="splitMode()" (click)="toggleSplit()"><i class="bi bi-sliders"></i> مقسّم</button>
+                  <div class="pay-stack">
+                    <button class="pay-main" [class.on]="!splitMode() && payment() === 'cash'" (click)="splitMode.set(false); payment.set('cash')"><i class="bi bi-cash"></i> كاش</button>
+                    <div class="pay-sub-row">
+                      <button class="pay-sub" [class.on]="!splitMode() && payment() === 'card'" (click)="splitMode.set(false); payment.set('card')"><i class="bi bi-credit-card"></i> فيزا</button>
+                      <button class="pay-sub" [class.on]="splitMode()" (click)="toggleSplit()"><i class="bi bi-sliders"></i> مقسّم</button>
+                    </div>
                   </div>
                 }
                 @if (splitMode()) {
@@ -297,13 +324,9 @@
                 }
                 @if (splitMode() || payment() === 'cash') {
                   <div class="tender">
-                    <div class="quick-cash">
-                      <button (click)="setTender('exact')">بالظبط</button>
-                      @for (v of quickCashValues; track v) { <button (click)="setTender(v)">{{ v }}</button> }
-                    </div>
                     <div class="tender-in">
                       <input type="number" inputmode="decimal" min="0" placeholder="المبلغ المستلم" [ngModel]="tender()" (ngModelChange)="tender.set(num($event))" />
-                      @if (tender() != null) { <span class="change">الباقي <strong>{{ change() | number:'1.0-2' }}</strong></span> }
+                      @if (tender() != null && change() > 0) { <span class="change">الباقي <strong>{{ change() | number:'1.0-2' }}</strong></span> }
                     </div>
                   </div>
                 }
@@ -311,12 +334,19 @@
             }
           }
           <div class="foot-actions">
-            @if (cart().length) { <button class="btn" (click)="tabOrder() ? cart.set([]) : clearCart()" aria-label="مسح"><i class="bi bi-trash3"></i></button> }
-            <button class="btn primary big grow" [disabled]="busy() || !cart().length" (click)="submit()">
-              @if (tabOrder()) { <i class="bi bi-plus-circle"></i> زوّد على الترابيزة }
-              @else if (channel() === 'takeaway') { <i class="bi bi-printer"></i> دفع {{ payment() === 'card' ? 'فيزا' : 'كاش' }} وطباعة }
-              @else if (channel() === 'delivery') { <i class="bi bi-truck"></i> تسجيل الدليفري }
-              @else { <i class="bi bi-cup-hot"></i> تسجيل للمطبخ }
+            @if (cart().length) {
+              <button class="btn icon-act" (click)="tabOrder() ? cart.set([]) : clearCart()" title="حذف الطلب" aria-label="مسح"><i class="bi bi-trash3"></i></button>
+              @if (channel() === 'delivery' && !tabOrder()) {
+                <button class="btn icon-act" [disabled]="busy()" (click)="submit(true)" title="حفظ كمسودة (Hold)" aria-label="مسودة"><i class="bi bi-pause-circle"></i></button>
+                <button class="btn icon-act" [class.on]="showSchedule()" (click)="showSchedule.set(!showSchedule())" title="جدولة ميعاد التوصيل" aria-label="جدولة"><i class="bi bi-clock"></i></button>
+              }
+            }
+            <button class="btn primary big grow" [disabled]="busy() || !cart().length" (click)="submit(false)">
+              @if (editingOrder()) { <i class="bi bi-check2-circle"></i> حفظ التعديل وإرسال للمطبخ }
+              @else if (tabOrder()) { <i class="bi bi-plus-circle"></i> زوّد على الترابيزة }
+              @else if (channel() === 'takeaway') { <i class="bi bi-printer"></i> تأكيد ودفع {{ payment() === 'card' ? 'فيزا' : 'كاش' }} }
+              @else if (channel() === 'delivery') { <i class="bi bi-check2-circle"></i> تأكيد وإرسال للمطبخ }
+              @else { <i class="bi bi-cup-hot"></i> تأكيد وإرسال للمطبخ }
             </button>
           </div>
         </div>
@@ -348,11 +378,25 @@
           </div>
         }
         @if (p.w) {
-          <div class="group"><h3>الوزن بالجرام</h3>
+          <div class="group"><h3>الوزن والسعر والعدد</h3>
             <div class="chips">
-              @for (g of [250, 500, 750, 1000, 1500, 2000]; track g) { <button class="chip" [class.on]="itemGrams() === g" (click)="itemGrams.set(g)">{{ g }}</button> }
+              @for (g of [250, 500, 750, 1000, 1500, 2000]; track g) { <button class="chip" [class.on]="itemGrams() === g" (click)="onItemGramsChange(g)">{{ g }}</button> }
             </div>
-            <input type="number" inputmode="numeric" min="50" [ngModel]="itemGrams()" (ngModelChange)="itemGrams.set(num($event))" />
+            <div class="wt-inputs">
+              <label class="wt-field">
+                <span>الوزن (جرام)</span>
+                <input type="number" inputmode="numeric" min="50" [ngModel]="itemGrams()" (ngModelChange)="onItemGramsChange(num($event))" />
+              </label>
+              <label class="wt-field">
+                <span>السعر ({{ currency() }})</span>
+                <input type="number" inputmode="decimal" min="1" [ngModel]="itemPrice()" (ngModelChange)="onItemPriceChange(num($event))" />
+              </label>
+              <label class="wt-field">
+                <span>العدد</span>
+                <input type="number" inputmode="numeric" min="1" [ngModel]="itemQty()" (ngModelChange)="itemQty.set(Math.max(1, num($event) || 1))" />
+              </label>
+            </div>
+            <div class="muted small">سعر الكيلو: {{ p.p | number:'1.0-2' }} {{ currency() }}</div>
           </div>
         }
         @for (g of prepGroupsOf(p); track g.id) {
@@ -365,14 +409,16 @@
             </div>
           </div>
         }
-        @for (g of modGroupsOf(p); track g.id) {
-          <div class="group"><h3>{{ g.n }} @if (g.req || g.min) { <small class="req">مطلوب</small> } @if (g.max) { <small class="muted">حد أقصى {{ g.max }}</small> }</h3>
-            <div class="chips">
-              @for (o of g.o; track o.id) {
-                <button class="chip" [class.on]="itemMods()[o.id]" (click)="toggleMod(o.id)">{{ o.n }} @if (o.p) { <small>+{{ o.p | number:'1.0-2' }}</small> }</button>
-              }
+        @if (!p.w) {
+          @for (g of modGroupsOf(p); track g.id) {
+            <div class="group"><h3>{{ g.n }} @if (g.req || g.min) { <small class="req">مطلوب</small> } @if (g.max) { <small class="muted">حد أقصى {{ g.max }}</small> }</h3>
+              <div class="chips">
+                @for (o of g.o; track o.id) {
+                  <button class="chip" [class.on]="itemMods()[o.id]" (click)="toggleMod(o.id)">{{ o.n }} @if (o.p) { <small>+{{ o.p | number:'1.0-2' }}</small> }</button>
+                }
+              </div>
             </div>
-          </div>
+          }
         }
         @if (!p.w) {
           <div class="group qty-row"><h3>الكمية</h3>
@@ -395,17 +441,31 @@
     <div class="sheet wide" role="dialog" aria-modal="true" aria-label="الطلبات">
       <div class="sheet-head">
         <div class="switch small">
-          <button [class.on]="ordersScope() === 'shift'" (click)="openOrders('shift')">الوردية</button>
-          <button [class.on]="ordersScope() === 'active'" (click)="openOrders('active')">الشغالة</button>
-          @if (boot()?.channels?.includes('dinein')) { <button [class.on]="ordersScope() === 'tables'" (click)="openOrders('tables')">الترابيزات</button> }
-          <button [class.on]="ordersScope() === 'online'" (click)="openOrders('online')">أونلاين</button>
+          <button [class.on]="ordersTab() === 'delivery'" (click)="setOrdersTab('delivery')"><i class="bi bi-truck"></i> توصيل @if (deliveryCounts().new) { <span class="badge-inline">{{ deliveryCounts().new }}</span> }</button>
+          <button [class.on]="ordersTab() === 'takeaway'" (click)="setOrdersTab('takeaway')"><i class="bi bi-bag"></i> تيكاواي</button>
+          @if (boot()?.channels?.includes('dinein')) { <button [class.on]="ordersTab() === 'dinein'" (click)="setOrdersTab('dinein')"><i class="bi bi-cup-hot"></i> صالة</button> }
         </div>
         <button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button>
       </div>
       <div class="sheet-body">
-        <input type="search" placeholder="رقم الطلب أو الموبايل أو الاسم" [ngModel]="ordersQuery()" (ngModelChange)="ordersQuery.set($event)" (keyup.enter)="ordersPage.set(1); loadOrders()" />
+        @if (ordersTab() === 'delivery') {
+          <div class="sub-tabs">
+            <button [class.on]="deliverySubTab() === 'new'" (click)="setDeliverySubTab('new')">جديد <span class="st-cnt">{{ deliveryCounts().new }}</span></button>
+            <button [class.on]="deliverySubTab() === 'preparing'" (click)="setDeliverySubTab('preparing')">في التجهيز <span class="st-cnt">{{ deliveryCounts().preparing }}</span></button>
+            <button [class.on]="deliverySubTab() === 'ontheway'" (click)="setDeliverySubTab('ontheway')">في الطريق <span class="st-cnt">{{ deliveryCounts().ontheway }}</span></button>
+          </div>
+        }
+        <div class="orders-filters">
+          <input type="search" class="grow" placeholder="بحث برقم الطلب أو الموبايل أو الاسم…" [ngModel]="ordersQuery()" (ngModelChange)="ordersQuery.set($event)" (keyup.enter)="ordersPage.set(1); loadOrders()" />
+          <input type="datetime-local" title="من" [ngModel]="ordersFrom()" (ngModelChange)="ordersFrom.set($event); ordersPage.set(1); loadOrders()" />
+          <input type="datetime-local" title="إلى" [ngModel]="ordersTo()" (ngModelChange)="ordersTo.set($event); ordersPage.set(1); loadOrders()" />
+          <button class="btn sm" (click)="ordersPage.set(1); loadOrders()"><i class="bi bi-search"></i></button>
+          @if (ordersFrom() || ordersTo() || ordersQuery()) {
+            <button class="btn sm" (click)="ordersQuery.set(''); ordersFrom.set(''); ordersTo.set(''); ordersPage.set(1); loadOrders()">مسح</button>
+          }
+        </div>
 
-        @if (ordersScope() === 'shift' && queue().length) {
+        @if (queue().length) {
           <div class="queue-head">
             <h3 class="sub-h">على الجهاز (لسه ماتبعتتش)</h3>
             <button class="btn sm" (click)="exportUnsynced()"><i class="bi bi-download"></i> تصدير</button>
@@ -427,32 +487,37 @@
 
         @if (ordersLoading()) { <div class="spinner small"></div> }
         @for (o of orders(); track trackById($index, o)) {
-          <div class="order" [class]="'order ' + statusClass(o)">
+          <div class="order clickable" [class]="'order clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
             <div class="o-main">
-              <strong>{{ seqLabel(o) }}</strong>
-              · {{ o.src === 'online' ? 'أونلاين ' : '' }}{{ channelLabels[o.ch] }}
-              @if (o.table) { · ترابيزة {{ o.table }} }
-              @if (showCust(o)) { · {{ o.cust }} }
+              <div class="o-title-row">
+                <strong>{{ seqLabel(o) }}</strong>
+                @if (o.src === 'online') { <span class="tag-online"><i class="bi bi-globe2"></i> أونلاين</span> }
+                @if (o.isHold) { <span class="tag-hold"><i class="bi bi-pause-circle"></i> مسودة</span> }
+                @if (o.scheduledFor) { <span class="tag-sched"><i class="bi bi-clock"></i> مجدول {{ o.scheduledFor | date:'shortTime' }}</span> }
+                @if (o.table) { · ترابيزة {{ o.table }} }
+                @if (showCust(o)) { · {{ o.cust }} }
+              </div>
               <div class="muted small">
                 {{ statusLabels[o.st] }}
                 · {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}
-                @if (o.driver) { · {{ o.driver }} }
+                @if (o.driver) { · <i class="bi bi-truck"></i> {{ o.driver }} }
                 @if (o.zone) { · {{ o.zone }} }
                 · {{ o.at | date:'shortTime' }}
                 @if (o.offline) { · اتعمل أوفلاين }
               </div>
             </div>
             <div class="o-total">{{ o.total | number:'1.0-2' }}</div>
-            <div class="o-actions">
-              @if (o.src === 'online' && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')">قبول</button> }
+            <div class="o-actions" (click)="$event.stopPropagation()">
+              @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')">إرسال للمطبخ</button> }
               @if (o.ch === 'delivery' && !o.settled && o.st !== 8 && o.st !== 9 && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
                 <button class="btn sm primary" (click)="openAssign(o)">{{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
               @if (o.ch === 'takeaway' && (o.st === 4 || o.st === 5)) { <button class="btn sm" (click)="orderAction(o, 'complete')">اتسلّم</button> }
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
-                <button class="btn sm" (click)="openTab(o.id)">زوّد</button>
+                <button class="btn sm" (click)="openTab(o.id)">فتح</button>
                 @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)">الحساب</button> }
               }
+              <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i></button>
               <button class="btn sm" (click)="reprint(o, 'invoice')">فاتورة</button>
               <button class="btn sm" (click)="reprint(o, 'kitchen')">بون</button>
               @if (canCancel(o)) { <button class="btn sm danger" (click)="openCancel(o)">إلغاء</button> }
@@ -475,7 +540,17 @@
   <!-- اختيار الطيار -->
   @if (panel() === 'assign' && selectedOrder(); as o) {
     <div class="dialog" role="dialog" aria-modal="true" aria-label="اختار الطيار">
-      <h2>طلب #{{ o.seq }} يخرج مع مين؟</h2>
+      <h2>{{ o.driverId ? ('تغيير طيار طلب ' + seqLabel(o)) : ('طلب ' + seqLabel(o) + ' يخرج مع مين؟') }}</h2>
+      @if (o.driverId && !user()?.isManager) {
+        <p class="muted small">تغيير الطيار محتاج موافقة المدير (الـ PIN بتاعه).</p>
+        <div class="chips">
+          @for (m of managers(); track m.id) { <button class="chip" [class.on]="assignManager() === m.id" (click)="assignManager.set(m.id)">{{ m.fullName }}</button> }
+        </div>
+        <label class="field"><span>PIN المدير</span>
+          <input type="password" inputmode="numeric" maxlength="6" dir="ltr" [ngModel]="assignPin()" (ngModelChange)="assignPin.set($event)" />
+        </label>
+      }
+      @if (assignError()) { <p class="error">{{ assignError() }}</p> }
       <div class="chips col">
         @for (d of boot()?.drivers ?? []; track d.id) {
           <button class="chip big" [disabled]="busy()" (click)="assignDriver(d.id)">{{ d.n }} <small dir="ltr">{{ d.ph }}</small></button>
@@ -541,16 +616,36 @@
   <!-- الطيارين -->
   @if (panel() === 'drivers') {
     <div class="sheet wide" role="dialog" aria-modal="true" aria-label="الطيارين">
-      <div class="sheet-head"><h2><i class="bi bi-truck"></i> الطيارين</h2><button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button></div>
+      <div class="sheet-head">
+        <h2><i class="bi bi-truck"></i> الطيارين</h2>
+        <div class="head-acts">
+          <div class="opts-wrap">
+            <button class="btn sm" (click)="showDriverMenu.set(!showDriverMenu())"><i class="bi bi-three-dots-vertical"></i> خيارات</button>
+            @if (showDriverMenu()) {
+              <div class="opts-menu">
+                <button (click)="openDriverLogs()"><i class="bi bi-journal-text"></i> سجلات الطيارين</button>
+              </div>
+            }
+          </div>
+          <button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button>
+        </div>
+      </div>
       <div class="sheet-body">
         @for (d of drivers(); track d.id) {
-          <div class="order">
-            <div class="o-main"><strong>{{ d.n }}</strong> <span class="muted small" dir="ltr">{{ d.ph }}</span>
-              <div class="muted small">{{ d.orders }} أوردر @if (d.outNow) { ({{ d.outNow }} لسه بره) } · عمولة {{ d.commission | number:'1.0-2' }}</div>
+          <div class="driver-card">
+            <div class="dc-info">
+              <div class="dc-av"><i class="bi bi-bicycle"></i></div>
+              <div>
+                <strong>{{ d.n }}</strong> <span class="muted small" dir="ltr">{{ d.ph }}</span>
+                <div class="muted small">{{ d.orders }} أوردر @if (d.outNow) { <span class="out-pill">{{ d.outNow }} بره</span> } · عمولة {{ d.commission | number:'1.0-2' }}</div>
+              </div>
             </div>
-            <div class="o-total">{{ d.cash | number:'1.0-2' }}</div>
+            <div class="dc-total">{{ d.cash | number:'1.0-2' }} <small>{{ currency() }}</small></div>
             <div class="o-actions">
-              <button class="btn sm primary" [disabled]="!d.orders" (click)="openStatement(d)">كشف وتسوية</button>
+              @if (d.outNow) {
+                <button class="btn sm warn" [disabled]="busy()" (click)="driverReturn(d)"><i class="bi bi-box-arrow-in-left"></i> عودة الطيار</button>
+              }
+              <button class="btn sm primary" [disabled]="!d.orders" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
             </div>
           </div>
         } @empty { <p class="empty"><i class="bi bi-truck"></i>مفيش طيارين.</p> }
@@ -576,7 +671,78 @@
           <div class="row total"><span>الصافي للدرج</span><span>{{ st.netToDrawer | number:'1.0-2' }} {{ currency() }}</span></div>
         </div>
       </div>
-      <div class="sheet-foot"><button class="btn primary big full" [disabled]="busy()" (click)="settle()"><i class="bi bi-cash-coin"></i> تسوية وطباعة</button></div>
+      <div class="sheet-foot"><button class="btn primary big full" [disabled]="busy()" (click)="openConfirmSettle()"><i class="bi bi-cash-coin"></i> تسوية وطباعة</button></div>
+    </div>
+  }
+
+  <!-- مودال تأكيد التسوية الأنيق -->
+  @if (panel() === 'confirm-settle' && statement(); as st) {
+    <div class="dialog settle-dialog" role="dialog" aria-modal="true" aria-label="تأكيد التسوية">
+      <div class="settle-head">
+        <div class="settle-ico"><i class="bi bi-shield-check"></i></div>
+        <h2>تأكيد تسوية الطيار</h2>
+        <p class="muted">{{ st.driverName }}</p>
+      </div>
+      <div class="settle-summary">
+        <div class="s-row"><span>عدد الأوردرات</span><strong>{{ st.ordersCount }}</strong></div>
+        <div class="s-row"><span>الكاش المسلّم</span><strong>{{ st.cashCollected | number:'1.0-2' }} {{ currency() }}</strong></div>
+        <div class="s-row"><span>العمولة (تُصرف من الدرج)</span><strong class="minus">− {{ st.commission | number:'1.0-2' }} {{ currency() }}</strong></div>
+        <div class="s-row total"><span>الصافي للدرج</span><strong>{{ st.netToDrawer | number:'1.0-2' }} {{ currency() }}</strong></div>
+      </div>
+      @if (!user()?.isManager) {
+        <p class="muted small">التسوية محتاجة موافقة المدير (الـ PIN بتاعه).</p>
+        <div class="chips">
+          @for (m of managers(); track m.id) { <button class="chip" [class.on]="settleManager() === m.id" (click)="settleManager.set(m.id)">{{ m.fullName }}</button> }
+        </div>
+        <label class="field"><span>PIN المدير</span>
+          <input type="password" inputmode="numeric" maxlength="6" dir="ltr" [ngModel]="settlePin()" (ngModelChange)="settlePin.set($event)" />
+        </label>
+      }
+      @if (settleError()) { <p class="error">{{ settleError() }}</p> }
+      <div class="two">
+        <button class="btn primary big" [disabled]="busy()" (click)="confirmSettle()"><i class="bi bi-check2-circle"></i> تأكيد التسوية وطباعة</button>
+        <button class="btn big" (click)="panel.set('statement')">رجوع</button>
+      </div>
+    </div>
+  }
+
+  <!-- سجلات الطيارين -->
+  @if (panel() === 'driver-logs') {
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-label="سجلات الطيارين">
+      <div class="sheet-head"><h2><i class="bi bi-journal-text"></i> سجلات تسويات الطيارين</h2><button class="x" (click)="openDrivers()" aria-label="رجوع">✕</button></div>
+      <div class="sheet-body">
+        <div class="orders-filters">
+          <select [ngModel]="driverLogShiftId()" (ngModelChange)="driverLogShiftId.set($event); loadDriverLogs()">
+            <option [ngValue]="null">كل الورديات</option>
+            @for (sh of driverLogShifts(); track sh.id) {
+              <option [ngValue]="sh.id">وردية {{ sh.id }} — {{ sh.openedByName }} ({{ sh.openedAt | date:'shortDate' }})</option>
+            }
+          </select>
+          <input type="date" [ngModel]="driverLogFrom()" (ngModelChange)="driverLogFrom.set($event); loadDriverLogs()" />
+          <input type="date" [ngModel]="driverLogTo()" (ngModelChange)="driverLogTo.set($event); loadDriverLogs()" />
+          <button class="btn sm" (click)="loadDriverLogs()"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        @if (driverLogsLoading()) { <div class="spinner small"></div> }
+        <table class="tbl">
+          <thead><tr><th>الطيار</th><th>وردية</th><th>أوردرات</th><th>الكاش</th><th>العمولة</th><th>الصافي</th><th>بواسطة</th><th>التاريخ</th></tr></thead>
+          <tbody>
+            @for (l of driverLogs(); track l.id) {
+              <tr>
+                <td><strong>{{ l.driverName }}</strong></td>
+                <td>#{{ l.shiftId }}</td>
+                <td>{{ l.ordersCount }}</td>
+                <td>{{ l.cashCollected | number:'1.0-2' }}</td>
+                <td>{{ l.commission | number:'1.0-2' }}</td>
+                <td><strong>{{ l.netToDrawer | number:'1.0-2' }}</strong></td>
+                <td>{{ l.settledByName }}</td>
+                <td>{{ l.settledAt | date:'short' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty-sm">مفيش تسويات مسجلة بالفلتر ده.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   }
 
@@ -622,9 +788,26 @@
           }
 
           @if (revealExpected()) {
+            <div class="shift-channels">
+              <div class="sc-card del">
+                <span class="sc-lbl"><i class="bi bi-truck"></i> توصيل (دليفري + أونلاين)</span>
+                <strong>{{ (s.deliverySales + s.onlineSales) | number:'1.0-2' }} {{ currency() }}</strong>
+                <small>{{ (s.deliveryCount ?? 0) + (s.onlineCount ?? 0) }} طلب</small>
+              </div>
+              <div class="sc-card tk">
+                <span class="sc-lbl"><i class="bi bi-bag"></i> تيكاواي</span>
+                <strong>{{ s.takeawaySales | number:'1.0-2' }} {{ currency() }}</strong>
+                <small>{{ s.takeawayCount ?? 0 }} طلب</small>
+              </div>
+              <div class="sc-card di">
+                <span class="sc-lbl"><i class="bi bi-cup-hot"></i> صالة</span>
+                <strong>{{ s.dineInSales | number:'1.0-2' }} {{ currency() }}</strong>
+                <small>{{ s.dineInCount ?? 0 }} طلب</small>
+              </div>
+            </div>
             <div class="sum">
               <div class="row"><span>عدد الطلبات</span><span>{{ s.ordersCount }}</span></div>
-              <div class="row"><span>المبيعات</span><span>{{ s.sales | number:'1.0-2' }}</span></div>
+              <div class="row"><span>إجمالي المبيعات</span><span>{{ s.sales | number:'1.0-2' }}</span></div>
               <div class="row"><span>فيزا</span><span>{{ s.cardSales | number:'1.0-2' }}</span></div>
               <div class="row"><span>عهدة الفتح</span><span>{{ s.openingCash | number:'1.0-2' }}</span></div>
               <div class="row"><span>كاش مباشر</span><span>{{ s.cashSales | number:'1.0-2' }}</span></div>

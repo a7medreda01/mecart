@@ -62,6 +62,10 @@ export class PosApiService {
     return this.http.post<{ data: T }>(this.base + path, body ?? {}, { headers: this.headers(bearer) }).pipe(map(r => r.data));
   }
 
+  put<T>(path: string, body: unknown, bearer?: string | null): Observable<T> {
+    return this.http.put<{ data: T }>(this.base + path, body ?? {}, { headers: this.headers(bearer) }).pipe(map(r => r.data));
+  }
+
   /** دخول المدير بالباسورد لتسجيل الجهاز (مش بيأثر على جلسة لوحة التحكم). */
   managerLogin(username: string, password: string): Observable<string> {
     const url = (environment.apiUrl || '').replace(/\/+$/, '') + '/auth/admin/login';

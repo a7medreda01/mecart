@@ -31,6 +31,9 @@ export class AdminUsersComponent implements OnInit {
   showAddModal = signal<boolean>(false);
   showInviteSuccessModal = signal<boolean>(false);
   showDeleteModal = signal<boolean>(false);
+  showPinModal = signal<boolean>(false);
+  pinTargetUser = signal<AdminUserItem | null>(null);
+  pinValue = '';
 
   createdUser = signal<{
     fullName: string;
@@ -213,6 +216,41 @@ export class AdminUsersComponent implements OnInit {
       },
       error: (err) => {
         this.toast.error(err?.error?.message || 'تعذر تجديد رابط الدعوة.');
+      }
+    });
+  }
+
+  openPinModal(user: AdminUserItem): void {
+    this.pinTargetUser.set(user);
+    this.pinValue = '';
+    this.showPinModal.set(true);
+  }
+
+  closePinModal(): void {
+    this.showPinModal.set(false);
+    this.pinTargetUser.set(null);
+    this.pinValue = '';
+  }
+
+  saveUserPin(): void {
+    const user = this.pinTargetUser();
+    if (!user) return;
+    const pin = (this.pinValue || '').trim();
+    if (!/^[0-9]{4,6}$/.test(pin)) {
+      this.toast.error('PIN البيع لازم يكون من 4 لـ 6 أرقام.');
+      return;
+    }
+    this.isSaving.set(true);
+    this.api.put<any>(`admin/users/${user.id}/pin`, { pin }).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.toast.success(`تم تحديث PIN البيع لـ ${user.fullName} بنجاح.`);
+        this.closePinModal();
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.isSaving.set(false);
+        this.toast.error(err?.error?.message || 'تعذر تحديث PIN البيع.');
       }
     });
   }

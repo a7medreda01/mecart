@@ -81,8 +81,7 @@ export class AdminLayoutComponent implements OnInit {
       ...(hasPos ? [{ path: 'restaurant', icon: 'shop', label: 'المطعم وشاشة البيع' }] : []),
       { path: 'catalog', icon: 'grid', label: 'المنتجات والأقسام' },
       { path: 'delivery-zones', icon: 'geo-alt', label: 'مناطق التوصيل' },
-      { path: 'reports', icon: 'bar-chart', label: 'التقارير' },
-      { path: 'analytics', icon: 'graph-up', label: 'الزيارات والتحليلات' },
+      { path: 'analytics', icon: 'bar-chart-line', label: 'التقارير والتحليلات' },
       { path: 'notifications', icon: 'bell', label: 'الإشعارات وواتساب' },
       { path: 'settings', icon: 'sliders', label: 'إعدادات المتجر' },
       { path: 'users', icon: 'hdd-stack', label: 'السيرفر والمستخدمين' }

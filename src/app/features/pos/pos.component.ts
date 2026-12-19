@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
@@ -7,12 +7,14 @@ import { PosRealtimeService } from './pos-realtime.service';
 import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
 import {
-  CHANNEL_LABELS, PosBootstrap, PosCartLine, PosCartMod, PosChannel, PosDriverRow, PosOrder, PosOrderLine,
+  CHANNEL_LABELS, PosBootstrap, PosCartLine, PosCartMod, PosChannel, PosCustomerSuggestion, PosDriverRow, PosOrder, PosOrderLine,
   PosOrderRequest, PosPayment, PosProduct, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
-type Panel = null | 'orders' | 'drivers' | 'statement' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type Panel = null | 'orders' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type OrdersTab = 'delivery' | 'takeaway' | 'dinein';
+type DeliverySubTab = 'new' | 'preparing' | 'ontheway';
 type OrdersScope = 'shift' | 'active' | 'tables' | 'online';
 
 function uid(): string {
@@ -89,18 +91,27 @@ export class PosComponent implements OnInit {
   readonly tableId = signal<number | null>(null);
   readonly notes = signal('');
   readonly payment = signal<PosPayment>('cash');
-  // الدفع: الكاش المستلم من العميل (لحساب الباقي)، والدفع المقسّم
+  // الدفع: الكاش المستلم من العميل (يتعبى تلقائياً بالمبلغ كامل)، والدفع المقسّم
   readonly tender = signal<number | null>(null);
   readonly splitMode = signal(false);
   readonly splitCard = signal<number | null>(null);
-  readonly quickCashValues = [50, 100, 200, 500];
   /** طلب صالة مفتوح بنزوّد عليه */
   readonly tabOrder = signal<PosOrder | null>(null);
+  /** طلب قائم جاري تعديله */
+  readonly editingOrder = signal<PosOrder | null>(null);
+  /** جدولة طلب الدليفري */
+  readonly showSchedule = signal(false);
+  readonly scheduledFor = signal<string>('');
+  /** اقتراحات العملاء في الدليفري */
+  readonly customerSuggestions = signal<PosCustomerSuggestion[]>([]);
+  readonly showCustDropdown = signal(false);
+  private phoneSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ===== اختيارات الصنف =====
   readonly itemProduct = signal<PosProduct | null>(null);
   readonly itemQty = signal(1);
   readonly itemGrams = signal<number | null>(null);
+  readonly itemPrice = signal<number | null>(null);
   readonly itemVariant = signal<string | null>(null);
   readonly itemPrep = signal<number | null>(null);
   readonly itemMods = signal<Record<number, boolean>>({});
@@ -109,6 +120,11 @@ export class PosComponent implements OnInit {
 
   // ===== الطلبات =====
   readonly ordersScope = signal<OrdersScope>('shift');
+  readonly ordersTab = signal<OrdersTab>('delivery');
+  readonly deliverySubTab = signal<DeliverySubTab>('new');
+  readonly deliveryCounts = signal<{ new: number; preparing: number; ontheway: number; completed?: number }>({ new: 0, preparing: 0, ontheway: 0 });
+  readonly ordersFrom = signal<string>('');
+  readonly ordersTo = signal<string>('');
   readonly orders = signal<PosOrder[]>([]);
   readonly ordersTotal = signal(0);
   readonly ordersPage = signal(1);
@@ -119,6 +135,19 @@ export class PosComponent implements OnInit {
   // ===== الطيارين =====
   readonly drivers = signal<PosDriverRow[]>([]);
   readonly statement = signal<any | null>(null);
+  readonly showDriverMenu = signal(false);
+  readonly assignManager = signal<number | null>(null);
+  readonly assignPin = signal('');
+  readonly assignError = signal('');
+  readonly settleManager = signal<number | null>(null);
+  readonly settlePin = signal('');
+  readonly settleError = signal('');
+  readonly driverLogs = signal<any[]>([]);
+  readonly driverLogShifts = signal<{ id: number; openedAt: string; openedByName: string; status: string }[]>([]);
+  readonly driverLogShiftId = signal<number | null>(null);
+  readonly driverLogFrom = signal<string>('');
+  readonly driverLogTo = signal<string>('');
+  readonly driverLogsLoading = signal(false);
 
   // ===== الإلغاء =====
   readonly cancelReason = signal('');
@@ -187,6 +216,19 @@ export class PosComponent implements OnInit {
   /** المطلوب كاش = الإجمالي ناقص جزء الفيزا (في الدفع المقسّم) */
   readonly cashDue = computed(() => this.round(this.total() - (this.splitMode() ? Math.min(this.splitCard() ?? 0, this.total()) : 0)));
   readonly change = computed(() => { const t = this.tender(); return t == null ? 0 : Math.max(0, this.round(t - this.cashDue())); });
+
+  constructor() {
+    // تعبئة المبلغ المستلم بالمبلغ الكامل تلقائياً عند تغيّر الإجمالي أو وضع الدفع
+    effect(() => {
+      const due = this.cashDue();
+      const ch = this.channel();
+      if (ch === 'takeaway' && due > 0) {
+        this.tender.set(due);
+      } else if (due === 0) {
+        this.tender.set(null);
+      }
+    }, { allowSignalWrites: true });
+  }
 
   readonly cardAllowed = computed(() => {
     const s = this.boot()?.settings;
@@ -600,6 +642,11 @@ export class PosComponent implements OnInit {
     this.notes.set('');
     this.payment.set('cash');
     this.tabOrder.set(null);
+    this.editingOrder.set(null);
+    this.showSchedule.set(false);
+    this.scheduledFor.set('');
+    this.customerSuggestions.set([]);
+    this.showCustDropdown.set(false);
     this.tender.set(null);
     this.splitMode.set(false);
     this.splitCard.set(null);
@@ -614,6 +661,7 @@ export class PosComponent implements OnInit {
     this.itemProduct.set(p);
     this.itemQty.set(1);
     this.itemGrams.set(p.w ? 1000 : null);
+    this.itemPrice.set(p.w ? this.round(p.p) : null);
     this.itemVariant.set(p.v[0]?.id ?? null);
     const firstPrep = this.prepGroupsOf(p).find(g => g.req)?.o[0];
     this.itemPrep.set(firstPrep?.id ?? null);
@@ -621,6 +669,24 @@ export class PosComponent implements OnInit {
     this.itemNote.set('');
     this.itemError.set('');
     this.panel.set('item');
+  }
+
+  onItemGramsChange(g: number | null): void {
+    this.itemGrams.set(g);
+    const p = this.itemProduct();
+    if (!p || !p.w || !g || g <= 0) { this.itemPrice.set(null); return; }
+    const variant = p.v.find(v => v.id === this.itemVariant());
+    const unit = variant?.p ?? p.p;
+    this.itemPrice.set(this.round((g / 1000) * unit));
+  }
+
+  onItemPriceChange(price: number | null): void {
+    this.itemPrice.set(price);
+    const p = this.itemProduct();
+    if (!p || !p.w || !price || price <= 0) return;
+    const variant = p.v.find(v => v.id === this.itemVariant());
+    const unit = variant?.p ?? p.p;
+    if (unit > 0) this.itemGrams.set(Math.max(50, Math.round((price / unit) * 1000)));
   }
 
   toggleMod(id: number): void {
@@ -731,14 +797,17 @@ export class PosComponent implements OnInit {
     this.countedCash.set(Math.round(this.denomTotal() * 100) / 100);
   }
 
-  private buildRequest(): PosOrderRequest {
+  private buildRequest(isHold = false): PosOrderRequest {
     const ch = this.channel();
+    const sched = ch === 'delivery' && this.scheduledFor() ? new Date(this.scheduledFor()).toISOString() : null;
     return {
       clientRef: uid(),
       channel: ch,
       shiftId: this.shift()?.id,
       payment: ch === 'takeaway' || this.payment() === 'card' ? this.payment() : 'cash',
       cardAmount: ch === 'takeaway' && this.splitMode() && (this.splitCard() ?? 0) > 0 ? Math.min(this.splitCard()!, this.total()) : undefined,
+      isHold: isHold && ch === 'delivery',
+      scheduledFor: sched,
       customerName: this.custName().trim() || undefined,
       customerPhone: this.custPhone().trim() || undefined,
       address: ch === 'delivery' ? this.address().trim() : undefined,
@@ -787,26 +856,31 @@ export class PosComponent implements OnInit {
     return next;
   }
 
-  async submit(): Promise<void> {
+  async submit(isHold = false): Promise<void> {
     if (this.busy()) return;
+    if (this.editingOrder()) { await this.submitEdit(!isHold); return; }
     if (this.tabOrder()) { await this.addToTab(); return; }
     const ch = this.channel();
     const b = this.boot();
     if (!b) return;
     if (!this.cart().length) { this.flash('السلة فاضية.', 'warn'); return; }
     if (!this.shift() && this.user()?.role !== 'Waiter') { this.view.set('shift'); return; }
-    if (ch === 'delivery') {
+    if (ch === 'delivery' && !isHold) {
       if (!this.custPhone().trim()) { this.flash('اكتب موبايل العميل.', 'err'); return; }
       if (!this.address().trim()) { this.flash('اكتب العنوان.', 'err'); return; }
       if (!this.zoneId() && this.manualFee() == null && b.zones.length) { this.flash('اختار المنطقة.', 'err'); return; }
+    } else if (ch === 'delivery' && isHold) {
+      if (!this.custPhone().trim()) { this.flash('اكتب موبايل العميل لحفظ المسودة.', 'err'); return; }
+      if (!this.address().trim()) { this.flash('اكتب العنوان لحفظ المسودة.', 'err'); return; }
     }
 
     this.busy.set(true);
-    const req = this.buildRequest();
+    const req = this.buildRequest(isHold);
     if (this.shift()) req.seq = await this.nextSeq(ch);
     const local: PosOrder = {
-      id: 0, seq: req.seq, no: `${this.seqPrefix(ch)}${this.shift()?.id ?? ''}-${req.seq ?? ''}`, clientRef: req.clientRef, ch, src: 'pos', st: 4,
-      pay: req.payment, paid: ch === 'takeaway', sub: this.subtotal(), disc: 0, fee: this.deliveryFee(), svc: this.serviceCharge(),
+      id: 0, seq: req.seq, no: `${this.seqPrefix(ch)}${this.shift()?.id ?? ''}-${req.seq ?? ''}`, clientRef: req.clientRef, ch, src: 'pos', st: isHold ? 1 : 4, isHold,
+      scheduledFor: req.scheduledFor ?? null,
+      pay: req.payment, paid: !isHold && ch === 'takeaway', sub: this.subtotal(), disc: 0, fee: this.deliveryFee(), svc: this.serviceCharge(),
       total: this.total(), cust: req.customerName || (ch === 'takeaway' ? 'تيكاواي' : ch === 'dinein' ? 'صالة' : 'عميل دليفري'),
       phone: req.customerPhone, addr: req.address, zone: this.zone()?.n ?? null,
       tableId: req.tableId ?? null, table: this.tables().find(t => t.id === req.tableId)?.n ?? null,
@@ -854,10 +928,101 @@ export class PosComponent implements OnInit {
     this.clearCart();
     this.showCart.set(false);
     this.busy.set(false);
-    this.flash(`طلب ${this.seqLabel(order)} اتسجل.`, 'ok');
+    this.flash(isHold ? `اتحفظت المسودة ${this.seqLabel(order)}.` : `طلب ${this.seqLabel(order)} اتسجل.`, 'ok');
     if (ch === 'dinein' && order.tableId) this.markTable(order.tableId, order.id || null);
 
-    if (b.settings.autoPrint) await this.printNew(order);
+    if (!isHold && b.settings.autoPrint) await this.printNew(order);
+  }
+
+  /** فتح طلب قائم (مسودة/أونلاين/في التجهيز/ترابيزة) في السلة للتعديل وإعادة الإرسال للمطبخ. */
+  async startEditOrder(o: PosOrder): Promise<void> {
+    if (o.pending || o.st === 7 || o.st === 8 || o.st === 9 || o.settled) return;
+    try {
+      const full = await this.full(o);
+      this.tabOrder.set(null);
+      this.editingOrder.set(full);
+      this.channel.set(full.ch);
+      this.custName.set(full.cust && this.showCust(full) ? full.cust : '');
+      this.custPhone.set(full.phone ?? '');
+      this.address.set(full.addr ?? '');
+      this.zoneId.set(full.zoneId ?? null);
+      this.manualFee.set(full.zoneId ? null : (full.fee || null));
+      this.tableId.set(full.tableId ?? null);
+      this.notes.set(full.notes ?? '');
+      if (full.scheduledFor) {
+        const dt = new Date(full.scheduledFor);
+        const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        this.scheduledFor.set(localIso);
+        this.showSchedule.set(true);
+      } else {
+        this.scheduledFor.set('');
+        this.showSchedule.set(false);
+      }
+      const b = this.boot();
+      const lines: PosCartLine[] = (full.lines ?? []).map(l => {
+        const prod = b?.menu.products.find(p => p.id === l.pid);
+        const mods: PosCartMod[] = (l.mods ?? []).map((modLabel, idx) => {
+          const cleanName = modLabel.replace(/\s*×\d+$/, '').trim();
+          const mid = l.modIds?.[idx];
+          const mg = b?.menu.modGroups.flatMap(g => g.o).find(m => (mid != null && m.id === mid) || m.n === cleanName);
+          return mg ? { id: mg.id, n: mg.n, p: mg.p } : null;
+        }).filter((x): x is PosCartMod => x !== null);
+        const prepObj = b?.menu.prepGroups.flatMap(g => g.o).find(po => (l.prepId != null && po.id === l.prepId) || (!!l.prep && po.n === l.prep));
+        return {
+          key: uid(),
+          productId: l.pid ?? prod?.id ?? 0,
+          name: l.n,
+          qty: l.q || 1,
+          unit: l.p,
+          grams: l.w ?? undefined,
+          variantId: l.vid ?? undefined,
+          prepId: prepObj?.id,
+          prepName: prepObj?.n ?? l.prep ?? undefined,
+          prepPrice: prepObj?.p,
+          prepFinal: prepObj?.f,
+          mods,
+          note: l.note ?? undefined,
+          total: l.t
+        };
+      });
+      this.cart.set(lines);
+      this.panel.set(null);
+      this.showCart.set(true);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async submitEdit(sendToKitchen: boolean): Promise<void> {
+    const o = this.editingOrder();
+    if (!o) return;
+    if (!this.cart().length) { this.flash('السلة فاضية.', 'warn'); return; }
+    this.busy.set(true);
+    try {
+      const req = this.buildRequest(!sendToKitchen);
+      const res = await firstValueFrom(this.api.put<{ order: PosOrder; modified: boolean }>(`orders/${o.id}`, {
+        customerName: req.customerName,
+        customerPhone: req.customerPhone,
+        address: req.address,
+        zoneId: req.zoneId,
+        deliveryFee: req.deliveryFee,
+        scheduledFor: req.scheduledFor,
+        notes: req.notes,
+        sendToKitchen,
+        items: req.items
+      }));
+      this.clearCart();
+      this.showCart.set(false);
+      this.flash(res.modified ? 'تم تعديل الطلب وإرساله للمطبخ.' : (sendToKitchen ? 'تم تأكيد الطلب وإرساله للمطبخ.' : 'تم حفظ التعديلات.'), 'ok');
+      if (sendToKitchen && this.boot()?.settings.autoPrint) {
+        await this.printer.print([{ blocks: this.printer.kitchenTicket(res.order, undefined, undefined, res.modified), target: this.kitchenTarget() }]);
+      }
+      if (this.panel() === 'orders') await this.loadOrders();
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   /** الطباعة حسب نوع الطلب: تيكاواي = تجهيز + فاتورة، دليفري وصالة = تجهيز بس. */
@@ -950,9 +1115,29 @@ export class PosComponent implements OnInit {
 
   // ===================== الطلبات =====================
 
-  async openOrders(scope: OrdersScope = this.ordersScope()): Promise<void> {
+  async openOrders(target?: OrdersScope | OrdersTab): Promise<void> {
     this.panel.set('orders');
-    this.ordersScope.set(scope);
+    if (target === 'delivery' || target === 'takeaway' || target === 'dinein') {
+      this.ordersTab.set(target);
+      if (target === 'delivery') this.deliverySubTab.set('new');
+    } else if (target === 'online') {
+      this.ordersTab.set('delivery');
+      this.deliverySubTab.set('new');
+    } else if (target === 'tables') {
+      this.ordersTab.set('dinein');
+    }
+    this.ordersPage.set(1);
+    await this.loadOrders();
+  }
+
+  async setOrdersTab(tab: OrdersTab): Promise<void> {
+    this.ordersTab.set(tab);
+    this.ordersPage.set(1);
+    await this.loadOrders();
+  }
+
+  async setDeliverySubTab(sub: DeliverySubTab): Promise<void> {
+    this.deliverySubTab.set(sub);
     this.ordersPage.set(1);
     await this.loadOrders();
   }
@@ -960,12 +1145,20 @@ export class PosComponent implements OnInit {
   async loadOrders(): Promise<void> {
     this.ordersLoading.set(true);
     try {
-      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', {
-        scope: this.ordersScope(), page: this.ordersPage(), size: 15, q: this.ordersQuery().trim() || null
+      const fromIso = this.ordersFrom() ? new Date(this.ordersFrom()).toISOString() : null;
+      const toIso = this.ordersTo() ? new Date(this.ordersTo()).toISOString() : null;
+      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number; counts?: { new: number; preparing: number; ontheway: number; completed?: number } }>('orders', {
+        channel: this.ordersTab(),
+        subTab: this.ordersTab() === 'delivery' ? this.deliverySubTab() : null,
+        from: fromIso,
+        to: toIso,
+        page: this.ordersPage(),
+        size: 15,
+        q: this.ordersQuery().trim() || null
       }));
       this.orders.set(res.items);
       this.ordersTotal.set(res.total);
-      if (this.ordersScope() === 'online') this.onlineCount.set(res.items.filter(o => o.st < 4).length);
+      if (res.counts) this.deliveryCounts.set(res.counts);
     } catch (e) {
       this.orders.set([]);
       this.flash(PosApiService.error(e).message, 'err');
@@ -1021,23 +1214,38 @@ export class PosComponent implements OnInit {
 
   openAssign(o: PosOrder): void {
     this.selectedOrder.set(o);
+    this.assignPin.set('');
+    this.assignError.set('');
+    this.assignManager.set(this.managers()[0]?.id ?? null);
+    if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('assign');
   }
 
   async assignDriver(driverId: number): Promise<void> {
     const o = this.selectedOrder();
     if (!o) return;
+    const isReassign = !!o.driverId && o.driverId !== driverId;
+    const isManager = this.user()?.isManager;
+    if (isReassign && !isManager && (!this.assignManager() || this.assignPin().length < 4)) {
+      this.assignError.set('تغيير الطيار محتاج PIN المدير.');
+      return;
+    }
     this.busy.set(true);
+    this.assignError.set('');
     try {
-      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, { driverId }));
-      this.flash('خرج مع ' + (res.driver ?? ''), 'ok');
-      // فاتورة الدليفري بتطلع وقت خروج الطيار
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, {
+        driverId,
+        managerId: isReassign && !isManager ? this.assignManager() : null,
+        managerPin: isReassign && !isManager ? this.assignPin() : null
+      }));
+      this.flash(isReassign ? 'اتغيّر الطيار إلى ' + (res.driver ?? '') : 'خرج مع ' + (res.driver ?? ''), 'ok');
       const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
       if (pr.error) this.flash(pr.error, 'warn');
       this.panel.set('orders');
       this.replaceOrder(res);
+      await this.loadOrders();
     } catch (e) {
-      this.flash(PosApiService.error(e).message, 'err');
+      this.assignError.set(PosApiService.error(e).message);
     } finally {
       this.busy.set(false);
     }
@@ -1135,11 +1343,25 @@ export class PosComponent implements OnInit {
   // ===================== الطيارين =====================
 
   async openDrivers(): Promise<void> {
+    this.showDriverMenu.set(false);
     this.panel.set('drivers');
     try {
       this.drivers.set(await firstValueFrom(this.api.get<PosDriverRow[]>('drivers')));
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
+    }
+  }
+
+  async driverReturn(d: PosDriverRow): Promise<void> {
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ count: number }>(`drivers/${d.id}/return`, {}));
+      this.flash(`تم تسجيل عودة ${d.n} وتسليم ${res.count} أوردر.`, 'ok');
+      await this.openDrivers();
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
     }
   }
 
@@ -1152,21 +1374,59 @@ export class PosComponent implements OnInit {
     }
   }
 
-  async settle(): Promise<void> {
+  openConfirmSettle(): void {
+    this.settlePin.set('');
+    this.settleError.set('');
+    this.settleManager.set(this.managers()[0]?.id ?? null);
+    if (!this.staff().length) void this.loadStaffQuiet();
+    this.panel.set('confirm-settle');
+  }
+
+  async confirmSettle(): Promise<void> {
     const st = this.statement();
     if (!st) return;
-    const c = this.currency();
-    if (!confirm(`تسوية ${st.driverName}:\nيسلّم ${st.cashCollected} ${c} كاش\nعمولته ${st.commission} ${c} من الدرج\nالصافي ${st.netToDrawer} ${c}\nتأكد؟`)) return;
+    const isManager = this.user()?.isManager;
+    if (!isManager && (!this.settleManager() || this.settlePin().length < 4)) {
+      this.settleError.set('التسوية محتاجة موافقة المدير (الـ PIN بتاعه).');
+      return;
+    }
     this.busy.set(true);
+    this.settleError.set('');
     try {
-      const res = await firstValueFrom(this.api.post<any>(`drivers/${st.driverId}/settle`, {}));
+      const res = await firstValueFrom(this.api.post<any>(`drivers/${st.driverId}/settle`, {
+        managerId: isManager ? null : this.settleManager(),
+        managerPin: isManager ? null : this.settlePin()
+      }));
       await this.printer.print([{ blocks: this.printer.settlementSlip(res, this.boot()!) }]);
       this.flash('التسوية اتعملت. صفحة الطيار بقت فاضية.', 'ok');
       await this.openDrivers();
     } catch (e) {
-      this.flash(PosApiService.error(e).message, 'err');
+      this.settleError.set(PosApiService.error(e).message);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  async openDriverLogs(): Promise<void> {
+    this.showDriverMenu.set(false);
+    this.panel.set('driver-logs');
+    await this.loadDriverLogs();
+  }
+
+  async loadDriverLogs(): Promise<void> {
+    this.driverLogsLoading.set(true);
+    try {
+      const res = await firstValueFrom(this.api.get<{ items: any[]; shifts: any[] }>('drivers/logs', {
+        shiftId: this.driverLogShiftId(),
+        from: this.driverLogFrom() ? new Date(this.driverLogFrom()).toISOString() : null,
+        to: this.driverLogTo() ? new Date(this.driverLogTo()).toISOString() : null
+      }));
+      this.driverLogs.set(res.items ?? []);
+      this.driverLogShifts.set(res.shifts ?? []);
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.driverLogsLoading.set(false);
     }
   }
 
@@ -1224,7 +1484,51 @@ export class PosComponent implements OnInit {
     return Number.isFinite(n) ? n : null;
   }
 
+  onPhoneInput(val: string): void {
+    this.custPhone.set(val);
+    if (this.phoneSearchTimer) clearTimeout(this.phoneSearchTimer);
+    const term = (val || '').trim();
+    if (term.length < 2 || !this.online()) {
+      this.customerSuggestions.set([]);
+      this.showCustDropdown.set(false);
+      return;
+    }
+    this.phoneSearchTimer = setTimeout(async () => {
+      try {
+        const list = await firstValueFrom(this.api.get<PosCustomerSuggestion[]>('customers/search', { q: term }));
+        this.customerSuggestions.set(list ?? []);
+        this.showCustDropdown.set((list ?? []).length > 0);
+      } catch {
+        this.customerSuggestions.set([]);
+      }
+    }, 250);
+  }
+
+  pickCustomer(c: PosCustomerSuggestion): void {
+    this.custPhone.set(c.phone);
+    if (c.name) this.custName.set(c.name);
+    if (c.address) this.address.set(c.address);
+    if (c.zoneId && this.boot()?.zones.some(z => z.id === c.zoneId)) {
+      this.zoneId.set(c.zoneId);
+      this.manualFee.set(null);
+    } else if (c.deliveryFee != null && c.deliveryFee > 0) {
+      this.manualFee.set(c.deliveryFee);
+    }
+    this.showCustDropdown.set(false);
+  }
+
+  onAddressInput(val: string): void {
+    this.address.set(val);
+    if (this.zoneId() || !val) return;
+    const match = this.boot()?.zones.find(z => z.n && val.includes(z.n));
+    if (match) {
+      this.zoneId.set(match.id);
+      this.manualFee.set(null);
+    }
+  }
+
   async lookupCustomer(): Promise<void> {
+    setTimeout(() => this.showCustDropdown.set(false), 180);
     const phone = this.custPhone().trim();
     if (phone.length < 8 || !this.online()) return;
     try {
@@ -1283,7 +1587,7 @@ export class PosComponent implements OnInit {
   onEscape(): void {
     const p = this.panel();
     if (!p || p === 'closed') return;
-    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' ? 'orders' : p === 'statement' ? 'drivers' : null);
+    this.panel.set(p === 'assign' || p === 'pay' || p === 'cancel' ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
   }
 
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }

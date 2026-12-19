@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../core/services/admin.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { VisitAnalytics, PeriodTraffic, DailyVisitChartPoint, HourlyTrafficPoint, TopVisitedPage, DeviceBreakdown } from '../../../core/models/models';
+import { VisitAnalytics, PeriodTraffic, SalesReport, WeightVarianceReport } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 
 @Component({
@@ -24,8 +24,17 @@ export class AdminAnalyticsComponent implements OnInit {
   }
 
   isLoading = signal<boolean>(false);
+  activeTab = signal<'overview' | 'sales' | 'traffic' | 'variance'>('overview');
   activePeriod = signal<'today' | 'week' | 'month'>('week');
   analytics = signal<VisitAnalytics | null>(null);
+  salesReport = signal<SalesReport | null>(null);
+  varianceReport = signal<WeightVarianceReport[]>([]);
+
+  maxSoldQuantity = computed<number>(() => {
+    const list = this.salesReport()?.topSellingProducts;
+    if (!list || list.length === 0) return 1;
+    return Math.max(...list.map(p => p.quantitySold), 1);
+  });
 
   // Selected period summary computed
   currentPeriodData = computed<PeriodTraffic | null>(() => {
@@ -65,6 +74,14 @@ export class AdminAnalyticsComponent implements OnInit {
 
   loadAnalytics(): void {
     this.isLoading.set(true);
+    this.adminService.getSalesReport().subscribe({
+      next: (s) => this.salesReport.set(s),
+      error: () => {}
+    });
+    this.adminService.getWeightVarianceReport().subscribe({
+      next: (v) => this.varianceReport.set(v || []),
+      error: () => {}
+    });
     this.adminService.getVisitAnalytics(this.activePeriod()).subscribe({
       next: (data) => {
         this.analytics.set(data);

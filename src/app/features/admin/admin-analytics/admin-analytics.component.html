@@ -6,8 +6,8 @@
         <i class="bi bi-activity"></i>
       </div>
       <div>
-        <h1 class="page-heading">الزيارات والتحليلات</h1>
-        <p class="page-sub">ملخص الزيارات ومعدل التحويل</p>
+        <h1 class="page-heading">التقارير والتحليلات</h1>
+        <p class="page-sub">لوحة ذكاء أعمال شاملة للمبيعات والزيارات والأوزان</p>
       </div>
     </div>
 
@@ -49,16 +49,69 @@
     </div>
   </header>
 
+  @if (!isLoading()) {
+    <!-- Unified Power BI Navigation Tabs -->
+    <nav class="bi-tabs-bar" role="tablist">
+      <button type="button" class="bi-tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
+        <i class="bi bi-grid-1x2-fill"></i><span>نظرة عامة</span>
+      </button>
+      <button type="button" class="bi-tab" [class.active]="activeTab() === 'sales'" (click)="activeTab.set('sales')">
+        <i class="bi bi-cash-coin"></i><span>المبيعات والأصناف</span>
+      </button>
+      <button type="button" class="bi-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
+        <i class="bi bi-activity"></i><span>الزيارات والتحويل</span>
+      </button>
+      <button type="button" class="bi-tab" [class.active]="activeTab() === 'variance'" (click)="activeTab.set('variance')">
+        <i class="bi bi-speedometer2"></i><span>فروق التوريد</span>
+      </button>
+    </nav>
+  }
+
   @if (isLoading()) {
     <app-loading-state
       mode="cards"
-      title="جاري تجهيز إحصائيات وتحليلات الزيارات..."
-      subtitle="يتم الآن حساب إجمالي الزيارات، الزوار الفريدين، ومعدلات تحويل الطلبات"
+      title="جاري تجهيز لوحة التقارير والتحليلات..."
+      subtitle="يتم الآن حساب المبيعات، الزيارات، ومعدلات التحويل وفروقات الأوزان"
       icon="bi-bar-chart-steps"
       [count]="4"
     ></app-loading-state>
   } @else if (analytics()) {
+    <!-- Unified Executive KPIs Strip (Visible in overview & sales) -->
+    @if ((activeTab() === 'overview' || activeTab() === 'sales') && salesReport(); as sr) {
+      <section class="bi-kpi-strip" aria-label="ملخص المبيعات">
+        <div class="bi-kpi bi-emerald">
+          <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
+          <div class="bi-kpi-body">
+            <span>إجمالي الإيرادات الفعلية</span>
+            <strong>{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+          </div>
+        </div>
+        <div class="bi-kpi bi-blue">
+          <div class="bi-kpi-ico"><i class="bi bi-check2-circle"></i></div>
+          <div class="bi-kpi-body">
+            <span>الطلبات الناجحة</span>
+            <strong>{{ sr.totalOrders - sr.cancelledOrdersCount }} <small>طلب</small></strong>
+          </div>
+        </div>
+        <div class="bi-kpi bi-cyan">
+          <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
+          <div class="bi-kpi-body">
+            <span>رسوم التوصيل</span>
+            <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+          </div>
+        </div>
+        <div class="bi-kpi bi-rose">
+          <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
+          <div class="bi-kpi-body">
+            <span>طلبات ملغية</span>
+            <strong>{{ sr.cancelledOrdersCount }} <small>ملغي</small></strong>
+          </div>
+        </div>
+      </section>
+    }
+
     <!-- 1. KPI Cards Grid: Daily, Weekly, Monthly, and Conversion Rate -->
+    @if (activeTab() === 'overview' || activeTab() === 'traffic') {
     <section class="kpi-cards-grid" aria-label="مؤشرات أداء الزيارات">
       <!-- Daily Visits Card -->
       <div class="kpi-card glass-panel card-blue" [class.highlighted]="activePeriod() === 'today'">
@@ -145,8 +198,10 @@
         </div>
       </div>
     </section>
+    }
 
     <!-- 2. Charts Section: Daily Trend & Hourly Peak Distribution -->
+    @if (activeTab() === 'overview' || activeTab() === 'traffic') {
     <section class="charts-section-grid">
       <!-- Daily Trend Chart (Last 14 Days) -->
       <div class="chart-card glass-panel">
@@ -301,5 +356,92 @@
         </div>
       </div>
     </section>
+    }
+
+    <!-- Top Selling Products Section (Merged from Reports) -->
+    @if ((activeTab() === 'overview' || activeTab() === 'sales') && salesReport(); as sr) {
+      <section class="sub-analytics-card glass-panel mb-3">
+        <div class="card-head-row mb-3">
+          <h2 class="card-title"><i class="bi bi-trophy-fill text-warning me-2"></i> الأصناف الأكثر مبيعاً</h2>
+          <span class="badge bg-warning-subtle text-warning-emphasis">{{ sr.topSellingProducts.length }} أصناف</span>
+        </div>
+        @if (sr.topSellingProducts.length > 0) {
+          <div class="bi-table-wrap">
+            <table class="bi-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>الصنف</th>
+                  <th>الكمية</th>
+                  <th>نسبة المبيعات</th>
+                  <th>الإيرادات</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (prod of sr.topSellingProducts; track prod.productId; let idx = $index) {
+                  <tr>
+                    <td><span class="bi-rank" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span></td>
+                    <td><strong>{{ prod.productNameAr }}</strong></td>
+                    <td>{{ prod.quantitySold }}</td>
+                    <td class="bi-prog-cell">
+                      <div class="bi-prog-track"><div class="bi-prog-fill" [style.width.%]="(prod.quantitySold / maxSoldQuantity()) * 100"></div></div>
+                    </td>
+                    <td><strong class="text-emerald">{{ prod.totalRevenue | number:'1.0-2' }} {{ currencySymbol }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-muted text-center py-3 mb-0">لا توجد مبيعات مسجلة حتى الآن.</p>
+        }
+      </section>
+    }
+
+    <!-- Weight Variance Table (Merged from Reports) -->
+    @if (activeTab() === 'variance') {
+      <section class="sub-analytics-card glass-panel mb-3">
+        <div class="card-head-row mb-3">
+          <h2 class="card-title"><i class="bi bi-speedometer2 text-primary me-2"></i> سجل فروقات الأوزان والقياسات</h2>
+          <span class="badge bg-primary-subtle text-primary">{{ varianceReport().length }} سجل</span>
+        </div>
+        @if (varianceReport().length > 0) {
+          <div class="bi-table-wrap">
+            <table class="bi-table">
+              <thead>
+                <tr>
+                  <th>رقم الطلب</th>
+                  <th>المنتج</th>
+                  <th>المقدّر</th>
+                  <th>الفعلي</th>
+                  <th>الفرق</th>
+                  <th>السعر النهائي</th>
+                  <th>التاريخ</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (v of varianceReport(); track v.orderId) {
+                  <tr>
+                    <td><strong>#{{ v.orderNumber }}</strong></td>
+                    <td>{{ v.productNameAr }}</td>
+                    <td class="text-muted">{{ v.estimatedWeightGrams }} جم</td>
+                    <td><strong>{{ v.actualWeightGrams }} جم</strong></td>
+                    <td>
+                      <span class="badge" [class.bg-success-subtle]="v.varianceGrams >= 0" [class.text-success]="v.varianceGrams >= 0" [class.bg-danger-subtle]="v.varianceGrams < 0" [class.text-danger]="v.varianceGrams < 0">
+                        {{ v.varianceGrams >= 0 ? '+' : '' }}{{ v.varianceGrams }} جم
+                      </span>
+                    </td>
+                    <td><strong>{{ v.finalPrice | number:'1.0-2' }} {{ currencySymbol }}</strong></td>
+                    <td class="text-muted">{{ v.orderDate | date:'MM/dd' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-muted text-center py-4 mb-0">لا توجد سجلات لفروق الأوزان حتى الآن.</p>
+        }
+      </section>
+    }
   }
 </div>
