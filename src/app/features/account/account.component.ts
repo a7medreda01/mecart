@@ -301,7 +301,7 @@ export class AccountComponent implements OnInit, OnDestroy {
       case 'Placed': return this.languageService.text('تم استلام الطلب', 'Order Placed');
       case 'AwaitingConfirmation': return this.languageService.text('بانتظار التأكيد', 'Awaiting Confirmation');
       case 'Confirmed': return this.languageService.text('تم التأكيد', 'Confirmed');
-      case 'Preparing': return this.languageService.text('قيد التجهيز والتعبئة 📦', 'Preparing 📦');
+      case 'Preparing': return this.languageService.text('قيد التجهيز', 'Preparing');
       case 'ReadyForPickup': return this.languageService.text('جاهز للاستلام', 'Ready for Pickup');
       case 'OutForDelivery': return this.languageService.text('خرج للتوصيل 🚚', 'Out for Delivery 🚚');
       case 'Completed': return this.languageService.text('تم التسليم بنجاح ✅', 'Completed ✅');

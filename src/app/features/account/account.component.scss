@@ -1774,3 +1774,111 @@
   &.wallet { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
   &.cod { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 }
+
+/* ===== Polished Order Details Modal & Driver Card ===== */
+.driver-info-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.driver-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.driver-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--primary-color, #0e8f82) 12%, #fff);
+  color: var(--primary-color, #0e8f82);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.driver-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.driver-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.driver-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.driver-name {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.driver-time {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.driver-phone-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--primary-color, #0e8f82);
+    color: var(--primary-color, #0e8f82);
+    background: #f0fdfa;
+  }
+}
+
+.order-details-modal .modal-info-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.order-details-modal .status-banner {
+  border-radius: 12px;
+  padding: 10px 14px;
+}

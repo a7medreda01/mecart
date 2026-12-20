@@ -524,18 +524,22 @@
 
           <!-- Driver (out for delivery) -->
           @if (selectedOrder()!.driverName && selectedOrder()!.orderType !== 'Pickup') {
-            <div class="modal-info-tile mb-3">
-              <i class="bi bi-scooter text-primary fs-5 me-2"></i>
-              <div class="flex-grow-1">
-                <span class="tile-label d-block text-muted small">{{ languageService.text('مندوب التوصيل', 'Your Driver') }}</span>
-                <strong class="tile-val">{{ selectedOrder()!.driverName }}</strong>
-                @if (selectedOrder()!.outForDeliveryAt) {
-                  <span class="text-muted small d-block">{{ languageService.text('خرج الساعة', 'Left at') }} {{ selectedOrder()!.outForDeliveryAt | date:'shortTime' }}</span>
-                }
+            <div class="driver-info-card mb-3">
+              <div class="driver-main">
+                <div class="driver-avatar"><i class="bi bi-scooter"></i></div>
+                <div class="driver-text">
+                  <span class="driver-label">{{ languageService.text('مندوب التوصيل', 'Your Driver') }}</span>
+                  <div class="driver-name-row">
+                    <strong class="driver-name">{{ selectedOrder()!.driverName }}</strong>
+                    @if (selectedOrder()!.outForDeliveryAt) {
+                      <span class="driver-time">{{ languageService.text('خرج', 'Left') }} {{ selectedOrder()!.outForDeliveryAt | date:'shortTime' }}</span>
+                    }
+                  </div>
+                </div>
               </div>
               @if (selectedOrder()!.driverPhone) {
-                <a class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" [href]="'tel:' + selectedOrder()!.driverPhone" dir="ltr">
-                  <i class="bi bi-telephone-fill"></i> {{ selectedOrder()!.driverPhone }}
+                <a class="driver-phone-pill" [href]="'tel:' + selectedOrder()!.driverPhone" dir="ltr">
+                  {{ selectedOrder()!.driverPhone }}
                 </a>
               }
             </div>
