@@ -202,6 +202,14 @@ export class PosComponent implements OnInit {
   readonly printerSettings = signal<PrinterSettings>(this.printer.settings);
   readonly agent = signal<AgentStatus | null>(null);
   readonly agentChecking = signal(false);
+  readonly cashierCustomMode = signal(false);
+  readonly kitchenCustomMode = signal(false);
+  readonly detectedPrinters = computed(() => {
+    const raw = this.agent()?.printers ?? [];
+    const printers = raw.filter(p => !/onenote|xps document writer|microsoft print to pdf|fax/i.test(p));
+    const ports = this.agent()?.ports ?? [];
+    return { printers, ports };
+  });
 
   // ===================== محسوبات =====================
 
@@ -1199,22 +1207,22 @@ export class PosComponent implements OnInit {
     if (res.error) this.flash(res.error, 'warn');
   }
 
-  /** هدف طابعة المطبخ: إعداد الجهاز أولاً، وإلا إعداد الفرع من لوحة التحكم. */
+  /** هدف طابعة المطبخ: يتبع إعدادات الفرع (لو له طابعة منفصلة يسمح باختيارها من الجهاز). */
   private kitchenTarget(): string {
+    const br = this.boot()?.branch;
+    if (br?.kitchenPrinterMode !== 'agent') return 'device';
     const ps = this.printer.settings;
     if (ps.kitchenMode === 'agent' && ps.kitchenTarget?.trim()) return ps.kitchenTarget.trim();
-    if (ps.kitchenMode === 'same') return 'device';
-    const br = this.boot()?.branch;
-    return br?.kitchenPrinterMode === 'agent' && br.kitchenPrinterAddress ? br.kitchenPrinterAddress : 'device';
+    return br.kitchenPrinterAddress || 'device';
   }
 
   /** هدف طابعة المطبخ الحي داخل نافذة الإعدادات (للتجربة قبل الحفظ/الإغلاق). */
   resolvedKitchenTarget(): string | undefined {
+    const br = this.boot()?.branch;
+    if (br?.kitchenPrinterMode !== 'agent') return undefined;
     const ps = this.printerSettings();
     if (ps.kitchenMode === 'agent' && ps.kitchenTarget?.trim()) return ps.kitchenTarget.trim();
-    if (ps.kitchenMode === 'same') return undefined;
-    const br = this.boot()?.branch;
-    return br?.kitchenPrinterMode === 'agent' && br.kitchenPrinterAddress ? br.kitchenPrinterAddress : undefined;
+    return br.kitchenPrinterAddress || undefined;
   }
 
   private markTable(tableId: number, orderId: number | null): void {
@@ -1768,12 +1776,51 @@ export class PosComponent implements OnInit {
   // ===================== الطابعة =====================
 
   openPrinter(): void {
-    this.printerSettings.set(this.printer.settings);
+    const cur = this.printer.settings;
+    this.printerSettings.set(this.isDesktopApp ? { ...cur, mode: 'agent' } : cur);
     this.agent.set(null);
+    this.cashierCustomMode.set(false);
+    this.kitchenCustomMode.set(false);
     this.panel.set('printer');
     if (this.printerSettings().mode === 'agent' || this.isDesktopApp) {
       void this.findAgent();
     }
+  }
+
+  onCashierPrinterSelect(val: string): void {
+    if (val === '__custom__') {
+      this.cashierCustomMode.set(true);
+      return;
+    }
+    this.cashierCustomMode.set(false);
+    this.updatePrinter({ target: val });
+  }
+
+  onKitchenPrinterSelect(val: string): void {
+    if (val === '__inherit__') {
+      this.kitchenCustomMode.set(false);
+      this.updatePrinter({ kitchenMode: 'inherit', kitchenTarget: '' });
+      return;
+    }
+    if (val === '__custom__') {
+      this.kitchenCustomMode.set(true);
+      this.updatePrinter({ kitchenMode: 'agent' });
+      return;
+    }
+    this.kitchenCustomMode.set(false);
+    this.updatePrinter({ kitchenMode: 'agent', kitchenTarget: val });
+  }
+
+  cashierSelectValue(): string {
+    if (this.cashierCustomMode()) return '__custom__';
+    return this.printerSettings().target ?? '';
+  }
+
+  kitchenSelectValue(): string {
+    if (this.kitchenCustomMode()) return '__custom__';
+    const ps = this.printerSettings();
+    if (ps.kitchenMode === 'agent' && ps.kitchenTarget) return ps.kitchenTarget;
+    return '__inherit__';
   }
 
   updatePrinter(patch: Partial<PrinterSettings>): void {
@@ -1788,8 +1835,15 @@ export class PosComponent implements OnInit {
 
   async findAgent(): Promise<void> {
     this.agentChecking.set(true);
-    this.agent.set(await this.printer.agentStatus(this.printerSettings().agentUrl));
+    const status = await this.printer.agentStatus(this.printerSettings().agentUrl);
+    this.agent.set(status);
     this.agentChecking.set(false);
+    const det = this.detectedPrinters();
+    const known = new Set([...det.printers, ...det.ports]);
+    const cTarget = this.printerSettings().target?.trim();
+    if (cTarget && !known.has(cTarget)) this.cashierCustomMode.set(true);
+    const kTarget = this.printerSettings().kitchenTarget?.trim();
+    if (this.printerSettings().kitchenMode === 'agent' && kTarget && !known.has(kTarget)) this.kitchenCustomMode.set(true);
   }
 
   async testPrint(target?: string): Promise<void> {

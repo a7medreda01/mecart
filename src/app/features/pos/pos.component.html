@@ -1059,91 +1059,92 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-label="الطابعة">
       <div class="sheet-head"><h2><i class="bi bi-printer"></i> الطابعة</h2><button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button></div>
       <div class="sheet-body">
-        <div class="group"><h3>طابعة الفواتير على الجهاز ده</h3>
-          <div class="chips col">
-            <button class="chip big" [class.on]="printerSettings().mode === 'browser'" (click)="updatePrinter({ mode: 'browser' })">
-              طابعة الجهاز (من غير برامج)
-              <small>المتصفح بيطبع على الطابعة الافتراضية. مناسبة لطابعة USB متوصلة بالجهاز.</small>
-            </button>
-            <button class="chip big" [class.on]="printerSettings().mode === 'agent'" (click)="updatePrinter({ mode: 'agent' })">
-              برنامج الطباعة
-              <small>لطابعة واي فاي أو بلوتوث، أو عشان الطباعة تطلع من غير ما تدوس "طباعة".</small>
-            </button>
-          </div>
-        </div>
-        <div class="group"><h3>عرض الورق</h3>
-          <div class="chips">
-            <button class="chip" [class.on]="printerSettings().width === 80" (click)="updatePrinter({ width: 80 })">80 مم</button>
-            <button class="chip" [class.on]="printerSettings().width === 58" (click)="updatePrinter({ width: 58 })">58 مم</button>
-          </div>
-        </div>
-        @if (printerSettings().mode === 'agent') {
-          <div class="group"><h3>طابعة الكاشير (الفواتير)</h3>
-            @if (!isDesktopApp) {
-              <div class="agent-dl">
-                <a class="btn sm primary full" href="/downloads/PrintAgent.zip" download="MeCartPrintAgent.zip">
-                  <i class="bi bi-download"></i> تحميل برنامج الطباعة (Windows)
-                </a>
-                <details class="agent-guide">
-                  <summary><i class="bi bi-info-circle"></i> طريقة التشغيل والربط (مرة واحدة)</summary>
-                  <ol>
-                    <li>فك الضغط وشغّل <strong>MeCartPrintAgent.exe</strong> (لو ظهر تحذير ويندوز اضغط <strong>More info</strong> ثم <strong>Run anyway</strong>).</li>
-                    <li>سيب الشباك الأسود مفتوح، ثم اضغط هنا <strong>«دوّر على البرنامج والطابعات»</strong> واختار الطابعة.</li>
-                    <li><strong>للتشغيل تلقائياً مع الويندوز:</strong> اضغط <code>Win + R</code> واكتب <code>shell:startup</code> وحط اختصار (Shortcut) للبرنامج جوه الفولدر.</li>
-                  </ol>
-                </details>
-              </div>
-            }
-            <button class="btn full" [disabled]="agentChecking()" (click)="findAgent()">{{ agentChecking() ? 'بدوّر…' : 'دوّر على البرنامج والطابعات' }}</button>
-            @if (agent(); as a) {
-              @if (a.ok) {
-                <p class="ok-text">البرنامج شغال ✓</p>
-                @if (a.printers?.length || a.ports?.length) {
-                  <div class="chips col">
-                    @for (pr of a.printers ?? []; track pr) { <button class="chip" [class.on]="printerSettings().target === pr" (click)="updatePrinter({ target: pr })">{{ pr }}</button> }
-                    @for (pt of a.ports ?? []; track pt) { <button class="chip" [class.on]="printerSettings().target === pt" (click)="updatePrinter({ target: pt })">{{ pt }} <small>بلوتوث/سيريال</small></button> }
-                  </div>
-                }
-              } @else {
-                <p class="error">البرنامج مش شغال على الجهاز ده. شغّله أو استخدم طابعة الجهاز.</p>
-              }
-            }
-            <label class="field"><span>أو اكتب عنوان طابعة الكاشير (IP للواي فاي، أو COM، أو اسم الطابعة)</span>
-              <input type="text" dir="ltr" placeholder="192.168.1.50 أو COM5" [ngModel]="printerSettings().target" (ngModelChange)="updatePrinter({ target: $event })" />
-            </label>
+        @if (!isDesktopApp) {
+          <div class="switch small">
+            <button type="button" [class.on]="printerSettings().mode === 'browser'" (click)="updatePrinter({ mode: 'browser' })"><i class="bi bi-globe"></i> طابعة المتصفح</button>
+            <button type="button" [class.on]="printerSettings().mode === 'agent'" (click)="updatePrinter({ mode: 'agent' }); findAgent()"><i class="bi bi-printer"></i> برنامج الطباعة</button>
           </div>
         }
-        <div class="group">
-          <h3>طابعة المطبخ (بون التجهيز)</h3>
+
+        <div class="pr-bar">
           <div class="chips">
-            <button class="chip" [class.on]="!printerSettings().kitchenMode || printerSettings().kitchenMode === 'inherit'" (click)="updatePrinter({ kitchenMode: 'inherit' })">إعدادات الفرع</button>
-            <button class="chip" [class.on]="printerSettings().kitchenMode === 'same'" (click)="updatePrinter({ kitchenMode: 'same' })">نفس طابعة الكاشير</button>
-            <button class="chip" [class.on]="printerSettings().kitchenMode === 'agent'" (click)="updatePrinter({ kitchenMode: 'agent' })">طابعة منفصلة</button>
+            <button type="button" class="chip" [class.on]="printerSettings().width === 80" (click)="updatePrinter({ width: 80 })">80 مم</button>
+            <button type="button" class="chip" [class.on]="printerSettings().width === 58" (click)="updatePrinter({ width: 58 })">58 مم</button>
           </div>
-          @if (!printerSettings().kitchenMode || printerSettings().kitchenMode === 'inherit') {
-            <p class="muted small">
-              @if (boot()?.branch?.kitchenPrinterMode === 'agent') { بون التجهيز بيروح لـ {{ boot()?.branch?.kitchenPrinterAddress }} (من إعدادات الفرع). }
-              @else { مفيش طابعة مطبخ منفصلة في إعدادات الفرع، بون التجهيز بيطلع من طابعة الكاشير. }
-            </p>
-          } @else if (printerSettings().kitchenMode === 'same') {
-            <p class="muted small">بون التجهيز هيطلع على نفس طابعة الكاشير.</p>
-          } @else {
-            @if (agent()?.ok && (agent()?.printers?.length || agent()?.ports?.length)) {
-              <div class="chips col">
-                @for (pr of agent()?.printers ?? []; track pr) { <button class="chip" [class.on]="printerSettings().kitchenTarget === pr" (click)="updatePrinter({ kitchenTarget: pr })">{{ pr }}</button> }
-                @for (pt of agent()?.ports ?? []; track pt) { <button class="chip" [class.on]="printerSettings().kitchenTarget === pt" (click)="updatePrinter({ kitchenTarget: pt })">{{ pt }} <small>بلوتوث/سيريال</small></button> }
-              </div>
-            }
-            <label class="field"><span>عنوان طابعة المطبخ (IP للواي فاي، أو COM، أو اسم الطابعة)</span>
-              <input type="text" dir="ltr" placeholder="192.168.1.51 أو COM6" [ngModel]="printerSettings().kitchenTarget" (ngModelChange)="updatePrinter({ kitchenTarget: $event })" />
-            </label>
+          @if (printerSettings().mode === 'agent') {
+            <div class="pr-status-wrap">
+              @if (agent(); as a) {
+                <span class="pr-status" [class.ok]="a.ok" [class.off]="!a.ok">
+                  <i class="bi" [class.bi-check-circle-fill]="a.ok" [class.bi-x-circle-fill]="!a.ok"></i>
+                  {{ a.ok ? 'متصل' : 'غير متصل' }}
+                </span>
+              }
+              <button type="button" class="btn sm" [disabled]="agentChecking()" (click)="findAgent()" title="تحديث قائمة الطابعات">
+                <i class="bi bi-arrow-clockwise" [class.spin]="agentChecking()"></i>
+              </button>
+            </div>
           }
-          <button class="btn" (click)="testPrint(resolvedKitchenTarget())"><i class="bi bi-printer"></i> تجربة طابعة المطبخ</button>
         </div>
+
+        @if (!isDesktopApp && printerSettings().mode === 'agent' && agent() && !agent()?.ok) {
+          <div class="agent-dl">
+            <a class="btn sm primary full" href="/downloads/PrintAgent.zip" download="MeCartPrintAgent.zip">
+              <i class="bi bi-download"></i> تحميل برنامج الطباعة (Windows)
+            </a>
+            <details class="agent-guide">
+              <summary><i class="bi bi-info-circle"></i> طريقة التشغيل والربط (مرة واحدة)</summary>
+              <ol>
+                <li>فك الضغط وشغّل <strong>MeCartPrintAgent.exe</strong> (لو ظهر تحذير اضغط <strong>More info</strong> ثم <strong>Run anyway</strong>).</li>
+                <li>سيب الشباك الأسود مفتوح، ثم اضغط زر التحديث <strong>↻</strong> فوق.</li>
+                <li><strong>للتشغيل مع الويندوز:</strong> اضغط <code>Win + R</code> واكتب <code>shell:startup</code> وحط اختصار للبرنامج جوه الفولدر.</li>
+              </ol>
+            </details>
+          </div>
+        }
+
+        @if (printerSettings().mode === 'agent') {
+          <div class="group">
+            <h3>طابعة الكاشير (الفواتير)</h3>
+            <div class="pr-row">
+              <select [ngModel]="cashierSelectValue()" (ngModelChange)="onCashierPrinterSelect($event)" aria-label="طابعة الكاشير">
+                <option value="">اختر الطابعة…</option>
+                @for (pr of detectedPrinters().printers; track pr) { <option [value]="pr">{{ pr }}</option> }
+                @for (pt of detectedPrinters().ports; track pt) { <option [value]="pt">{{ pt }} (بلوتوث / سيريال)</option> }
+                <option value="__custom__">عنوان يدوي (IP / COM)…</option>
+              </select>
+              <button type="button" class="btn sm" (click)="testPrint()"><i class="bi bi-printer"></i> تجربة</button>
+            </div>
+            @if (cashierCustomMode()) {
+              <input type="text" dir="ltr" placeholder="مثال: 192.168.1.50 أو COM5" [ngModel]="printerSettings().target" (ngModelChange)="updatePrinter({ target: $event })" />
+            }
+          </div>
+
+          @if (boot()?.branch?.kitchenPrinterMode === 'agent') {
+            <div class="group">
+              <h3>طابعة التجهيز (المطبخ)</h3>
+              <div class="pr-row">
+                <select [ngModel]="kitchenSelectValue()" (ngModelChange)="onKitchenPrinterSelect($event)" aria-label="طابعة التجهيز">
+                  <option value="__inherit__">إعداد الفرع{{ boot()?.branch?.kitchenPrinterAddress ? ': ' + boot()!.branch.kitchenPrinterAddress : '' }}</option>
+                  @for (pr of detectedPrinters().printers; track pr) { <option [value]="pr">{{ pr }}</option> }
+                  @for (pt of detectedPrinters().ports; track pt) { <option [value]="pt">{{ pt }} (بلوتوث / سيريال)</option> }
+                  <option value="__custom__">عنوان يدوي (IP / COM)…</option>
+                </select>
+                <button type="button" class="btn sm" (click)="testPrint(resolvedKitchenTarget())"><i class="bi bi-printer"></i> تجربة</button>
+              </div>
+              @if (kitchenCustomMode()) {
+                <input type="text" dir="ltr" placeholder="مثال: 192.168.1.51 أو COM6" [ngModel]="printerSettings().kitchenTarget" (ngModelChange)="updatePrinter({ kitchenTarget: $event })" />
+              }
+            </div>
+          } @else {
+            <p class="pr-note"><i class="bi bi-info-circle"></i> بون التجهيز يطبع على نفس طابعة الكاشير.</p>
+          }
+        }
       </div>
-      <div class="sheet-foot two">
-        <button class="btn big" (click)="testPrint()">تجربة الكاشير</button>
-        <button class="btn primary big" (click)="savePrinter()">حفظ</button>
+      <div class="sheet-foot" [class.two]="printerSettings().mode !== 'agent'">
+        @if (printerSettings().mode !== 'agent') {
+          <button type="button" class="btn big" (click)="testPrint()">طباعة تجربة</button>
+        }
+        <button type="button" class="btn primary big" [class.full]="printerSettings().mode === 'agent'" (click)="savePrinter()">حفظ</button>
       </div>
     </div>
   }
