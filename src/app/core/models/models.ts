@@ -356,6 +356,8 @@ export interface DeliveryZone {
   city: string;
   parentZoneId?: number;
   parentZoneName?: string;
+  branchId?: number | null;
+  branchName?: string | null;
   level: ZoneLevel;
   neighborhoodKeywords: string;
   deliveryFee: number;

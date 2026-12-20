@@ -99,7 +99,12 @@
                     <span class="text-muted small">({{ zone.nameEn }})</span>
                   }
                 </div>
-                <div class="text-muted small mt-1">{{ zone.city }}</div>
+                <div class="text-muted small mt-1 d-flex align-items-center gap-2 flex-wrap">
+                  <span>{{ zone.city }}</span>
+                  @if (branches().length > 0 && branchNameOf(zone)) {
+                    <span class="parent-badge"><i class="bi bi-shop me-1"></i>{{ branchNameOf(zone) }}</span>
+                  }
+                </div>
               </td>
               <td>
                 @if (zone.parentZoneName) {
@@ -183,10 +188,17 @@
             </div>
           </div>
 
-          @if (zone.parentZoneName) {
-            <div class="parent-zone-row">
-              <span class="text-muted small">تابعة لـ:</span>
-              <span class="parent-badge ms-1">{{ zone.parentZoneName }}</span>
+          @if (zone.parentZoneName || (branches().length > 0 && branchNameOf(zone))) {
+            <div class="parent-zone-row d-flex align-items-center gap-2 flex-wrap">
+              @if (zone.parentZoneName) {
+                <span>
+                  <span class="text-muted small">تابعة لـ:</span>
+                  <span class="parent-badge ms-1">{{ zone.parentZoneName }}</span>
+                </span>
+              }
+              @if (branches().length > 0 && branchNameOf(zone)) {
+                <span class="parent-badge"><i class="bi bi-shop me-1"></i>{{ branchNameOf(zone) }}</span>
+              }
             </div>
           }
         </div>
@@ -245,6 +257,17 @@
                 </select>
               </div>
             </div>
+
+            @if (branches().length > 0) {
+              <div class="form-group mt-2">
+                <label><i class="bi bi-shop me-1 text-primary"></i> الفرع المسؤول عن التوصيل</label>
+                <select class="form-control" [(ngModel)]="zoneForm.branchId">
+                  @for (b of branches(); track b.id) {
+                    <option [ngValue]="b.id">{{ b.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
           <!-- Section 2: Delivery Pricing & Time (Compact 3-Columns) -->

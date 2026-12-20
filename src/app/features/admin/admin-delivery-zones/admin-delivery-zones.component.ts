@@ -25,6 +25,7 @@ export class AdminDeliveryZonesComponent implements OnInit {
   }
 
   zones = signal<DeliveryZone[]>([]);
+  branches = signal<{ id: number; name: string; isActive: boolean }[]>([]);
   isLoading = signal<boolean>(false);
   searchQuery = signal<string>('');
 
@@ -37,6 +38,7 @@ export class AdminDeliveryZonesComponent implements OnInit {
       (z.nameEn && z.nameEn.toLowerCase().includes(q)) ||
       (z.city && z.city.toLowerCase().includes(q)) ||
       (z.parentZoneName && z.parentZoneName.toLowerCase().includes(q)) ||
+      (this.branchNameOf(z).toLowerCase().includes(q)) ||
       (z.neighborhoodKeywords && z.neighborhoodKeywords.toLowerCase().includes(q))
     );
   });
@@ -50,6 +52,7 @@ export class AdminDeliveryZonesComponent implements OnInit {
     nameEn: '',
     city: '',
     parentZoneId: null as number | null,
+    branchId: null as number | null,
     level: 'Sub' as 'Macro' | 'Sub' | 'Micro',
     neighborhoodKeywords: '',
     deliveryFee: 25,
@@ -61,6 +64,18 @@ export class AdminDeliveryZonesComponent implements OnInit {
 
   ngOnInit() {
     this.loadZones();
+    this.loadBranches();
+  }
+
+  loadBranches() {
+    this.adminService.getBranches().subscribe({
+      next: res => this.branches.set(res?.items || []),
+      error: () => this.branches.set([])
+    });
+  }
+
+  branchNameOf(zone: DeliveryZone): string {
+    return zone.branchName || this.branches().find(b => b.id === zone.branchId)?.name || this.branches()[0]?.name || '';
   }
 
   readonly importingGovernorates = signal(false);
@@ -131,6 +146,7 @@ export class AdminDeliveryZonesComponent implements OnInit {
       nameEn: '',
       city: this.settingsService.settings().city || '',
       parentZoneId: null,
+      branchId: this.branches()[0]?.id ?? null,
       level: 'Micro',
       neighborhoodKeywords: '',
       deliveryFee: 25,
@@ -150,6 +166,7 @@ export class AdminDeliveryZonesComponent implements OnInit {
       nameEn: zone.nameEn || '',
       city: zone.city,
       parentZoneId: zone.parentZoneId || null,
+      branchId: zone.branchId ?? this.branches()[0]?.id ?? null,
       level: zone.level || 'Sub',
       neighborhoodKeywords: zone.neighborhoodKeywords,
       deliveryFee: zone.deliveryFee,

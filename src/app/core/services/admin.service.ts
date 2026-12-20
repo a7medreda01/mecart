@@ -149,6 +149,10 @@ export class AdminService {
     return this.api.get<DeliveryZone[]>('admin/delivery-zones');
   }
 
+  getBranches() {
+    return this.api.get<{ maxBranches: number; items: { id: number; name: string; isActive: boolean }[] }>('admin/restaurant/branches');
+  }
+
   addEgyptGovernorates(payload?: { package?: 'EG' | 'SA'; deliveryFee?: number; isActive?: boolean; updateExisting?: boolean }) {
     return this.api.post<number>('admin/delivery-zones/presets/egypt', payload ?? {});
   }
