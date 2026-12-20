@@ -197,7 +197,7 @@ export class PosComponent implements OnInit {
   readonly denoms = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
 
   // ===== يوم العمل (فتح / غلق اليوم) =====
-  readonly businessDay = signal<{ id: number; businessDate: string; openedAt: string; openedByName: string } | null>(null);
+  readonly businessDay = signal<{ id: number; displayNo?: number; businessDate: string; openedAt: string; openedByName: string } | null>(null);
   readonly daySummary = signal<any | null>(null);
   readonly dayCloseNote = signal('');
   readonly dayCloseWarn = signal('');
@@ -652,7 +652,8 @@ export class PosComponent implements OnInit {
     this.busy.set(true);
     try {
       const shift = await firstValueFrom(this.api.post<any>('shift/open', { openingCash: cash }));
-      this.boot.update(b => b ? { ...b, shift } : b);
+      if (shift?.businessDay) this.businessDay.set(shift.businessDay);
+      this.boot.update(b => b ? { ...b, shift, businessDay: shift?.businessDay ?? b.businessDay } : b);
       await this.store.saveBootstrap(this.boot()!);
       this.openingCash.set(null);
       this.view.set('sell');

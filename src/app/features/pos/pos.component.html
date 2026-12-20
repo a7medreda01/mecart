@@ -93,7 +93,7 @@
           </div>
         } @else {
           <div class="bday-banner open">
-            <span><i class="bi bi-calendar-event"></i> يوم عمل #{{ businessDay()!.id }} ({{ businessDay()!.businessDate }})</span>
+            <span><i class="bi bi-calendar-event"></i> يوم عمل #{{ businessDay()!.displayNo ?? businessDay()!.id }} ({{ businessDay()!.businessDate }})</span>
           </div>
         }
         <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
@@ -118,7 +118,7 @@
             </a>
           }
         </div>
-        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.id }} }</span>
+        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.displayNo ?? shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.displayNo ?? businessDay()!.id }} }</span>
       </div>
       <div class="status">
         <span class="net" [class.off]="!online()">{{ online() ? 'متصل' : 'أوفلاين' }}</span>
@@ -1080,7 +1080,7 @@
   @if (panel() === 'day-close') {
     <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق اليوم">
       <div class="sheet-head">
-        <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { — يوم #{{ businessDay()!.id }} }</h2>
+        <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { — يوم #{{ businessDay()!.displayNo ?? businessDay()!.id }} }</h2>
         <button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button>
       </div>
       <div class="sheet-body">

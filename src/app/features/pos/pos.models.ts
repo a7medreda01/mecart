@@ -37,6 +37,7 @@ export interface PosTable { id: number; n: string; s: number; order?: number | n
 
 export interface PosShift {
   id: number;
+  displayNo?: number;
   openedAt: string;
   openingCash: number;
   lastSeq: number;
@@ -48,6 +49,7 @@ export interface PosShift {
 
 export interface PosBusinessDay {
   id: number;
+  displayNo?: number;
   businessDate: string;
   openedAt: string;
   openedByName: string;
