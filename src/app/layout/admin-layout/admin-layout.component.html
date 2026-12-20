@@ -190,13 +190,13 @@
           <div class="account-menu-wrap">
             <button type="button" class="btn-account-pill" (click)="toggleAccountMenu()" aria-label="حسابي" title="إعدادات الحساب">
               <i class="bi bi-person-circle"></i>
-              <span class="acct-name">{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.username }}</span>
+              <span class="acct-name">{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.usernameOrPhone || 'حسابي' }}</span>
               <i class="bi bi-chevron-down acct-chev"></i>
             </button>
             @if (isAccountMenuOpen) {
               <div class="account-dropdown shadow-lg">
                 <div class="acct-head">
-                  <strong>{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.username }}</strong>
+                  <strong>{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.usernameOrPhone || 'حسابي' }}</strong>
                   @if (authService.currentAdmin()?.email) {
                     <small>{{ authService.currentAdmin()?.email }}</small>
                   }

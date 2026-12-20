@@ -449,11 +449,11 @@
             @if (gIdx === 0 && p.w && p.bc !== false && prepSplitMode()) {
               <div class="prep-splits">
                 @for (o of g.o; track o.id) {
-                  <div class="ps-row" [class.on]="(itemPrepSplits()[o.id] ?? 0) > 0">
+                  <div class="ps-row" [class.on]="(itemPrepSplits()[o.id] || 0) > 0">
                     <div class="ps-name">{{ o.n }} @if (o.p) { <small>{{ o.f ? '' : '+' }}{{ o.p | number:'1.0-2' }}</small> }</div>
                     <div class="qty">
                       <button type="button" (click)="changePrepSplit(o.id, -1)">−</button>
-                      <span>{{ itemPrepSplits()[o.id] ?? 0 }}</span>
+                      <span>{{ itemPrepSplits()[o.id] || 0 }}</span>
                       <button type="button" (click)="changePrepSplit(o.id, 1)">+</button>
                     </div>
                   </div>
