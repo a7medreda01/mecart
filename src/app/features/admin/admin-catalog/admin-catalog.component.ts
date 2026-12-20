@@ -40,6 +40,29 @@ export class AdminCatalogComponent implements OnInit {
     ...this.categories().map(c => ({ value: c.id, label: c.nameAr }))
   ]);
 
+  readonly expandedModifierIds = signal<number[]>([]);
+  readonly expandedPrepIds = signal<number[]>([]);
+
+  isModifierGroupOpen(id: number): boolean {
+    return this.expandedModifierIds().includes(id);
+  }
+
+  toggleModifierGroup(id: number): void {
+    this.expandedModifierIds.update(ids =>
+      ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+    );
+  }
+
+  isPrepGroupOpen(id: number): boolean {
+    return this.expandedPrepIds().includes(id);
+  }
+
+  togglePrepGroup(id: number): void {
+    this.expandedPrepIds.update(ids =>
+      ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+    );
+  }
+
   readonly isEnglishEnabled = computed(() => {
     const s = this.settingsService.settings();
     return s.languageMode !== 'ar_only' && s.enableEnglish !== false;

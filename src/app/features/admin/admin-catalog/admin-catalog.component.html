@@ -435,240 +435,127 @@
       </div>
     </div>
   } @else if (activeTab === 'modifiers') {
-    <!-- Tab 3: Modifiers & Specifications Groups Management -->
-    <div class="modifiers-management-section">
-      <div class="row g-4">
-        @for (grp of modifierGroups(); track grp.id) {
-          <div class="col-12 col-xl-6">
-            <div class="catalog-card glass-panel h-100">
-              <div class="card-header-flex flex-between mb-3 pb-2 border-bottom">
-                <div>
-                  <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <h3 class="group-title mb-0">
-                      <i class="bi bi-sliders text-primary me-1"></i>
-                      {{ grp.nameAr }}
-                    </h3>
-                    <span class="badge" [class.badge-prep]="grp.isRequired" [class.badge-weight]="!grp.isRequired">
-                      {{ grp.isRequired ? 'إلزامي *' : 'اختياري' }}
-                    </span>
-                    <span class="badge bg-light text-dark">
-                      {{ grp.maxSelection === 1 ? 'اختيار أحادي (قائمة منسدلة)' : 'متعدد (اختيار حتى ' + grp.maxSelection + ')' }}
-                    </span>
-                  </div>
-                  <small class="text-muted d-block">
-                    @if (grp.nameEn) { <span>{{ grp.nameEn }} • </span> }
-                    <span>عدد الخيارات المتاحة: ({{ grp.options.length }})</span>
-                  </small>
+    <!-- Tab 3: Modifiers & Specifications Groups (Collapsible Compact Cards) -->
+    <div class="grp-acc-list">
+      @for (grp of modifierGroups(); track grp.id) {
+        <div class="grp-acc-card" [class.open]="isModifierGroupOpen(grp.id)">
+          <div class="grp-acc-head" (click)="toggleModifierGroup(grp.id)">
+            <div class="grp-acc-title-wrap">
+              <i class="bi bi-chevron-down grp-chev"></i>
+              <i class="bi bi-sliders grp-ico"></i>
+              <div class="grp-acc-info">
+                <div class="grp-acc-name-row">
+                  <span class="grp-acc-name">{{ grp.nameAr }}</span>
+                  <span class="grp-chip" [class.req]="grp.isRequired">{{ grp.isRequired ? 'إلزامي' : 'اختياري' }}</span>
+                  <span class="grp-chip">{{ grp.maxSelection === 1 ? 'أحادي' : 'حتى ' + grp.maxSelection }}</span>
+                  <span class="adm-count-pill">{{ grp.options.length }} خيارات</span>
                 </div>
-                <div class="group-header-actions d-flex align-items-center gap-2">
-                  <button class="btn-primary btn-sm" (click)="openNewModifierOptionModal(grp)" title="إضافة خيار لهذه المجموعة">
-                    <i class="bi bi-plus-lg me-1"></i>
-                    <span>إضافة خيار</span>
-                  </button>
-                  <button class="btn-icon edit" (click)="openEditModifierGroupModal(grp)" title="تعديل خصائص المجموعة">
-                    <i class="bi bi-gear-fill"></i>
-                  </button>
-                  <button class="btn-icon del" (click)="deleteModifierGroup(grp)" title="حذف المجموعة">
-                    <i class="bi bi-trash3-fill"></i>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Options List Table -->
-              <div class="table-responsive">
-                <table class="admin-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 45%;">الخيار / الملحق</th>
-                      <th style="width: 25%;">التكلفة الإضافية</th>
-                      <th style="width: 15%; text-align: center;">الحالة</th>
-                      <th style="width: 15%; text-align: center;">الإجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (opt of grp.options; track opt.id) {
-                      <tr>
-                        <td>
-                          <strong class="opt-name-ar">{{ opt.nameAr }}</strong>
-                          @if (opt.nameEn) { <small class="text-muted d-block">{{ opt.nameEn }}</small> }
-                          @if (opt.allowQuantity) {
-                            <span class="badge bg-info-subtle text-primary border mt-1 d-inline-block">
-                              <i class="bi bi-sliders2 me-1"></i>
-                              كمية: {{ opt.minQuantity || 1 }}–{{ opt.maxQuantity || 100 }} {{ opt.unitLabelAr || opt.unitLabelEn || '' }}
-                            </span>
-                          }
-                        </td>
-                        <td>
-                          <span class="cost-badge" [class.free]="opt.price === 0">
-                            {{ opt.price === 0 ? 'مشمول (0 ' + currencySymbol + ')' : '+' + opt.price + ' ' + currencySymbol + (opt.allowQuantity && opt.unitLabelAr ? ' / ' + opt.unitLabelAr : '') }}
-                          </span>
-                        </td>
-                        <td style="text-align: center;">
-                          <span class="status-pill" [class.active]="opt.isAvailable" [class.inactive]="!opt.isAvailable">
-                            {{ opt.isAvailable ? 'متاح' : 'معطل' }}
-                          </span>
-                        </td>
-                        <td style="text-align: center;">
-                          <div class="action-btn-row">
-                            <button class="btn-icon edit" (click)="openEditModifierOptionModal(opt)" title="تعديل">
-                              <i class="bi bi-pencil-square"></i>
-                            </button>
-                            <button class="btn-icon del" (click)="deleteModifierOption(opt)" title="حذف">
-                              <i class="bi bi-trash3-fill"></i>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                    @if (!grp.options || grp.options.length === 0) {
-                      <tr>
-                        <td colspan="4" class="text-center text-muted py-3">
-                          لا توجد خيارات مضافة بعد. انقر على «إضافة خيار» لإضافة أول خيار.
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- Options Mobile Cards -->
-              <div class="mobile-catalog-list">
-                @for (opt of grp.options; track opt.id) {
-                  <div class="mobile-product-card">
-                    <div class="mobile-card-top">
-                      <div class="mobile-card-name">
-                        <strong class="prod-name-ar">{{ opt.nameAr }}</strong>
-                        @if (opt.nameEn) { <small class="prod-name-en">{{ opt.nameEn }}</small> }
-                      </div>
-                      <div class="mobile-card-actions">
-                        <button class="btn-icon edit" (click)="openEditModifierOptionModal(opt)" title="تعديل">
-                          <i class="bi bi-pencil-square"></i>
-                        </button>
-                        <button class="btn-icon del" (click)="deleteModifierOption(opt)" title="حذف">
-                          <i class="bi bi-trash3-fill"></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="mobile-card-footer">
-                      <span class="cost-badge" [class.free]="opt.price === 0">
-                        {{ opt.price === 0 ? 'مشمول (0 ' + currencySymbol + ')' : '+' + opt.price + ' ' + currencySymbol }}
-                      </span>
-
-                      <span class="status-pill" [class.active]="opt.isAvailable" [class.inactive]="!opt.isAvailable">
-                        {{ opt.isAvailable ? 'متاح' : 'معطل' }}
-                      </span>
-                    </div>
-                  </div>
-                }
               </div>
             </div>
+
+            <div class="grp-acc-actions" (click)="$event.stopPropagation()">
+              <button type="button" class="adm-btn adm-btn-primary grp-add-btn" (click)="openNewModifierOptionModal(grp)">
+                <i class="bi bi-plus-lg"></i>
+                <span>خيار</span>
+              </button>
+              <button type="button" class="grp-icon-btn" (click)="openEditModifierGroupModal(grp)" title="إعدادات المجموعة">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button type="button" class="grp-icon-btn danger" (click)="deleteModifierGroup(grp)" title="حذف المجموعة">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
           </div>
-        }
-      </div>
+
+          @if (isModifierGroupOpen(grp.id)) {
+            <div class="grp-acc-body">
+              @for (opt of grp.options; track opt.id) {
+                <div class="grp-opt-row" [class.is-off]="!opt.isAvailable">
+                  <div class="grp-opt-main">
+                    <span class="grp-opt-name">{{ opt.nameAr }}</span>
+                    @if (opt.allowQuantity) {
+                      <span class="grp-chip">كمية {{ opt.minQuantity || 1 }}–{{ opt.maxQuantity || 100 }}</span>
+                    }
+                  </div>
+                  <div class="grp-opt-meta">
+                    <span class="grp-price" [class.free]="opt.price === 0">
+                      {{ opt.price === 0 ? 'مشمول' : '+' + opt.price + ' ' + currencySymbol + (opt.allowQuantity && opt.unitLabelAr ? ' / ' + opt.unitLabelAr : '') }}
+                    </span>
+                    <span class="grp-status" [class.on]="opt.isAvailable">
+                      <span class="grp-status-dot"></span>
+                      {{ opt.isAvailable ? 'متاح' : 'معطّل' }}
+                    </span>
+                    <button type="button" class="grp-icon-btn" (click)="openEditModifierOptionModal(opt)" title="تعديل">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="grp-icon-btn danger" (click)="deleteModifierOption(opt)" title="حذف">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <div class="grp-empty">لا توجد خيارات بعد.</div>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   } @else if (activeTab === 'cooking-methods') {
-    <!-- Tab 4: Installation & Preparation Services Management -->
-    <div class="cooking-methods-section">
-      <div class="row g-4">
-        @for (grp of prepGroups(); track grp.id) {
-          <div class="col-12 col-xl-6">
-            <div class="catalog-card glass-panel h-100">
-              <div class="card-header-flex flex-between mb-3 pb-2 border-bottom">
-                <div>
-                  <h3 class="group-title mb-1">
-                    <i class="bi bi-tools text-warning me-2"></i>
-                    {{ grp.nameAr }}
-                  </h3>
-                  <small class="text-muted d-block">
-                    {{ grp.description || 'خيارات التجهيز والخدمات المتاحة للعملاء' }} ({{ grp.options.length }} خيارات)
-                  </small>
+    <!-- Tab 4: Preparation Services (Collapsible Compact Cards) -->
+    <div class="grp-acc-list">
+      @for (grp of prepGroups(); track grp.id) {
+        <div class="grp-acc-card" [class.open]="isPrepGroupOpen(grp.id)">
+          <div class="grp-acc-head" (click)="togglePrepGroup(grp.id)">
+            <div class="grp-acc-title-wrap">
+              <i class="bi bi-chevron-down grp-chev"></i>
+              <i class="bi bi-tools grp-ico"></i>
+              <div class="grp-acc-info">
+                <div class="grp-acc-name-row">
+                  <span class="grp-acc-name">{{ grp.nameAr }}</span>
+                  <span class="adm-count-pill">{{ grp.options.length }} خيارات</span>
                 </div>
-                <button class="btn-primary btn-sm" (click)="openNewPrepOptionModal(grp)">
-                  <i class="bi bi-plus-lg me-1"></i>
-                  <span>إضافة خدمة جديدة</span>
-                </button>
-              </div>
-
-              <!-- Options List Table -->
-              <div class="table-responsive">
-                <table class="admin-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 40%;">الخدمة / المواصفة</th>
-                      <th style="width: 25%;">التكلفة الإضافية</th>
-                      <th style="width: 15%; text-align: center;">الحالة</th>
-                      <th style="width: 20%; text-align: center;">الإجراءات</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (opt of grp.options; track opt.id) {
-                      <tr>
-                        <td>
-                          <strong class="opt-name-ar">{{ opt.nameAr }}</strong>
-                          @if (opt.nameEn) { <small class="text-muted d-block">{{ opt.nameEn }}</small> }
-                        </td>
-                        <td>
-                          <span class="cost-badge" [class.free]="opt.price === 0">
-                            {{ opt.price === 0 ? 'شاملة بالطلب (0 ' + currencySymbol + ')' : '+' + opt.price + ' ' + currencySymbol }}
-                          </span>
-                        </td>
-                        <td style="text-align: center;">
-                          <span class="status-pill" [class.active]="opt.isAvailable" [class.inactive]="!opt.isAvailable">
-                            {{ opt.isAvailable ? 'متاح' : 'معطل' }}
-                          </span>
-                        </td>
-                        <td style="text-align: center;">
-                          <div class="action-btn-row">
-                            <button class="btn-icon edit" (click)="openEditPrepOptionModal(opt)" title="تعديل">
-                              <i class="bi bi-pencil-square"></i>
-                            </button>
-                            <button class="btn-icon del" (click)="deletePrepOption(opt)" title="حذف">
-                              <i class="bi bi-trash3-fill"></i>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- Options Mobile Cards -->
-              <div class="mobile-catalog-list">
-                @for (opt of grp.options; track opt.id) {
-                  <div class="mobile-product-card">
-                    <div class="mobile-card-top">
-                      <div class="mobile-card-name">
-                        <strong class="prod-name-ar">{{ opt.nameAr }}</strong>
-                        @if (opt.nameEn) { <small class="prod-name-en">{{ opt.nameEn }}</small> }
-                      </div>
-                      <div class="mobile-card-actions">
-                        <button class="btn-icon edit" (click)="openEditPrepOptionModal(opt)" title="تعديل">
-                          <i class="bi bi-pencil-square"></i>
-                        </button>
-                        <button class="btn-icon del" (click)="deletePrepOption(opt)" title="حذف">
-                          <i class="bi bi-trash3-fill"></i>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="mobile-card-footer">
-                      <span class="cost-badge" [class.free]="opt.price === 0">
-                        {{ opt.price === 0 ? 'شاملة بالطلب (0 ' + currencySymbol + ')' : '+' + opt.price + ' ' + currencySymbol }}
-                      </span>
-
-                      <span class="status-pill" [class.active]="opt.isAvailable" [class.inactive]="!opt.isAvailable">
-                        {{ opt.isAvailable ? 'متاح' : 'معطل' }}
-                      </span>
-                    </div>
-                  </div>
-                }
               </div>
             </div>
+
+            <div class="grp-acc-actions" (click)="$event.stopPropagation()">
+              <button type="button" class="adm-btn adm-btn-primary grp-add-btn" (click)="openNewPrepOptionModal(grp)">
+                <i class="bi bi-plus-lg"></i>
+                <span>إضافة</span>
+              </button>
+            </div>
           </div>
-        }
-      </div>
+
+          @if (isPrepGroupOpen(grp.id)) {
+            <div class="grp-acc-body">
+              @for (opt of grp.options; track opt.id) {
+                <div class="grp-opt-row" [class.is-off]="!opt.isAvailable">
+                  <div class="grp-opt-main">
+                    <span class="grp-opt-name">{{ opt.nameAr }}</span>
+                  </div>
+                  <div class="grp-opt-meta">
+                    <span class="grp-price" [class.free]="opt.price === 0">
+                      {{ opt.price === 0 ? 'مشمول' : '+' + opt.price + ' ' + currencySymbol }}
+                    </span>
+                    <span class="grp-status" [class.on]="opt.isAvailable">
+                      <span class="grp-status-dot"></span>
+                      {{ opt.isAvailable ? 'متاح' : 'معطّل' }}
+                    </span>
+                    <button type="button" class="grp-icon-btn" (click)="openEditPrepOptionModal(opt)" title="تعديل">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button type="button" class="grp-icon-btn danger" (click)="deletePrepOption(opt)" title="حذف">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  </div>
+                </div>
+              } @empty {
+                <div class="grp-empty">لا توجد خدمات بعد.</div>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   }
 }

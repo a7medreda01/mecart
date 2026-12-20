@@ -2435,3 +2435,249 @@
 }
 
 
+
+/* ─── Collapsible Compact Modifier / Prep Groups ──────────────────── */
+.grp-acc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.grp-acc-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &.open {
+    border-color: #cbd5e1;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+
+    .grp-chev {
+      transform: rotate(180deg);
+      color: #0f766e;
+    }
+  }
+}
+
+.grp-acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+.grp-acc-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.grp-chev {
+  font-size: 0.78rem;
+  color: #64748b;
+  transition: transform 0.18s ease, color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.grp-ico {
+  font-size: 0.96rem;
+  color: #0f766e;
+  flex-shrink: 0;
+}
+
+.grp-acc-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.grp-acc-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.grp-chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+
+  &.req {
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+}
+
+.grp-acc-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.grp-add-btn {
+  height: 30px !important;
+  padding: 0 0.7rem !important;
+  font-size: 0.76rem !important;
+  border-radius: 8px !important;
+}
+
+.grp-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+  }
+
+  &.danger:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+  }
+}
+
+.grp-acc-body {
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+}
+
+.grp-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.48rem 0.95rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background-color 0.12s ease;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &:hover {
+    background: #f8fafc;
+  }
+
+  &.is-off {
+    opacity: 0.62;
+  }
+}
+
+.grp-opt-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.grp-opt-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.grp-opt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.grp-price {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+
+  &.free {
+    color: #64748b;
+    background: #f8fafc;
+    border-color: #e2e8f0;
+  }
+}
+
+.grp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #991b1b;
+  white-space: nowrap;
+
+  .grp-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dc2626;
+  }
+
+  &.on {
+    color: #166534;
+
+    .grp-status-dot {
+      background: #16a34a;
+    }
+  }
+}
+
+.grp-empty {
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  color: #94a3b8;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .grp-acc-head {
+    padding: 0.65rem 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .grp-opt-row {
+    padding: 0.5rem 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .grp-opt-meta {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

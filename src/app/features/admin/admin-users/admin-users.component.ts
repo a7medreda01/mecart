@@ -30,7 +30,7 @@ export class AdminUsersComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
 
-  activeTab = signal<'server' | 'users'>('server');
+  activeTab = signal<'server' | 'users'>('users');
   workspaceStatus = signal<any>(null);
   isLoadingWorkspace = signal<boolean>(false);
   users = signal<AdminUserItem[]>([]);

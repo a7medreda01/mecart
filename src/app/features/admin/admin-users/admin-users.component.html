@@ -13,22 +13,22 @@
             type="button"
             role="tab"
             class="adm-tab"
-            [class.active]="activeTab() === 'server'"
-            (click)="activeTab.set('server')"
-          >
-            <span class="adm-dot is-on"></span>
-            <span>السيرفر</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="adm-tab"
             [class.active]="activeTab() === 'users'"
             (click)="activeTab.set('users')"
           >
             <i class="bi bi-people"></i>
             <span>الفريق</span>
             <span class="adm-tab-count">{{ users().length }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="adm-tab"
+            [class.active]="activeTab() === 'server'"
+            (click)="activeTab.set('server')"
+          >
+            <span class="adm-dot is-on"></span>
+            <span>السيرفر</span>
           </button>
         </nav>
       }
