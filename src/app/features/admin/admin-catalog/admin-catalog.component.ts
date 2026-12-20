@@ -47,7 +47,7 @@ export class AdminCatalogComponent implements OnInit {
     return this.expandedModifierIds().includes(id);
   }
 
-  toggleModifierGroup(id: number): void {
+  toggleModifierGroupPanel(id: number): void {
     this.expandedModifierIds.update(ids =>
       ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
     );
@@ -57,7 +57,7 @@ export class AdminCatalogComponent implements OnInit {
     return this.expandedPrepIds().includes(id);
   }
 
-  togglePrepGroup(id: number): void {
+  togglePrepGroupPanel(id: number): void {
     this.expandedPrepIds.update(ids =>
       ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
     );

@@ -439,7 +439,7 @@
     <div class="grp-acc-list">
       @for (grp of modifierGroups(); track grp.id) {
         <div class="grp-acc-card" [class.open]="isModifierGroupOpen(grp.id)">
-          <div class="grp-acc-head" (click)="toggleModifierGroup(grp.id)">
+          <div class="grp-acc-head" (click)="toggleModifierGroupPanel(grp.id)">
             <div class="grp-acc-title-wrap">
               <i class="bi bi-chevron-down grp-chev"></i>
               <i class="bi bi-sliders grp-ico"></i>
@@ -506,7 +506,7 @@
     <div class="grp-acc-list">
       @for (grp of prepGroups(); track grp.id) {
         <div class="grp-acc-card" [class.open]="isPrepGroupOpen(grp.id)">
-          <div class="grp-acc-head" (click)="togglePrepGroup(grp.id)">
+          <div class="grp-acc-head" (click)="togglePrepGroupPanel(grp.id)">
             <div class="grp-acc-title-wrap">
               <i class="bi bi-chevron-down grp-chev"></i>
               <i class="bi bi-tools grp-ico"></i>
