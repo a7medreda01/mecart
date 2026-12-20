@@ -446,130 +446,180 @@
         </div>
 
         <form (ngSubmit)="submitAddUser()" class="modal-body">
-          <div class="form-group mb-3">
-            <label class="form-label font-bold">الاسم الكامل *</label>
-            <input
-              type="text"
-              class="form-control"
-              [(ngModel)]="newUser.fullName"
-              name="fullName"
-              placeholder="مثال: أحمد محمد"
-              required
-            />
-          </div>
-
-          <div class="form-group mb-3">
-            <label class="form-label font-bold">البريد الإلكتروني {{ newUserNeedsPin ? '(اختياري لمستخدم POS فقط)' : '*' }}</label>
-            <input
-              type="email"
-              dir="ltr"
-              class="form-control"
-              [(ngModel)]="newUser.email"
-              name="email"
-              placeholder="name@example.com"
-              [required]="!newUserNeedsPin"
-            />
-            <small class="text-muted">يُستخدم لتسجيل الدخول وإرسال رابط التفعيل</small>
-          </div>
-
-          <div class="form-group mb-3">
-            <label class="form-label font-bold">اسم الدخول (اختياري)</label>
-            <input
-              type="text"
-              dir="ltr"
-              class="form-control"
-              [(ngModel)]="newUser.username"
-              name="username"
-              placeholder="اتركه فارغاً ليتم إنشاؤه تلقائياً من البريد"
-            />
-          </div>
-
-          <div class="form-group mb-3">
-            <label class="form-label font-bold">الدور *</label>
-            <div class="role-radio-cards">
-              <label class="role-radio-card" [class.selected]="newUser.role === 'Staff'">
-                <input type="radio" [(ngModel)]="newUser.role" name="role" value="Staff" />
-                <div class="role-info">
-                  <div class="role-name font-bold">موظف</div>
-                  <div class="role-desc">صلاحيات تفصيلية مخصصة حسب احتياج العمل (طلبات، أقسام وأصناف، فرع، شاشة بيع...)</div>
-                </div>
-              </label>
-
-              <label class="role-radio-card" [class.selected]="newUser.role === 'Manager'">
-                <input type="radio" [(ngModel)]="newUser.role" name="role" value="Manager" />
-                <div class="role-info">
-                  <div class="role-name font-bold">مدير</div>
-                  <div class="role-desc">كامل الصلاحيات وإدارة المستخدمين والفروع والإعدادات</div>
-                </div>
-              </label>
+          <!-- 1. البيانات الأساسية -->
+          <div class="row g-2 mb-3">
+            <div [class]="!isPlatform && branches().length > 0 ? 'col-sm-7' : 'col-12'">
+              <label class="form-label font-bold">الاسم الكامل *</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="newUser.fullName"
+                name="fullName"
+                placeholder="مثال: أحمد محمد"
+                required
+              />
             </div>
+            @if (!isPlatform && branches().length > 0) {
+              <div class="col-sm-5">
+                <label class="form-label font-bold">الفرع</label>
+                <select class="form-select" [(ngModel)]="newUser.branchId" name="branchId">
+                  <option [ngValue]="null">كل الفروع</option>
+                  @for (b of branches(); track b.id) {
+                    <option [ngValue]="b.id">{{ b.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
-          @if (!isPlatform && branches().length > 0) {
-            <div class="form-group mb-3">
-              <label class="form-label font-bold">الفرع المخصص</label>
-              <select class="form-select" [(ngModel)]="newUser.branchId" name="branchId">
-                <option [ngValue]="null">كل الفروع</option>
-                @for (b of branches(); track b.id) {
-                  <option [ngValue]="b.id">{{ b.name }}</option>
-                }
-              </select>
-              <small class="text-muted">عند تحديد فرع، تقتصر صلاحيات الموظف (إدارة الفرع، الورديات، المندوبين، شاشة البيع) على هذا الفرع فقط.</small>
-            </div>
-          }
-
-          @if (!isPlatform && newUser.role === 'Staff') {
-            <div class="perm-builder mb-3">
-              <div class="perm-head">
-                <span class="font-bold">الصلاحيات التفصيلية للموظف ({{ newUser.permissions.length }})</span>
-                <div class="perm-bulk">
-                  <button type="button" class="perm-link" (click)="selectAllPerms('new', true)">تحديد الكل</button>
-                  <button type="button" class="perm-link" (click)="selectAllPerms('new', false)">إلغاء الكل</button>
+          <!-- 2. دخول لوحة التحكم (Console Access) -->
+          <div class="access-toggle-card mb-3" [class.active]="isPlatform || newUser.consoleAccess">
+            <div class="atc-head">
+              <div class="atc-title">
+                <i class="bi bi-window-sidebar"></i>
+                <div>
+                  <strong>دخول لوحة التحكم</strong>
+                  <small>الوصول لإدارة المتجر عبر البريد وكلمة المرور</small>
                 </div>
               </div>
-              <div class="perm-presets">
-                @for (preset of visiblePermissionPresets; track preset.id) {
-                  <button type="button" class="perm-preset-btn" (click)="applyPreset('new', preset.permissions)">{{ preset.label }}</button>
-                }
-              </div>
-              <div class="perm-groups">
-                @for (group of visiblePermissionGroups; track group.id) {
-                  <div class="perm-group">
-                    <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
-                    <div class="perm-items">
-                      @for (item of group.items; track item.key) {
-                        <label class="perm-check" [class.checked]="hasPerm(newUser.permissions, item.key)">
-                          <input type="checkbox" [checked]="hasPerm(newUser.permissions, item.key)" (change)="togglePerm('new', item.key)" />
-                          <span>{{ item.label }}</span>
-                        </label>
+              @if (!isPlatform) {
+                <label class="atc-switch">
+                  <input type="checkbox" [(ngModel)]="newUser.consoleAccess" name="newConsoleAccess" />
+                  <span class="atc-slider"></span>
+                </label>
+              }
+            </div>
+
+            @if (isPlatform || newUser.consoleAccess) {
+              <div class="atc-body">
+                <div class="row g-2 mb-3">
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">البريد الإلكتروني *</label>
+                    <input
+                      type="email"
+                      dir="ltr"
+                      class="form-control"
+                      [(ngModel)]="newUser.email"
+                      name="email"
+                      placeholder="name@example.com"
+                      required
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">اسم الدخول (اختياري)</label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      class="form-control"
+                      [(ngModel)]="newUser.username"
+                      name="username"
+                      placeholder="يولّد تلقائياً إن تُرك فارغاً"
+                    />
+                  </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">كلمة المرور الأولية (اختياري)</label>
+                    <input
+                      type="password"
+                      class="form-control"
+                      [(ngModel)]="newUser.password"
+                      name="password"
+                      placeholder="توليد تلقائي مع رابط تفعيل"
+                    />
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">الدور *</label>
+                    <select class="form-select" [(ngModel)]="newUser.role" name="role">
+                      <option value="Staff">موظف (صلاحيات مخصصة)</option>
+                      <option value="Manager">مدير (كامل الصلاحيات)</option>
+                    </select>
+                  </div>
+                </div>
+
+                @if (!isPlatform && newUser.role === 'Staff') {
+                  <div class="perm-builder">
+                    <div class="perm-head">
+                      <span class="font-bold">صلاحيات لوحة التحكم ({{ newUser.permissions.length }})</span>
+                      <div class="perm-bulk">
+                        <button type="button" class="perm-link" (click)="selectAllPerms('new', true)">تحديد الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('new', false)">إلغاء الكل</button>
+                      </div>
+                    </div>
+                    <div class="perm-presets">
+                      @for (preset of visibleConsolePresets; track preset.id) {
+                        <button type="button" class="perm-preset-btn" (click)="applyPreset('new', preset.permissions)">{{ preset.label }}</button>
+                      }
+                    </div>
+                    <div class="perm-groups">
+                      @for (group of visibleConsolePermissionGroups; track group.id) {
+                        <div class="perm-group">
+                          <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                          <div class="perm-items">
+                            @for (item of group.items; track item.key) {
+                              <label class="perm-check" [class.checked]="hasPerm(newUser.permissions, item.key)">
+                                <input type="checkbox" [checked]="hasPerm(newUser.permissions, item.key)" (change)="togglePerm('new', item.key)" />
+                                <span>{{ item.label }}</span>
+                              </label>
+                            }
+                          </div>
+                        </div>
                       }
                     </div>
                   </div>
                 }
               </div>
-            </div>
-          }
-
-          @if (hasPos) {
-            <div class="form-group mb-3">
-              <label class="form-label font-bold" for="newUserPin">رمز PIN لشاشة البيع {{ newUserNeedsPin ? '*' : '(اختياري)' }}</label>
-              <input id="newUserPin" type="password" inputmode="numeric" dir="ltr" class="form-control"
-                     [(ngModel)]="newUser.pin" name="pin" maxlength="6" pattern="[0-9]{4,6}"
-                     placeholder="4 إلى 6 أرقام" autocomplete="new-password" [required]="newUserNeedsPin" />
-              <small class="text-muted">يُستخدم للدخول السريع إلى شاشة البيع (POS) واعتماد العمليات الحساسة للمدير.</small>
-            </div>
-          }
-
-          <div class="form-group mb-4">
-            <label class="form-label font-bold">كلمة المرور الأولية (اختياري)</label>
-            <input
-              type="password"
-              class="form-control"
-              [(ngModel)]="newUser.password"
-              name="password"
-              placeholder="اتركها فارغة لإنشاء كلمة مرور افتراضية مع رابط تفعيل"
-            />
+            }
           </div>
+
+          <!-- 3. دخول شاشة البيع (POS Access) -->
+          @if (hasPos) {
+            <div class="access-toggle-card mb-4" [class.active]="newUser.posAccess">
+              <div class="atc-head">
+                <div class="atc-title">
+                  <i class="bi bi-display"></i>
+                  <div>
+                    <strong>دخول شاشة البيع (POS)</strong>
+                    <small>الدخول السريع للكاشير عبر رمز PIN فقط</small>
+                  </div>
+                </div>
+                <label class="atc-switch">
+                  <input type="checkbox" [(ngModel)]="newUser.posAccess" name="newPosAccess" />
+                  <span class="atc-slider"></span>
+                </label>
+              </div>
+
+              @if (newUser.posAccess) {
+                <div class="atc-body">
+                  <label class="form-label font-bold" for="newUserPin">رمز PIN (4 إلى 6 أرقام) *</label>
+                  <div class="pin-input-row">
+                    <input
+                      id="newUserPin"
+                      [type]="newUser.showPin ? 'text' : 'password'"
+                      inputmode="numeric"
+                      dir="ltr"
+                      class="form-control text-center fw-bold"
+                      style="letter-spacing: 5px;"
+                      [(ngModel)]="newUser.pin"
+                      name="pin"
+                      maxlength="6"
+                      pattern="[0-9]{4,6}"
+                      placeholder="••••"
+                      autocomplete="new-password"
+                      required
+                    />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="newUser.showPin = !newUser.showPin" title="إظهار / إخفاء">
+                      <i class="bi" [class.bi-eye]="!newUser.showPin" [class.bi-eye-slash]="newUser.showPin"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" (click)="generatePin('new')">
+                      <i class="bi bi-shuffle me-1"></i> توليد تلقائي
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
 
           <div class="d-flex justify-content-end gap-2 pt-2 border-top">
             <button type="button" class="btn btn-secondary" (click)="closeAddModal()">إلغاء</button>
@@ -690,60 +740,133 @@
         </div>
         <form (ngSubmit)="saveEditUser()" class="modal-body">
           <div class="row g-2 mb-3">
-            <div class="col-sm-6">
+            <div [class]="branches().length > 0 ? 'col-sm-7' : 'col-12'">
               <label class="form-label font-bold">الاسم الكامل *</label>
               <input type="text" class="form-control" [(ngModel)]="editForm.fullName" name="editFullName" required />
             </div>
-            <div class="col-sm-6">
-              <label class="form-label font-bold">الدور *</label>
-              <select class="form-select" [(ngModel)]="editForm.role" name="editRole">
-                <option value="Manager">مدير (كامل الصلاحيات)</option>
-                <option value="Staff">موظف (صلاحيات مخصصة)</option>
-              </select>
-            </div>
+            @if (branches().length > 0) {
+              <div class="col-sm-5">
+                <label class="form-label font-bold">الفرع</label>
+                <select class="form-select" [(ngModel)]="editForm.branchId" name="editBranchId">
+                  <option [ngValue]="null">كل الفروع</option>
+                  @for (b of branches(); track b.id) {
+                    <option [ngValue]="b.id">{{ b.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
 
-          @if (branches().length > 0) {
-            <div class="form-group mb-3">
-              <label class="form-label font-bold">الفرع المخصص</label>
-              <select class="form-select" [(ngModel)]="editForm.branchId" name="editBranchId">
-                <option [ngValue]="null">كل الفروع</option>
-                @for (b of branches(); track b.id) {
-                  <option [ngValue]="b.id">{{ b.name }}</option>
-                }
-              </select>
-            </div>
-          }
-
-          @if (editForm.role === 'Staff') {
-            <div class="perm-builder mb-3">
-              <div class="perm-head">
-                <span class="font-bold">الصلاحيات الممنوحة ({{ editForm.permissions.length }})</span>
-                <div class="perm-bulk">
-                  <button type="button" class="perm-link" (click)="selectAllPerms('edit', true)">تحديد الكل</button>
-                  <button type="button" class="perm-link" (click)="selectAllPerms('edit', false)">إلغاء الكل</button>
+          <!-- دخول لوحة التحكم -->
+          <div class="access-toggle-card mb-3" [class.active]="editForm.consoleAccess">
+            <div class="atc-head">
+              <div class="atc-title">
+                <i class="bi bi-window-sidebar"></i>
+                <div>
+                  <strong>دخول لوحة التحكم</strong>
+                  <small>إدارة المتجر عبر البريد الإلكتروني وكلمة المرور</small>
                 </div>
               </div>
-              <div class="perm-presets">
-                @for (preset of visiblePermissionPresets; track preset.id) {
-                  <button type="button" class="perm-preset-btn" (click)="applyPreset('edit', preset.permissions)">{{ preset.label }}</button>
-                }
-              </div>
-              <div class="perm-groups">
-                @for (group of visiblePermissionGroups; track group.id) {
-                  <div class="perm-group">
-                    <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
-                    <div class="perm-items">
-                      @for (item of group.items; track item.key) {
-                        <label class="perm-check" [class.checked]="hasPerm(editForm.permissions, item.key)">
-                          <input type="checkbox" [checked]="hasPerm(editForm.permissions, item.key)" (change)="togglePerm('edit', item.key)" />
-                          <span>{{ item.label }}</span>
-                        </label>
+              <label class="atc-switch">
+                <input type="checkbox" [(ngModel)]="editForm.consoleAccess" name="editConsoleAccess" />
+                <span class="atc-slider"></span>
+              </label>
+            </div>
+
+            @if (editForm.consoleAccess) {
+              <div class="atc-body">
+                <div class="row g-2 mb-3">
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">البريد الإلكتروني</label>
+                    <input type="email" dir="ltr" class="form-control" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
+                  </div>
+                  <div class="col-sm-6">
+                    <label class="form-label font-bold">الدور *</label>
+                    <select class="form-select" [(ngModel)]="editForm.role" name="editRole">
+                      <option value="Manager">مدير (كامل الصلاحيات)</option>
+                      <option value="Staff">موظف (صلاحيات مخصصة)</option>
+                    </select>
+                  </div>
+                </div>
+
+                @if (editForm.role === 'Staff') {
+                  <div class="perm-builder">
+                    <div class="perm-head">
+                      <span class="font-bold">صلاحيات لوحة التحكم ({{ editForm.permissions.length }})</span>
+                      <div class="perm-bulk">
+                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', true)">تحديد الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', false)">إلغاء الكل</button>
+                      </div>
+                    </div>
+                    <div class="perm-presets">
+                      @for (preset of visibleConsolePresets; track preset.id) {
+                        <button type="button" class="perm-preset-btn" (click)="applyPreset('edit', preset.permissions)">{{ preset.label }}</button>
+                      }
+                    </div>
+                    <div class="perm-groups">
+                      @for (group of visibleConsolePermissionGroups; track group.id) {
+                        <div class="perm-group">
+                          <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                          <div class="perm-items">
+                            @for (item of group.items; track item.key) {
+                              <label class="perm-check" [class.checked]="hasPerm(editForm.permissions, item.key)">
+                                <input type="checkbox" [checked]="hasPerm(editForm.permissions, item.key)" (change)="togglePerm('edit', item.key)" />
+                                <span>{{ item.label }}</span>
+                              </label>
+                            }
+                          </div>
+                        </div>
                       }
                     </div>
                   </div>
                 }
               </div>
+            }
+          </div>
+
+          <!-- دخول شاشة البيع (POS) -->
+          @if (hasPos) {
+            <div class="access-toggle-card mb-3" [class.active]="editForm.posAccess">
+              <div class="atc-head">
+                <div class="atc-title">
+                  <i class="bi bi-display"></i>
+                  <div>
+                    <strong>دخول شاشة البيع (POS)</strong>
+                    <small>{{ etu.hasPin ? 'يملك رمز PIN حالياً — يمكنك تغييره أدناه' : 'يتطلب تعيين رمز PIN' }}</small>
+                  </div>
+                </div>
+                <label class="atc-switch">
+                  <input type="checkbox" [(ngModel)]="editForm.posAccess" name="editPosAccess" />
+                  <span class="atc-slider"></span>
+                </label>
+              </div>
+
+              @if (editForm.posAccess) {
+                <div class="atc-body">
+                  <label class="form-label font-bold">رمز PIN {{ etu.hasPin ? '(اتركه فارغاً للإبقاء على الحالي)' : '*' }}</label>
+                  <div class="pin-input-row">
+                    <input
+                      [type]="editForm.showPin ? 'text' : 'password'"
+                      inputmode="numeric"
+                      dir="ltr"
+                      class="form-control text-center fw-bold"
+                      style="letter-spacing: 5px;"
+                      [(ngModel)]="editForm.pin"
+                      name="editPin"
+                      maxlength="6"
+                      pattern="[0-9]{4,6}"
+                      placeholder="••••"
+                      autocomplete="new-password"
+                    />
+                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="editForm.showPin = !editForm.showPin" title="إظهار / إخفاء">
+                      <i class="bi" [class.bi-eye]="!editForm.showPin" [class.bi-eye-slash]="editForm.showPin"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" (click)="generatePin('edit')">
+                      <i class="bi bi-shuffle me-1"></i> توليد تلقائي
+                    </button>
+                  </div>
+                </div>
+              }
             </div>
           }
 
@@ -751,7 +874,7 @@
             <button type="button" class="btn btn-secondary" (click)="closeEditModal()">إلغاء</button>
             <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
               @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-              حفظ الصلاحيات
+              حفظ التغييرات
             </button>
           </div>
         </form>

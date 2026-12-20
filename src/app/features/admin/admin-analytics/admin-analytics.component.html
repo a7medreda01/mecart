@@ -278,91 +278,67 @@
       </section>
     }
 
-    <!-- 1. KPI Cards Grid: Daily, Weekly, Monthly, and Conversion Rate -->
+    <!-- 1. KPI Cards Grid: Daily, Weekly, Monthly, and Conversion Rate (Unified with Sales KPI design) -->
     @if (hasOnline() && analytics() && (activeTab() === 'overview' || activeTab() === 'traffic')) {
-    <section class="kpi-cards-grid" aria-label="مؤشرات أداء الزيارات">
+    <section class="bi-kpi-strip bi-traffic-strip" aria-label="مؤشرات أداء الزيارات">
       <!-- Daily Visits Card -->
-      <div class="kpi-card glass-panel card-blue" [class.highlighted]="activePeriod() === 'today'">
-        <div class="kpi-top-row">
-          <span class="label">زيارات اليوم (Daily)</span>
-          <div class="kpi-icon"><i class="bi bi-sun-fill"></i></div>
-        </div>
-        <div class="kpi-main-val">
-          {{ analytics()!.today.totalVisits | number }}
-          <span class="unit">زيارة</span>
-        </div>
-        <div class="kpi-footer-row">
-          <span class="growth-chip" [class.positive]="analytics()!.today.growthPercentage >= 0" [class.negative]="analytics()!.today.growthPercentage < 0">
-            <i class="bi" [class.bi-arrow-up-right]="analytics()!.today.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.today.growthPercentage < 0"></i>
-            {{ analytics()!.today.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.today.growthPercentage }}% عن أمس
-          </span>
-          <span class="unique-txt">
-            <i class="bi bi-people-fill me-1"></i> {{ analytics()!.today.uniqueVisitors }} زائر فريد
-          </span>
+      <div class="bi-kpi bi-blue" [class.highlighted]="activePeriod() === 'today'">
+        <div class="bi-kpi-ico"><i class="bi bi-sun-fill"></i></div>
+        <div class="bi-kpi-body">
+          <span>زيارات اليوم</span>
+          <strong>{{ analytics()!.today.totalVisits | number }} <small>زيارة</small></strong>
+          <div class="bi-kpi-meta">
+            <span class="bi-growth" [class.pos]="analytics()!.today.growthPercentage >= 0" [class.neg]="analytics()!.today.growthPercentage < 0">
+              <i class="bi" [class.bi-arrow-up-right]="analytics()!.today.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.today.growthPercentage < 0"></i>
+              {{ analytics()!.today.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.today.growthPercentage }}%
+            </span>
+            <span class="bi-sub-meta">{{ analytics()!.today.uniqueVisitors }} زائر فريد</span>
+          </div>
         </div>
       </div>
 
       <!-- Weekly Visits Card -->
-      <div class="kpi-card glass-panel card-purple" [class.highlighted]="activePeriod() === 'week'">
-        <div class="kpi-top-row">
-          <span class="label">زيارات الأسبوع (Weekly)</span>
-          <div class="kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
-        </div>
-        <div class="kpi-main-val">
-          {{ analytics()!.thisWeek.totalVisits | number }}
-          <span class="unit">زيارة</span>
-        </div>
-        <div class="kpi-footer-row">
-          <span class="growth-chip" [class.positive]="analytics()!.thisWeek.growthPercentage >= 0" [class.negative]="analytics()!.thisWeek.growthPercentage < 0">
-            <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisWeek.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisWeek.growthPercentage < 0"></i>
-            {{ analytics()!.thisWeek.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisWeek.growthPercentage }}% عن الأسبوع الماضي
-          </span>
-          <span class="unique-txt">
-            <i class="bi bi-people-fill me-1"></i> {{ analytics()!.thisWeek.uniqueVisitors }} زائر فريد
-          </span>
+      <div class="bi-kpi bi-purple" [class.highlighted]="activePeriod() === 'week'">
+        <div class="bi-kpi-ico"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="bi-kpi-body">
+          <span>زيارات الأسبوع</span>
+          <strong>{{ analytics()!.thisWeek.totalVisits | number }} <small>زيارة</small></strong>
+          <div class="bi-kpi-meta">
+            <span class="bi-growth" [class.pos]="analytics()!.thisWeek.growthPercentage >= 0" [class.neg]="analytics()!.thisWeek.growthPercentage < 0">
+              <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisWeek.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisWeek.growthPercentage < 0"></i>
+              {{ analytics()!.thisWeek.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisWeek.growthPercentage }}%
+            </span>
+            <span class="bi-sub-meta">{{ analytics()!.thisWeek.uniqueVisitors }} زائر فريد</span>
+          </div>
         </div>
       </div>
 
       <!-- Monthly Visits Card -->
-      <div class="kpi-card glass-panel card-teal" [class.highlighted]="activePeriod() === 'month'">
-        <div class="kpi-top-row">
-          <span class="label">زيارات الشهر (Monthly)</span>
-          <div class="kpi-icon"><i class="bi bi-speedometer2"></i></div>
-        </div>
-        <div class="kpi-main-val">
-          {{ analytics()!.thisMonth.totalVisits | number }}
-          <span class="unit">زيارة</span>
-        </div>
-        <div class="kpi-footer-row">
-          <span class="growth-chip" [class.positive]="analytics()!.thisMonth.growthPercentage >= 0" [class.negative]="analytics()!.thisMonth.growthPercentage < 0">
-            <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisMonth.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisMonth.growthPercentage < 0"></i>
-            {{ analytics()!.thisMonth.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisMonth.growthPercentage }}% نمو شهري
-          </span>
-          <span class="unique-txt">
-            <i class="bi bi-people-fill me-1"></i> {{ analytics()!.thisMonth.uniqueVisitors }} زائر فريد
-          </span>
+      <div class="bi-kpi bi-cyan" [class.highlighted]="activePeriod() === 'month'">
+        <div class="bi-kpi-ico"><i class="bi bi-speedometer2"></i></div>
+        <div class="bi-kpi-body">
+          <span>زيارات الشهر</span>
+          <strong>{{ analytics()!.thisMonth.totalVisits | number }} <small>زيارة</small></strong>
+          <div class="bi-kpi-meta">
+            <span class="bi-growth" [class.pos]="analytics()!.thisMonth.growthPercentage >= 0" [class.neg]="analytics()!.thisMonth.growthPercentage < 0">
+              <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisMonth.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisMonth.growthPercentage < 0"></i>
+              {{ analytics()!.thisMonth.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisMonth.growthPercentage }}%
+            </span>
+            <span class="bi-sub-meta">{{ analytics()!.thisMonth.uniqueVisitors }} زائر فريد</span>
+          </div>
         </div>
       </div>
 
       <!-- Conversion Rate Card (CR: Orders / Unique Visitors) -->
-      <div class="kpi-card glass-panel card-emerald">
-        <div class="kpi-top-row">
-          <span class="label">معدل التحويل للطلبات (CR)</span>
-          <div class="kpi-icon"><i class="bi bi-cart-check-fill"></i></div>
-        </div>
-        <div class="kpi-main-val conversion-val">
-          {{ currentPeriodData()?.conversionRate || 0 }}%
-          <span class="conversion-status-pill">
-            <i class="bi bi-fire text-warning me-1"></i> أداء ممتاز
-          </span>
-        </div>
-        <div class="kpi-footer-row">
-          <span class="formula-info">
-            <i class="bi bi-receipt me-1"></i> {{ currentPeriodData()?.totalOrders || 0 }} طلب ناجح
-          </span>
-          <span class="revenue-info">
-            <i class="bi bi-cash-stack me-1"></i> {{ currentPeriodData()?.totalRevenue | number:'1.0-0' }} {{ currencySymbol }} إيراد
-          </span>
+      <div class="bi-kpi bi-emerald">
+        <div class="bi-kpi-ico"><i class="bi bi-cart-check-fill"></i></div>
+        <div class="bi-kpi-body">
+          <span>معدل التحويل (CR)</span>
+          <strong>{{ currentPeriodData()?.conversionRate || 0 }}%</strong>
+          <div class="bi-kpi-meta">
+            <span class="bi-sub-meta">{{ currentPeriodData()?.totalOrders || 0 }} طلب</span>
+            <span class="bi-sub-meta">• {{ currentPeriodData()?.totalRevenue | number:'1.0-0' }} {{ currencySymbol }}</span>
+          </div>
         </div>
       </div>
     </section>

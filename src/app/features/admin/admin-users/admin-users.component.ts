@@ -53,6 +53,10 @@ export class AdminUsersComponent implements OnInit {
     role: 'Staff',
     isActive: true,
     branchId: null as number | null,
+    consoleAccess: true,
+    posAccess: false,
+    pin: '',
+    showPin: false,
     permissions: [] as string[]
   };
 
@@ -75,6 +79,9 @@ export class AdminUsersComponent implements OnInit {
     role: 'Staff',
     password: '',
     pin: '',
+    showPin: false,
+    consoleAccess: true,
+    posAccess: false,
     branchId: null as number | null,
     permissions: [...DEFAULT_STAFF_PERMISSIONS] as string[]
   };
@@ -88,15 +95,31 @@ export class AdminUsersComponent implements OnInit {
       .map(g => ({ ...g, items: g.items.filter(i => !i.posOnly || this.hasPos) }))
       .filter(g => g.items.length > 0);
   }
+  get visibleConsolePermissionGroups() {
+    return this.visiblePermissionGroups
+      .map(g => ({ ...g, items: g.items.filter(i => i.key !== 'pos.sell') }))
+      .filter(g => g.items.length > 0);
+  }
   get visiblePermissionPresets() {
     return this.permissionPresets.filter(p => !p.posOnly || this.hasPos);
   }
-  isPosRole(role: string): boolean { return role === 'Cashier' || role === 'Waiter'; }
-  get newUserIsPosOnly(): boolean {
-    return this.newUser.role === 'Staff' && isPosOnlyPermissions(this.newUser.permissions);
+  get visibleConsolePresets() {
+    return this.visiblePermissionPresets.filter(p => p.id !== 'pos-cashier');
   }
+  isPosRole(role: string): boolean { return role === 'Cashier' || role === 'Waiter'; }
   get newUserNeedsPin(): boolean {
-    return this.isPosRole(this.newUser.role) || this.newUserIsPosOnly;
+    return this.hasPos && this.newUser.posAccess;
+  }
+
+  generatePin(target: 'new' | 'edit'): void {
+    const pin = String(Math.floor(1000 + Math.random() * 9000));
+    if (target === 'new') {
+      this.newUser.pin = pin;
+      this.newUser.showPin = true;
+    } else {
+      this.editForm.pin = pin;
+      this.editForm.showPin = true;
+    }
   }
 
   hasPerm(list: string[], key: string): boolean {
@@ -111,19 +134,21 @@ export class AdminUsersComponent implements OnInit {
   }
 
   applyPreset(target: 'new' | 'edit', perms: string[]): void {
-    const allowed = new Set(this.visiblePermissionGroups.flatMap(g => g.items.map(i => i.key)));
+    const allowed = new Set(this.visibleConsolePermissionGroups.flatMap(g => g.items.map(i => i.key)));
     const next = perms.filter(p => allowed.has(p));
     if (target === 'new') {
       this.newUser.role = 'Staff';
       this.newUser.permissions = next;
+      if (perms.includes('pos.sell') && this.hasPos) this.newUser.posAccess = true;
     } else {
       this.editForm.role = 'Staff';
       this.editForm.permissions = next;
+      if (perms.includes('pos.sell') && this.hasPos) this.editForm.posAccess = true;
     }
   }
 
   selectAllPerms(target: 'new' | 'edit', select: boolean): void {
-    const next = select ? this.visiblePermissionGroups.flatMap(g => g.items.map(i => i.key)) : [];
+    const next = select ? this.visibleConsolePermissionGroups.flatMap(g => g.items.map(i => i.key)) : [];
     if (target === 'new') this.newUser.permissions = next;
     else this.editForm.permissions = next;
   }
@@ -185,6 +210,9 @@ export class AdminUsersComponent implements OnInit {
       role: 'Staff',
       password: '',
       pin: '',
+      showPin: false,
+      consoleAccess: true,
+      posAccess: false,
       branchId: null,
       permissions: [...DEFAULT_STAFF_PERMISSIONS]
     };
@@ -196,29 +224,47 @@ export class AdminUsersComponent implements OnInit {
   }
 
   submitAddUser(): void {
-    const posOnly = this.newUserNeedsPin;
-    if (!this.newUser.fullName.trim() || (!posOnly && !this.newUser.email.trim())) {
-      this.toast.error(posOnly ? 'يرجى إدخال الاسم الكامل.' : 'يرجى ملء الاسم الكامل والبريد الإلكتروني.');
+    if (!this.newUser.fullName.trim()) {
+      this.toast.error('يرجى إدخال الاسم الكامل.');
       return;
     }
-    if (this.newUser.role === 'Staff' && this.newUser.permissions.length === 0) {
-      this.toast.error('يرجى تحديد صلاحية واحدة على الأقل للموظف.');
+    const useConsole = this.isPlatform ? true : this.newUser.consoleAccess;
+    const usePos = this.hasPos && this.newUser.posAccess;
+
+    if (!useConsole && !usePos) {
+      this.toast.error('يرجى تفعيل دخول لوحة التحكم أو دخول شاشة البيع (POS) على الأقل.');
       return;
     }
-    if (posOnly && !/^[0-9]{4,6}$/.test(this.newUser.pin)) {
+    if (useConsole && !this.newUser.email.trim()) {
+      this.toast.error('يرجى إدخال البريد الإلكتروني لدخول لوحة التحكم.');
+      return;
+    }
+    if (!this.isPlatform && useConsole && this.newUser.role === 'Staff' && this.newUser.permissions.length === 0) {
+      this.toast.error('يرجى تحديد صلاحية واحدة على الأقل للوحة التحكم.');
+      return;
+    }
+    if (usePos && !/^[0-9]{4,6}$/.test((this.newUser.pin || '').trim())) {
       this.toast.error('رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.');
       return;
     }
 
+    const effectiveRole = useConsole ? this.newUser.role : 'Staff';
+    let finalPermissions: string[] | undefined;
+    if (effectiveRole === 'Staff') {
+      const list = new Set<string>(useConsole ? this.newUser.permissions.filter(p => p !== 'pos.sell') : []);
+      if (usePos) list.add('pos.sell');
+      finalPermissions = Array.from(list);
+    }
+
     const payload = {
       fullName: this.newUser.fullName.trim(),
-      email: this.newUser.email.trim(),
-      username: this.newUser.username.trim() || undefined,
-      role: this.newUser.role,
-      password: this.newUser.password || undefined,
-      pin: this.newUser.pin.trim() || undefined,
+      email: useConsole ? this.newUser.email.trim() : '',
+      username: useConsole ? (this.newUser.username.trim() || undefined) : undefined,
+      role: effectiveRole,
+      password: useConsole ? (this.newUser.password || undefined) : undefined,
+      pin: usePos ? this.newUser.pin.trim() : undefined,
       branchId: this.newUser.branchId,
-      permissions: this.newUser.role === 'Staff' ? this.newUser.permissions : undefined
+      permissions: finalPermissions
     };
 
     this.isSaving.set(true);
@@ -324,13 +370,21 @@ export class AdminUsersComponent implements OnInit {
 
   openEditModal(user: AdminUserItem): void {
     this.editTargetUser.set(user);
+    const existingPerms = user.permissions && user.permissions.length ? user.permissions : [...DEFAULT_STAFF_PERMISSIONS];
+    const isMgr = user.role === 'Manager' || user.role === 'SuperAdmin';
+    const hasPosPerm = isMgr || user.role === 'Cashier' || user.role === 'Waiter' || existingPerms.includes('pos.sell');
+    const hasConsolePerm = user.role !== 'Cashier' && user.role !== 'Waiter' && !isPosOnlyPermissions(existingPerms);
     this.editForm = {
       fullName: user.fullName,
       email: user.email || '',
-      role: (user.role === 'Manager' || user.role === 'SuperAdmin') ? user.role : 'Staff',
+      role: isMgr ? user.role : 'Staff',
       isActive: user.isActive,
       branchId: user.branchId ?? null,
-      permissions: user.permissions && user.permissions.length ? [...user.permissions] : [...DEFAULT_STAFF_PERMISSIONS]
+      consoleAccess: hasConsolePerm,
+      posAccess: this.hasPos && hasPosPerm,
+      pin: '',
+      showPin: false,
+      permissions: existingPerms.filter(p => p !== 'pos.sell')
     };
     this.showEditModal.set(true);
   }
@@ -347,18 +401,43 @@ export class AdminUsersComponent implements OnInit {
       this.toast.error('يرجى إدخال الاسم الكامل.');
       return;
     }
-    if (this.editForm.role === 'Staff' && this.editForm.permissions.length === 0) {
-      this.toast.error('يرجى تحديد صلاحية واحدة على الأقل للموظف.');
+    const useConsole = this.editForm.consoleAccess;
+    const usePos = this.hasPos && this.editForm.posAccess;
+    if (!useConsole && !usePos) {
+      this.toast.error('يرجى تفعيل دخول لوحة التحكم أو دخول شاشة البيع (POS) على الأقل.');
       return;
     }
+    if (useConsole && this.editForm.role === 'Staff' && this.editForm.permissions.length === 0) {
+      this.toast.error('يرجى تحديد صلاحية واحدة على الأقل للوحة التحكم.');
+      return;
+    }
+    const trimmedPin = (this.editForm.pin || '').trim();
+    if (trimmedPin.length > 0 && !/^[0-9]{4,6}$/.test(trimmedPin)) {
+      this.toast.error('رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.');
+      return;
+    }
+    if (usePos && !target.hasPin && trimmedPin.length === 0) {
+      this.toast.error('يرجى تعيين رمز PIN لهذا المستخدم لتفعيل شاشة البيع.');
+      return;
+    }
+
+    const effectiveRole = useConsole ? this.editForm.role : 'Staff';
+    let finalPermissions: string[] | undefined;
+    if (effectiveRole === 'Staff') {
+      const list = new Set<string>(useConsole ? this.editForm.permissions.filter(p => p !== 'pos.sell') : []);
+      if (usePos) list.add('pos.sell');
+      finalPermissions = Array.from(list);
+    }
+
     this.isSaving.set(true);
     this.auth.updateAdminUser(target.id, {
       fullName: this.editForm.fullName.trim(),
-      email: this.editForm.email.trim() || undefined,
-      role: this.editForm.role,
+      email: useConsole ? (this.editForm.email.trim() || undefined) : undefined,
+      role: effectiveRole,
       isActive: this.editForm.isActive,
       branchId: this.editForm.branchId,
-      permissions: this.editForm.role === 'Staff' ? this.editForm.permissions : undefined
+      pin: usePos && trimmedPin.length > 0 ? trimmedPin : undefined,
+      permissions: finalPermissions
     }).subscribe({
       next: () => {
         this.isSaving.set(false);

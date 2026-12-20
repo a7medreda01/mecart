@@ -1015,3 +1015,32 @@
   .bi-kpi-strip.pbi-5 { grid-template-columns: 1fr; }
   .pbi-hour-bars { overflow-x: auto; display: flex; gap: 6px; .pbi-hour-col { min-width: 24px; } }
 }
+
+.bi-traffic-strip .bi-kpi.highlighted {
+  border-color: #0e8f82;
+  box-shadow: 0 4px 14px rgba(14, 143, 130, 0.14), 0 0 0 1px rgba(14, 143, 130, 0.18);
+}
+.bi-kpi-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+.bi-growth {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  direction: ltr;
+  &.pos { background: #ecfdf5; color: #059669; }
+  &.neg { background: #fef2f2; color: #dc2626; }
+}
+.bi-sub-meta {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #64748b;
+}
