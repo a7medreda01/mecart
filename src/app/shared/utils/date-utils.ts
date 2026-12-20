@@ -1,3 +1,13 @@
+let activeStoreTimeZone = 'Africa/Cairo';
+
+export function setActiveStoreTimeZone(tz?: string | null): void {
+  if (tz && tz.trim()) activeStoreTimeZone = tz.trim();
+}
+
+export function getActiveStoreTimeZone(): string {
+  return activeStoreTimeZone;
+}
+
 /**
  * Returns Egypt's current UTC offset formatted for Angular DatePipe (e.g. "+0200" in winter, "+0300" in summer DST).
  * Uses IANA timezone "Africa/Cairo" when supported, with a fallback implementing Egypt's DST law
@@ -56,12 +66,12 @@ export function parseUtcDate(val: string | Date | null | undefined): Date {
 /**
  * Formats a UTC date string into Egypt local time (e.g. "01:15 ص").
  */
-export function formatEgyptTime(val: string | Date | null | undefined): string {
+export function formatEgyptTime(val: string | Date | null | undefined, timeZone?: string): string {
   if (!val) return '';
   try {
     const d = parseUtcDate(val);
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Africa/Cairo',
+      timeZone: timeZone || activeStoreTimeZone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: true
@@ -78,12 +88,12 @@ export function formatEgyptTime(val: string | Date | null | undefined): string {
 /**
  * Formats a UTC date string into Egypt local time with seconds (e.g. "01:15:30 ص").
  */
-export function formatEgyptTimeWithSeconds(val: string | Date | null | undefined): string {
+export function formatEgyptTimeWithSeconds(val: string | Date | null | undefined, timeZone?: string): string {
   if (!val) return '';
   try {
     const d = parseUtcDate(val);
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Africa/Cairo',
+      timeZone: timeZone || activeStoreTimeZone,
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
@@ -101,12 +111,12 @@ export function formatEgyptTimeWithSeconds(val: string | Date | null | undefined
 /**
  * Formats a date into a localized Egyptian date and time (e.g. "2026-10-19 01:15 ص").
  */
-export function formatEgyptDateTime(val: string | Date | null | undefined): string {
+export function formatEgyptDateTime(val: string | Date | null | undefined, timeZone?: string): string {
   if (!val) return '';
   try {
     const d = parseUtcDate(val);
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Africa/Cairo',
+      timeZone: timeZone || activeStoreTimeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -126,12 +136,12 @@ export function formatEgyptDateTime(val: string | Date | null | undefined): stri
 /**
  * Formats a date into a localized Egyptian date (e.g. "2026-10-19").
  */
-export function formatEgyptDate(val: string | Date | null | undefined): string {
+export function formatEgyptDate(val: string | Date | null | undefined, timeZone?: string): string {
   if (!val) return '';
   try {
     const d = parseUtcDate(val);
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Africa/Cairo',
+      timeZone: timeZone || activeStoreTimeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'

@@ -3,6 +3,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { ApiService } from './api.service';
 import { AuthResponse, CustomerAddress, CustomerProfile } from '../models/models';
 import { tap } from 'rxjs';
+import { hasAdminPermission } from '../constants/admin-permissions';
 
 @Injectable({
   providedIn: 'root'
@@ -158,6 +159,10 @@ export class AuthService {
     }));
   }
 
+  hasPermission(...anyOf: string[]): boolean {
+    return hasAdminPermission(this.currentAdmin(), ...anyOf);
+  }
+
   startSupportSession(code: string) {
     return this.api.post<AuthResponse>('auth/admin/support-exchange', { code }).pipe(tap(session => {
       this.currentAdmin.set(session);
@@ -230,7 +235,7 @@ export class AuthService {
     return this.api.get<import('../models/models').AdminUserItem[]>('admin/users');
   }
 
-  createAdminUser(data: { fullName: string; email: string; username?: string; role: string; password?: string; pin?: string }) {
+  createAdminUser(data: { fullName: string; email: string; username?: string; role: string; password?: string; pin?: string; permissions?: string[]; branchId?: number | null }) {
     return this.api.post<{
       id: number;
       username: string;
@@ -245,7 +250,7 @@ export class AuthService {
     }>('admin/users', data);
   }
 
-  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean; pin?: string }) {
+  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean; pin?: string; permissions?: string[]; branchId?: number | null }) {
     return this.api.put<any>(`admin/users/${id}`, data);
   }
 

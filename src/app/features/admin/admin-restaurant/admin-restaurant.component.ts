@@ -26,20 +26,21 @@ export class AdminRestaurantComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
 
-  readonly tab = signal<Tab>('dashboard');
+  readonly tab = signal<Tab>('branches');
   readonly busy = signal(false);
   readonly posUrl = signal<string>('/pos');
   readonly modules = computed(() => this.auth.currentAdmin()?.modules ?? []);
   has(m: string): boolean { return this.modules().includes(m); }
 
   readonly tabs = computed(() => {
-    const t: { key: Tab; label: string; icon: string }[] = [{ key: 'dashboard', label: 'لوحة المالك', icon: 'bi-speedometer2' }];
-    t.push({ key: 'branches', label: 'الفروع', icon: 'bi-shop' });
-    if (this.has('DineIn')) t.push({ key: 'tables', label: 'الترابيزات', icon: 'bi-grid-3x3-gap' });
-    if (this.has('Drivers')) t.push({ key: 'drivers', label: 'الطيارين', icon: 'bi-truck' });
-    t.push({ key: 'devices', label: 'أجهزة البيع', icon: 'bi-tablet' });
-    t.push({ key: 'shifts', label: 'الورديات', icon: 'bi-clock-history' });
-    t.push({ key: 'settings', label: 'إعدادات المطعم', icon: 'bi-sliders' });
+    const t: { key: Tab; label: string; icon: string }[] = [];
+    const can = (...p: string[]) => this.auth.hasPermission(...p);
+    if (can('branches.manage')) t.push({ key: 'branches', label: 'الفروع', icon: 'bi-shop' });
+    if (this.has('Drivers') && can('drivers.manage')) t.push({ key: 'drivers', label: 'إعدادات المندوبين', icon: 'bi-truck' });
+    if (this.has('DineIn') && can('branches.manage')) t.push({ key: 'tables', label: 'الطاولات', icon: 'bi-grid-3x3-gap' });
+    if (can('branches.manage')) t.push({ key: 'devices', label: 'أجهزة البيع', icon: 'bi-tablet' });
+    if (can('shifts.view')) t.push({ key: 'shifts', label: 'الورديات', icon: 'bi-clock-history' });
+    if (can('settings.store', 'branches.manage')) t.push({ key: 'settings', label: 'إعدادات التشغيل', icon: 'bi-sliders' });
     return t;
   });
 
@@ -70,7 +71,11 @@ export class AdminRestaurantComponent implements OnInit {
   readonly settlements = signal<any[]>([]);
   readonly modalError = signal('');
 
-  ngOnInit(): void { void this.loadDashboard(); void this.loadBranches(); void this.loadPosUrl(); }
+  ngOnInit(): void {
+    const first = this.tabs()[0]?.key ?? 'branches';
+    void this.setTab(first);
+    void this.loadPosUrl();
+  }
 
   private async loadPosUrl(): Promise<void> {
     try {

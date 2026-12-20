@@ -199,6 +199,8 @@ export class PosComponent implements OnInit {
   }
   readonly closeNote = signal('');
   readonly closeWarning = signal('');
+  readonly closeConfirmOpen = signal(false);
+  readonly closeConfirmItems = signal<{ icon: string; text: string }[]>([]);
   readonly closedResult = signal<any | null>(null);
 
   // ===== الطابعة =====
@@ -567,6 +569,8 @@ export class PosComponent implements OnInit {
     this.panel.set('close');
     this.summary.set(null);
     this.closeWarning.set('');
+    this.closeConfirmOpen.set(false);
+    this.closeConfirmItems.set([]);
     this.countedCash.set(null);
     this.closeNote.set('');
     this.denomCounts.set({});
@@ -582,8 +586,9 @@ export class PosComponent implements OnInit {
   }
 
   async closeShift(force = false): Promise<void> {
-    if (this.pendingCount() > 0) { this.closeWarning.set('فيه طلبات لسه ماتبعتتش. استنى النت يرجع عشان الحساب يبقى مظبوط.'); return; }
-    if (this.countedCash() == null || this.countedCash()! < 0) { this.closeWarning.set('اكتب الكاش اللي في الدرج.'); return; }
+    if (this.pendingCount() > 0) { this.closeWarning.set('توجد طلبات لم تُرسل بعد. يرجى انتظار عودة الاتصال لضمان دقة الحسابات.'); return; }
+    if (this.countedCash() == null || this.countedCash()! < 0) { this.closeWarning.set('يرجى إدخال مبلغ الكاش المعدود في الدرج.'); return; }
+    if (force) this.closeConfirmOpen.set(false);
     this.busy.set(true);
     try {
       const res = await firstValueFrom(this.api.post<any>('shift/close', { countedCash: this.countedCash(), note: this.closeNote(), force }));
@@ -600,8 +605,21 @@ export class PosComponent implements OnInit {
       this.panel.set('closed');
     } catch (e) {
       const err = PosApiService.error(e);
-      if (err.code === 'pending') this.closeWarning.set(err.message);
-      else this.closeWarning.set(err.message);
+      if (err.code === 'pending') {
+        const s = this.summary();
+        const items: { icon: string; text: string }[] = [];
+        if (s?.unsettledDrivers) items.push({ icon: 'bi-scooter', text: `${s.unsettledDrivers} مندوب توصيل بدون تسوية` });
+        if (s?.newOrders) items.push({ icon: 'bi-bell-fill', text: `${s.newOrders} طلب جديد بانتظار القبول` });
+        if (s?.preparingOrders) items.push({ icon: 'bi-fire', text: `${s.preparingOrders} طلب قيد التجهيز` });
+        if (s?.outForDeliveryOrders) items.push({ icon: 'bi-truck', text: `${s.outForDeliveryOrders} طلب في الطريق للتوصيل` });
+        if (s?.openTabs) items.push({ icon: 'bi-cup-hot', text: `${s.openTabs} طاولة مفتوحة غير مدفوعة` });
+        if (!items.length) items.push({ icon: 'bi-exclamation-triangle-fill', text: err.message });
+        this.closeConfirmItems.set(items);
+        this.closeWarning.set(err.message);
+        this.closeConfirmOpen.set(true);
+      } else {
+        this.closeWarning.set(err.message);
+      }
     } finally {
       this.busy.set(false);
     }
@@ -609,6 +627,8 @@ export class PosComponent implements OnInit {
 
   afterClosed(): void {
     this.panel.set(null);
+    this.closeConfirmOpen.set(false);
+    this.closeConfirmItems.set([]);
     this.closedResult.set(null);
     this.view.set('shift');
   }
@@ -1261,31 +1281,39 @@ export class PosComponent implements OnInit {
 
   // ===================== المزامنة =====================
 
+  private syncingQueue = false;
+
   async syncQueue(): Promise<void> {
-    const pending = (await this.store.queue()).filter(q => !q.rejected);
-    this.queue.set(await this.store.queue());
-    if (!pending.length || !this.api.token) return;
+    if (this.syncingQueue) return;
+    this.syncingQueue = true;
     try {
-      const results = await firstValueFrom(this.api.post<{ clientRef: string; ok: boolean; error?: string; retry?: boolean; order?: PosOrder }[]>(
-        'orders/sync', pending.map(p => ({ ...p.request, offline: true }))));
-      this.online.set(true);
-      for (const r of results) {
-        const item = pending.find(p => p.clientRef === r.clientRef);
-        if (!item) continue;
-        if (r.ok) await this.store.remove(r.clientRef);
-        else if (!r.retry) await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error, rejected: true });
-        else await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error });
+      const pending = (await this.store.queue()).filter(q => !q.rejected);
+      this.queue.set(await this.store.queue());
+      if (!pending.length || !this.api.token) return;
+      try {
+        const results = await firstValueFrom(this.api.post<{ clientRef: string; ok: boolean; error?: string; retry?: boolean; order?: PosOrder }[]>(
+          'orders/sync', pending.map(p => ({ ...p.request, offline: true }))));
+        this.online.set(true);
+        for (const r of results) {
+          const item = pending.find(p => p.clientRef === r.clientRef);
+          if (!item) continue;
+          if (r.ok) await this.store.remove(r.clientRef);
+          else if (!r.retry) await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error, rejected: true });
+          else await this.store.enqueue({ ...item, attempts: item.attempts + 1, lastError: r.error });
+        }
+        const ok = results.filter(r => r.ok).length;
+        if (ok) this.flash(`تم إرسال ${ok} طلبات كانت محفوظة على الجهاز.`, 'ok');
+      } catch (e) {
+        if (PosApiService.error(e).offline) this.online.set(false);
       }
-      const ok = results.filter(r => r.ok).length;
-      if (ok) this.flash(`اتبعت ${ok} طلب كانوا متخزنين على الجهاز.`, 'ok');
-    } catch (e) {
-      if (PosApiService.error(e).offline) this.online.set(false);
+      this.queue.set(await this.store.queue());
+    } finally {
+      this.syncingQueue = false;
     }
-    this.queue.set(await this.store.queue());
   }
 
   async discardRejected(item: QueuedOrder): Promise<void> {
-    if (!confirm('الطلب ده السيرفر رفضه: ' + (item.lastError ?? '') + '\nتشيله من الجهاز؟')) return;
+    if (!confirm('رفض الخادم هذا الطلب: ' + (item.lastError ?? '') + '\nهل تريد إزالته من الجهاز؟')) return;
     await this.store.remove(item.clientRef);
     this.queue.set(await this.store.queue());
   }

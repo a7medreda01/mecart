@@ -1922,3 +1922,49 @@
     }
   }
 }
+
+.channel-filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 12px;
+  -webkit-overflow-scrolling: touch;
+  &::-webkit-scrollbar { height: 4px; }
+}
+.channel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  .bi { font-size: 0.95rem; }
+  &:hover { border-color: #94a3b8; background: #f8fafc; }
+  &.active {
+    background: linear-gradient(135deg, #0e8f82, #0b7568);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(14, 143, 130, 0.25);
+  }
+}
+.channel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  &.ch-online { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  &.ch-delivery { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+  &.ch-takeaway { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+  &.ch-dinein { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+}

@@ -49,7 +49,19 @@ export interface PosShift {
 export interface PosUser { id: number; fullName: string; role: string; isManager: boolean; }
 
 export interface PosBootstrap {
-  store: { name: string; phone?: string; address?: string; currency: string; logo?: string };
+  store: {
+    name: string;
+    phone?: string;
+    address?: string;
+    currency: string;
+    currencyCode?: string;
+    timeZone?: string;
+    taxEnabled?: boolean;
+    taxRate?: number;
+    pricesIncludeTax?: boolean;
+    vatNumber?: string | null;
+    logo?: string;
+  };
   branch: { id: number; name: string; phone?: string; address?: string; kitchenPrinterMode: 'device' | 'agent'; kitchenPrinterAddress?: string | null };
   device: { id: number; name: string };
   user: PosUser;
@@ -217,6 +229,9 @@ export interface PosShiftSummary {
   deliveryCount?: number;
   dineInCount?: number;
   onlineCount?: number;
+  newOrders?: number;
+  preparingOrders?: number;
+  outForDeliveryOrders?: number;
 }
 
 export interface PosDriverRow {

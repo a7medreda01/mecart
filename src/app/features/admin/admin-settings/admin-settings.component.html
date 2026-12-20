@@ -1688,6 +1688,31 @@
     <label class="form-group flex-1">مسمى الاستلام<input class="form-control" [(ngModel)]="settings()!.labelPickup" placeholder="استلام من الفرع"></label>
   </div>
 </details>
+
+<details class="settings-card settings-disclosure">
+  <summary><i class="bi bi-percent text-success me-2"></i> 5. ضريبة القيمة المضافة والزكاة (VAT / ZATCA) <small>{{ settings()!.taxEnabled ? ((settings()!.taxRate || 0) + '%') : 'معطلة' }}</small></summary>
+  <div class="form-row" style="margin-bottom:10px">
+    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" [(ngModel)]="settings()!.taxEnabled" />
+      <span>تفعيل ضريبة القيمة المضافة</span>
+    </label>
+    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" [(ngModel)]="settings()!.pricesIncludeTax" [disabled]="!settings()!.taxEnabled" />
+      <span>الأسعار شاملة الضريبة</span>
+    </label>
+  </div>
+  @if (settings()!.taxEnabled) {
+    <div class="form-row">
+      <label class="form-group flex-1">نسبة الضريبة (%) — مثل 15 للسعودية أو 14 لمصر
+        <input type="number" class="form-control" min="0" max="100" step="0.5" [(ngModel)]="settings()!.taxRate" placeholder="15" />
+      </label>
+      <label class="form-group flex-1">الرقم الضريبي (15 رقم للزكاة والضريبة)
+        <input type="text" dir="ltr" class="form-control" maxlength="40" [(ngModel)]="settings()!.vatRegistrationNumber" placeholder="300000000000003" />
+      </label>
+    </div>
+    <small class="text-muted">عند تفعيل الضريبة وإدخال الرقم الضريبي، يتم تلقائياً طباعة فاتورة ضريبية مبسطة مع رمز QR متوافق مع المرحلة الأولى لهيئة الزكاة والضريبة والجمارك (ZATCA).</small>
+  }
+</details>
 }
 @if (activeTab() === 'branding') {
 <details class="settings-card settings-disclosure">

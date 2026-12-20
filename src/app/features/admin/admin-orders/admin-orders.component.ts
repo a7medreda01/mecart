@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { InvoiceService } from '../../../core/services/invoice.service';
@@ -23,6 +24,7 @@ import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime }
 })
 export class AdminOrdersComponent implements OnInit, OnDestroy {
   private readonly adminService = inject(AdminService);
+  private readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   readonly settingsService = inject(SettingsService);
@@ -39,7 +41,35 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   orders = signal<Order[]>([]);
   totalCount = signal<number>(0);
   selectedStatus: OrderStatus | '' = '';
+  selectedChannel = signal<string>('');
   previewProductImage = signal<{ url: string; name: string } | null>(null);
+
+  readonly channelOptions = computed(() => {
+    const mods = this.auth.currentAdmin()?.modules ?? [];
+    const has = (m: string) => mods.length === 0 || mods.includes(m);
+    const list: { key: string; label: string; icon: string }[] = [
+      { key: '', label: 'كل الطلبات', icon: 'bi-layers' }
+    ];
+    if (has('Online')) list.push({ key: 'online', label: 'أونلاين', icon: 'bi-globe' });
+    if (has('Delivery')) list.push({ key: 'delivery', label: 'توصيل', icon: 'bi-truck' });
+    if (has('Takeaway')) list.push({ key: 'takeaway', label: 'استلام', icon: 'bi-bag' });
+    if (has('DineIn')) list.push({ key: 'dinein', label: 'صالة', icon: 'bi-cup-hot' });
+    return list;
+  });
+
+  selectChannel(ch: string): void {
+    if (this.selectedChannel() === ch) return;
+    this.selectedChannel.set(ch);
+    this.pageIndex.set(1);
+    this.loadOrders();
+  }
+
+  channelBadge(ord: any): { label: string; icon: string; cls: string } {
+    if (ord.source === 'online' || ord.source === 'Online') return { label: 'أونلاين', icon: 'bi-globe', cls: 'ch-online' };
+    if (ord.orderType === 'DineIn') return { label: 'صالة', icon: 'bi-cup-hot', cls: 'ch-dinein' };
+    if (ord.orderType === 'Pickup') return { label: 'استلام', icon: 'bi-bag', cls: 'ch-takeaway' };
+    return { label: 'توصيل', icon: 'bi-truck', cls: 'ch-delivery' };
+  }
 
   openProductImagePreview(url: string | undefined, name: string) {
     if (!url) return;
@@ -193,7 +223,8 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
       undefined,
       search,
       this.pageIndex(),
-      this.pageSize()
+      this.pageSize(),
+      this.selectedChannel() || undefined
     ).subscribe({
       next: paged => {
         this.orders.set(paged.items || []);

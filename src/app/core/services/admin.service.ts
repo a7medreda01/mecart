@@ -174,14 +174,15 @@ export class AdminService {
   }
 
   // Orders
-  getOrders(status?: OrderStatus, fromDate?: string, toDate?: string, searchTerm?: string, pageIndex = 1, pageSize = 20) {
+  getOrders(status?: OrderStatus, fromDate?: string, toDate?: string, searchTerm?: string, pageIndex = 1, pageSize = 20, channel?: string) {
     return this.api.get<PagedResult<Order>>('admin/orders', {
       status,
       fromDate,
       toDate,
       searchTerm,
       pageIndex,
-      pageSize
+      pageSize,
+      channel: channel || undefined
     });
   }
 

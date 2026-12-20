@@ -65,13 +65,13 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
 
   // Support Session Sections
   readonly sections = [
-    { path: 'settings', label: 'الإعدادات والهوية والدومين' },
-    { path: 'catalog', label: 'المنتجات والأقسام والخيارات' },
+    { path: 'analytics', label: 'الرئيسية والتقارير' },
     { path: 'orders', label: 'الطلبات' },
+    { path: 'catalog', label: 'المنتجات والأقسام والخيارات' },
+    { path: 'restaurant', label: 'الفروع والمندوبين والتشغيل' },
     { path: 'delivery-zones', label: 'مناطق التوصيل' },
-    { path: 'reports', label: 'التقارير' },
-    { path: 'analytics', label: 'الإحصائيات' },
-    { path: 'notifications', label: 'الإشعارات وواتساب' }
+    { path: 'notifications', label: 'التسويق والإشعارات' },
+    { path: 'settings', label: 'الإعدادات والهوية والدومين' }
   ];
 
   constructor() {

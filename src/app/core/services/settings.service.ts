@@ -1,5 +1,6 @@
 import { isPlatformContext } from './store-context';
 import { Injectable, inject, signal } from '@angular/core';
+import { setActiveStoreTimeZone } from '../../shared/utils/date-utils';
 import { ApiService } from './api.service';
 import { StorefrontSettings } from '../models/models';
 import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout } from 'rxjs';
@@ -149,6 +150,7 @@ export class SettingsService {
           this.isStoreUnavailable.set(false);
           this.storeUnavailableReason.set(null);
           this.settings.set(data);
+          setActiveStoreTimeZone(data.timeZone);
           this.applyTheme(data);
         }
         this.isLoaded.set(true);

@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { CHANNEL_LABELS, PosBootstrap, PosOrder, PosOrderLine, PosShiftSummary } from './pos.models';
 import { posStorageKey } from './pos-api.service';
-import { parseUtcDate } from '../../shared/utils/date-utils';
+import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
+import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../shared/utils/zatca-qr';
 
 /** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
 export type ReceiptBlock =
@@ -9,6 +10,7 @@ export type ReceiptBlock =
   | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
   | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; qty: string; price: string; total: string; sub?: string[] }[] }
+  | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
   | { k: 'gap' };
 
@@ -62,9 +64,9 @@ export class PosPrintService {
     return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
   }
 
-  private time(iso: string): string {
+  private time(iso: string, tz?: string): string {
     try {
-      return parseUtcDate(iso).toLocaleString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Africa/Cairo' });
+      return parseUtcDate(iso).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: true, timeZone: tz || getActiveStoreTimeZone() });
     } catch { return ''; }
   }
 
@@ -79,7 +81,7 @@ export class PosPrintService {
 
   private header(o: PosOrder): string {
     const ch = o.src === 'online' ? 'أونلاين' : CHANNEL_LABELS[o.ch];
-    return o.ch === 'dinein' && o.table ? `${ch} - ترابيزة ${o.table}` : o.src === 'online' ? `${ch} - ${CHANNEL_LABELS[o.ch]}` : ch;
+    return o.ch === 'dinein' && o.table ? `${ch} - طاولة ${o.table}` : o.src === 'online' ? `${ch} - ${CHANNEL_LABELS[o.ch]}` : ch;
   }
 
   private lineBlocks(lines: PosOrderLine[], withPrices: boolean, currency: string, big: boolean): ReceiptBlock[] {
@@ -105,6 +107,7 @@ export class PosPrintService {
       });
       return out;
     }
+    const currLabel = currency || '';
     for (const l of lines) {
       const qty = l.w != null
         ? `${l.q > 1 ? l.q + ' عدد · ' : ''}${l.w.toLocaleString('en-US')} جم`
@@ -113,7 +116,7 @@ export class PosPrintService {
         k: 'kitem',
         title: l.n,
         qty,
-        price: `${l.t.toLocaleString('en-US', { maximumFractionDigits: 2 })} ج.م`,
+        price: `${l.t.toLocaleString('en-US', { maximumFractionDigits: 2 })}${currLabel ? ' ' + currLabel : ''}`,
         prep: l.prep,
         mods: l.mods || [],
         note: l.note
@@ -122,116 +125,144 @@ export class PosPrintService {
     return out;
   }
 
-  /** بون التجهيز للمطبخ بتصميم واضح وسريع القراءة. */
-  kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false): ReceiptBlock[] {
+  /** إيصال التجهيز للمطبخ بتصميم واضح وسريع القراءة. */
+  kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false, currency = ''): ReceiptBlock[] {
     const blocks: ReceiptBlock[] = [
-      { k: 't', text: modified ? '★ أوردر معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'm', bold: true, align: 'c', invert: true },
+      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'إيصال تجهيز للمطبخ'), size: 'm', bold: true, align: 'c', invert: true },
       { k: 'gap' },
       { k: 't', text: `${this.header(o)}  ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
-      { k: 'row', r: this.time(o.at), l: o.cashier ? `كاشير: ${o.cashier}` : '', size: 's' }
+      { k: 'row', r: this.time(o.at), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
     ];
     if (o.scheduledFor) {
       blocks.push({ k: 'gap' }, { k: 't', text: `⏰ مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c', invert: true });
     }
     blocks.push(
       { k: 'hr' },
-      ...this.lineBlocks(lines ?? o.lines ?? [], false, '', true)
+      ...this.lineBlocks(lines ?? o.lines ?? [], false, currency, true)
     );
     if (o.total > 0) {
-      blocks.push({ k: 'hr' }, { k: 'row', r: 'الإجمالي', l: this.money(o.total, 'ج.م'), bold: true, size: 'm' });
+      blocks.push({ k: 'hr' }, { k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' });
     }
     if (o.notes) blocks.push({ k: 'gap' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
     return blocks;
   }
 
-  /** فاتورة العميل. */
+  /** فاتورة العميل (تدعم ضريبة القيمة المضافة ورمز ZATCA Phase 1 QR عند التفعيل). */
   invoice(o: PosOrder, boot: PosBootstrap, title = 'فاتورة'): ReceiptBlock[] {
-    const c = boot.store.currency || 'ج.م';
+    const c = boot.store.currency || 'ر.س';
+    const tz = boot.store.timeZone;
+    const isVat = !!boot.store.taxEnabled && (boot.store.taxRate ?? 0) > 0;
     const blocks: ReceiptBlock[] = [
       { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
       { k: 't', text: boot.branch.name, size: 's', align: 'c' }
     ];
     if (boot.branch.phone || boot.store.phone) blocks.push({ k: 't', text: (boot.branch.phone || boot.store.phone)!, size: 's', align: 'c' });
+    if (isVat && boot.store.vatNumber) {
+      blocks.push({ k: 't', text: `الرقم الضريبي: ${boot.store.vatNumber}`, size: 's', align: 'c', bold: true });
+    }
     blocks.push(
       { k: 'hr' },
-      { k: 't', text: `${title} ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: `${isVat ? 'فاتورة ضريبية مبسطة' : title} ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
       { k: 't', text: this.header(o), size: 's', bold: true, align: 'c' },
-      { k: 'row', r: this.time(o.at), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
+      { k: 'row', r: this.time(o.at, tz), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
     );
     if (o.ch === 'delivery') {
       blocks.push({ k: 'hr' }, { k: 't', text: `العميل: ${o.cust}`, size: 'm', bold: true, align: 'r' });
-      if (o.phone) blocks.push({ k: 't', text: `موبايل: ${o.phone}`, size: 'm', bold: true, align: 'r' });
+      if (o.phone) blocks.push({ k: 't', text: `الجوال: ${o.phone}`, size: 'm', bold: true, align: 'r' });
       if (o.zone) blocks.push({ k: 't', text: `المنطقة: ${o.zone}`, size: 's', align: 'r' });
       if (o.addr) blocks.push({ k: 't', text: `العنوان: ${o.addr}`, size: 'm', align: 'r' });
-      if (o.driver) blocks.push({ k: 't', text: `الطيار: ${o.driver}`, size: 's', align: 'r' });
+      if (o.driver) blocks.push({ k: 't', text: `مندوب التوصيل: ${o.driver}`, size: 's', align: 'r' });
     }
     blocks.push({ k: 'hr' }, ...this.lineBlocks(o.lines ?? [], true, c, false), { k: 'hr' });
     blocks.push({ k: 'row', r: 'الإجمالي الفرعي', l: this.money(o.sub, c) });
-    if (o.disc) blocks.push({ k: 'row', r: 'خصم', l: '- ' + this.money(o.disc, c) });
-    if (o.fee) blocks.push({ k: 'row', r: 'التوصيل', l: this.money(o.fee, c) });
-    if (o.svc) blocks.push({ k: 'row', r: `خدمة ${boot.settings.serviceChargePercent}%`, l: this.money(o.svc, c) });
+    if (o.disc) blocks.push({ k: 'row', r: 'الخصم', l: '- ' + this.money(o.disc, c) });
+    if (o.fee) blocks.push({ k: 'row', r: 'رسوم التوصيل', l: this.money(o.fee, c) });
+    if (o.svc) blocks.push({ k: 'row', r: `رسوم الخدمة ${boot.settings.serviceChargePercent}%`, l: this.money(o.svc, c) });
+    let vatAmount = 0;
+    if (isVat) {
+      vatAmount = calculateVatAmount(o.total, boot.store.taxRate!, boot.store.pricesIncludeTax !== false);
+      blocks.push({
+        k: 'row',
+        r: `ضريبة القيمة المضافة (${boot.store.taxRate}%)${boot.store.pricesIncludeTax !== false ? ' شاملة' : ''}`,
+        l: this.money(vatAmount, c),
+        size: 's'
+      });
+    }
     blocks.push(
-      { k: 'row', r: 'المطلوب', l: this.money(o.total, c), bold: true, size: 'l' }
+      { k: 'row', r: 'الإجمالي المطلوب', l: this.money(o.total, c), bold: true, size: 'l' }
     );
     // الدفع المقسّم
     if (o.paid && (o.cashPaid ?? 0) > 0 && (o.cardPaid ?? 0) > 0) {
-      blocks.push({ k: 'row', r: 'كاش', l: this.money(o.cashPaid, c), size: 's' });
-      blocks.push({ k: 'row', r: 'فيزا', l: this.money(o.cardPaid, c), size: 's' });
+      blocks.push({ k: 'row', r: 'نقداً', l: this.money(o.cashPaid, c), size: 's' });
+      blocks.push({ k: 'row', r: 'بطاقة', l: this.money(o.cardPaid, c), size: 's' });
     } else {
-      blocks.push({ k: 't', text: o.pay === 'online' ? 'مدفوع أونلاين' : o.paid ? (o.pay === 'card' ? 'الدفع: فيزا' : 'الدفع: كاش') : o.ch === 'dinein' ? 'الحساب لسه مادفعش' : o.pay === 'card' ? 'فيزا عند الاستلام' : 'كاش عند الاستلام', size: 's', align: 'c' });
+      blocks.push({ k: 't', text: o.pay === 'online' ? 'مدفوع إلكترونياً' : o.paid ? (o.pay === 'card' ? 'الدفع: بطاقة' : 'الدفع: نقداً') : o.ch === 'dinein' ? 'لم يتم السداد بعد' : o.pay === 'card' ? 'بطاقة عند الاستلام' : 'نقداً عند الاستلام', size: 's', align: 'c' });
     }
     if (o.notes) blocks.push({ k: 't', text: `ملاحظات: ${o.notes}`, size: 's', align: 'r' });
+    if (isVat && boot.store.vatNumber) {
+      const tlv = buildZatcaTlvBase64({
+        sellerName: boot.store.name,
+        vatNumber: boot.store.vatNumber,
+        timestampIso: parseUtcDate(o.at).toISOString(),
+        totalWithVat: o.total,
+        vatTotal: vatAmount
+      });
+      if (tlv) {
+        blocks.push({ k: 'gap' }, { k: 'qr', data: tlv, label: 'فاتورة إلكترونية متوافقة مع الزكاة والضريبة' });
+      }
+    }
     if (boot.settings.receiptFooter) blocks.push({ k: 'gap' }, { k: 't', text: boot.settings.receiptFooter, size: 's', align: 'c' });
     return blocks;
   }
 
   shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }): ReceiptBlock[] {
-    const c = boot.store.currency || 'ج.م';
+    const c = boot.store.currency || 'ر.س';
+    const tz = boot.store.timeZone;
     const b: ReceiptBlock[] = [
       { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
-      { k: 't', text: `تقفيل وردية - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
+      { k: 't', text: `تقرير إغلاق الوردية - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
       { k: 't', text: `${boot.device.name} - ${extra.openedBy}`, size: 's', align: 'c' },
-      { k: 'row', r: 'من', l: this.time(extra.openedAt), size: 's' }
+      { k: 'row', r: 'من', l: this.time(extra.openedAt, tz), size: 's' }
     ];
-    if (extra.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(extra.closedAt), size: 's' });
+    if (extra.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(extra.closedAt, tz), size: 's' });
     b.push(
       { k: 'hr' },
       { k: 'row', r: 'عدد الطلبات', l: String(s.ordersCount) },
-      { k: 'row', r: 'تيكاواي', l: this.money(s.takeawaySales, c) },
-      { k: 'row', r: 'دليفري', l: this.money(s.deliverySales, c) },
+      { k: 'row', r: 'استلام', l: this.money(s.takeawaySales, c) },
+      { k: 'row', r: 'توصيل', l: this.money(s.deliverySales, c) },
       { k: 'row', r: 'صالة', l: this.money(s.dineInSales, c) },
       { k: 'row', r: 'أونلاين', l: this.money(s.onlineSales, c) },
       { k: 'row', r: 'إجمالي المبيعات', l: this.money(s.sales, c), bold: true },
       { k: 'hr' },
-      { k: 'row', r: 'عهدة الفتح', l: this.money(s.openingCash, c) },
-      { k: 'row', r: 'كاش مباشر', l: this.money(s.cashSales, c) },
-      { k: 'row', r: 'صافي تسويات الطيارين', l: this.money(s.driverSettlementsNet, c) },
-      { k: 'row', r: 'عمولات اتصرفت', l: this.money(s.driverCommissionsPaid, c), size: 's' },
-      { k: 'row', r: 'فيزا', l: this.money(s.cardSales, c) },
-      { k: 'row', r: 'المفروض في الدرج', l: this.money(s.expectedCash, c), bold: true, size: 'l' }
+      { k: 'row', r: 'عهدة الافتتاح', l: this.money(s.openingCash, c) },
+      { k: 'row', r: 'نقدي مباشر', l: this.money(s.cashSales, c) },
+      { k: 'row', r: 'صافي تسويات المندوبين', l: this.money(s.driverSettlementsNet, c) },
+      { k: 'row', r: 'عمولات منصرفة', l: this.money(s.driverCommissionsPaid, c), size: 's' },
+      { k: 'row', r: 'مدفوعات البطاقة', l: this.money(s.cardSales, c) },
+      { k: 'row', r: 'المتوقع في الدرج', l: this.money(s.expectedCash, c), bold: true, size: 'l' }
     );
     if (extra.counted !== undefined) {
-      b.push({ k: 'row', r: 'اللي اتعد', l: this.money(extra.counted, c), bold: true });
+      b.push({ k: 'row', r: 'المبلغ المعدود', l: this.money(extra.counted, c), bold: true });
       b.push({ k: 'row', r: 'الفرق', l: this.money(extra.diff ?? 0, c), bold: true });
     }
-    if (s.cancelledCount) b.push({ k: 'hr' }, { k: 'row', r: `ملغي (${s.cancelledCount})`, l: this.money(s.cancelledAmount, c), size: 's' });
+    if (s.cancelledCount) b.push({ k: 'hr' }, { k: 'row', r: `ملغاة (${s.cancelledCount})`, l: this.money(s.cancelledAmount, c), size: 's' });
     return b;
   }
 
   settlementSlip(st: { driverName: string; ordersCount: number; cashCollected: number; commission: number; netToDrawer: number; settledAt: string; settledByName: string }, boot: PosBootstrap): ReceiptBlock[] {
-    const c = boot.store.currency || 'ج.م';
+    const c = boot.store.currency || 'ر.س';
     return [
-      { k: 't', text: 'تسوية طيار', size: 'l', bold: true, align: 'c' },
+      { k: 't', text: 'تسوية مندوب توصيل', size: 'l', bold: true, align: 'c' },
       { k: 't', text: st.driverName, size: 'l', bold: true, align: 'c' },
-      { k: 't', text: this.time(st.settledAt), size: 's', align: 'c' },
+      { k: 't', text: this.time(st.settledAt, boot.store.timeZone), size: 's', align: 'c' },
       { k: 'hr' },
-      { k: 'row', r: 'عدد الأوردرات', l: String(st.ordersCount) },
-      { k: 'row', r: 'الكاش اللي معاه', l: this.money(st.cashCollected, c) },
-      { k: 'row', r: 'عمولته', l: this.money(st.commission, c) },
-      { k: 'row', r: 'سلّم للدرج', l: this.money(st.netToDrawer, c), bold: true, size: 'l' },
+      { k: 'row', r: 'عدد الطلبات', l: String(st.ordersCount) },
+      { k: 'row', r: 'المبلغ المحصّل', l: this.money(st.cashCollected, c) },
+      { k: 'row', r: 'العمولة', l: this.money(st.commission, c) },
+      { k: 'row', r: 'الصافي المسلّم للدرج', l: this.money(st.netToDrawer, c), bold: true, size: 'l' },
       { k: 'gap' },
       { k: 't', text: `الكاشير: ${st.settledByName}`, size: 's', align: 'c' },
-      { k: 't', text: 'توقيع الطيار: ................', size: 's', align: 'c' }
+      { k: 't', text: 'توقيع المندوب: ................', size: 's', align: 'c' }
     ];
   }
 
@@ -333,6 +364,7 @@ export class PosPrintService {
       switch (b.k) {
         case 'hr': return '<hr>';
         case 'gap': return '<div class="gap"></div>';
+        case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${zatcaQrImageUrl(b.data, 130)}" alt="ZATCA QR" style="width:120px;height:120px;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
         case 'kitem': {
           const priceHtml = b.price ? `<span class="ki-price">${this.esc(b.price)}</span>` : '';
@@ -616,5 +648,21 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
     let bin = '';
     for (let i = 0; i < bits.length; i += 0x8000) bin += String.fromCharCode(...bits.subarray(i, i + 0x8000));
     return { width: W, height: H, data: btoa(bin) };
+  }
+
+  /** إرسال نبضة فتح درج النقدية عبر برنامج الطباعة المحلي. */
+  async openCashDrawer(): Promise<boolean> {
+    const s = this.settings;
+    if (s.mode !== 'agent' || !s.target?.trim()) return false;
+    try {
+      const res = await fetch(`${s.agentUrl.replace(/\/+$/, '')}/drawer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: s.target.trim() })
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   }
 }

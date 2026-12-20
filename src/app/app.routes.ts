@@ -4,7 +4,7 @@ import { map } from 'rxjs';
 import { StorefrontLayoutComponent } from './layout/storefront-layout/storefront-layout.component';
 import { AdminLayoutComponent } from './layout/admin-layout/admin-layout.component';
 import { SettingsLayoutComponent } from './layout/settings-layout/settings-layout.component';
-import { adminGuard, storeGuard } from './core/guards/admin.guard';
+import { adminGuard, managerGuard, permissionGuard, posModuleGuard, storeGuard } from './core/guards/admin.guard';
 import { isTenantSubdomain, isPlatformContext } from './core/services/store-context';
 import { SettingsService } from './core/services/settings.service';
 import { platformAdminRoutes, platformRoutes } from './platform.routes';
@@ -88,7 +88,7 @@ export const routes: Routes = [
   {
     path: 'admin/settings',
     component: SettingsLayoutComponent,
-    canActivate: [adminGuard, storeGuard],
+    canActivate: [adminGuard, storeGuard, permissionGuard('settings.store', 'settings.payments')],
     children: [
       { path: '', loadComponent: () => import('./features/admin/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent) }
     ]
@@ -100,16 +100,16 @@ export const routes: Routes = [
     canActivateChild: [adminGuard],
     children: [
       { path: 'commerce', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-commerce/admin-commerce.component').then(m => m.AdminCommerceComponent) },
-      { path: 'orders', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-orders/admin-orders.component').then(m => m.AdminOrdersComponent) },
-      { path: 'restaurant', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-restaurant/admin-restaurant.component').then(m => m.AdminRestaurantComponent) },
-      { path: 'catalog', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-catalog/admin-catalog.component').then(m => m.AdminCatalogComponent) },
-      { path: 'delivery-zones', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-delivery-zones/admin-delivery-zones.component').then(m => m.AdminDeliveryZonesComponent) },
+      { path: 'orders', canActivate: [storeGuard, permissionGuard('orders.view', 'orders.manage')], loadComponent: () => import('./features/admin/admin-orders/admin-orders.component').then(m => m.AdminOrdersComponent) },
+      { path: 'restaurant', canActivate: [storeGuard, posModuleGuard, permissionGuard('branches.manage', 'drivers.manage', 'shifts.view', 'analytics.view')], loadComponent: () => import('./features/admin/admin-restaurant/admin-restaurant.component').then(m => m.AdminRestaurantComponent) },
+      { path: 'catalog', canActivate: [storeGuard, permissionGuard('catalog.categories', 'catalog.products')], loadComponent: () => import('./features/admin/admin-catalog/admin-catalog.component').then(m => m.AdminCatalogComponent) },
+      { path: 'delivery-zones', canActivate: [storeGuard, permissionGuard('delivery.zones')], loadComponent: () => import('./features/admin/admin-delivery-zones/admin-delivery-zones.component').then(m => m.AdminDeliveryZonesComponent) },
       { path: 'reports', redirectTo: 'analytics', pathMatch: 'full' },
-      { path: 'analytics', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-analytics/admin-analytics.component').then(m => m.AdminAnalyticsComponent) },
-      { path: 'notifications', canActivate: [storeGuard], loadComponent: () => import('./features/admin/admin-whatsapp/admin-whatsapp.component').then(m => m.AdminWhatsAppComponent) },
+      { path: 'analytics', canActivate: [storeGuard, permissionGuard('analytics.view')], loadComponent: () => import('./features/admin/admin-analytics/admin-analytics.component').then(m => m.AdminAnalyticsComponent) },
+      { path: 'notifications', canActivate: [storeGuard, permissionGuard('notifications.manage')], loadComponent: () => import('./features/admin/admin-whatsapp/admin-whatsapp.component').then(m => m.AdminWhatsAppComponent) },
       { path: 'whatsapp', redirectTo: 'notifications', pathMatch: 'full' },
-      { path: 'users', loadComponent: () => import('./features/admin/admin-users/admin-users.component').then(m => m.AdminUsersComponent) },
-      { path: '', pathMatch: 'full', redirectTo: isPlatformContext() ? 'stores' : 'orders' },
+      { path: 'users', canActivate: [managerGuard], loadComponent: () => import('./features/admin/admin-users/admin-users.component').then(m => m.AdminUsersComponent) },
+      { path: '', pathMatch: 'full', redirectTo: isPlatformContext() ? 'stores' : 'analytics' },
       ...platformAdminRoutes
     ]
   },

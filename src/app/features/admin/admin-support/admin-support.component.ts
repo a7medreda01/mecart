@@ -18,7 +18,7 @@ export class AdminSupportComponent implements OnInit {
     this.router.navigate([], { relativeTo: this.route, fragment: undefined, replaceUrl: true, queryParamsHandling: 'preserve' });
     if (!code) { this.error.set('رابط الدعم غير صالح. افتح جلسة جديدة من لوحة المنصة.'); return; }
     const section = this.route.snapshot.queryParamMap.get('section') || 'orders';
-    const allowed = ['settings','catalog','orders','delivery-zones','reports','analytics','notifications'];
+    const allowed = ['settings','catalog','orders','restaurant','delivery-zones','analytics','notifications','users'];
     const destination = allowed.includes(section) ? section : 'orders';
     this.auth.startSupportSession(code).subscribe({
       next: () => this.router.navigate(['/admin/' + destination], { replaceUrl: true, queryParamsHandling: 'preserve' }),

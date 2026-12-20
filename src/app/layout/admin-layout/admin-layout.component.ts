@@ -137,25 +137,49 @@ export class AdminLayoutComponent implements OnInit {
   readonly canManageUsers = computed(() => {
     const admin = this.authService.currentAdmin();
     if (!admin) return false;
-    if (admin.canManageUsers === true) return true;
-    return admin.role === 'SuperAdmin' || admin.role === 'Manager' || admin.role === 'Admin' || !admin.role;
+    return admin.canManageUsers === true || this.authService.hasPermission('users.manage');
   });
   readonly storeName = computed(() => this.settingsService.settings().restaurantName || 'المتجر');
   readonly storeLogo = computed(() => this.settingsService.settings().logoUrl || '');
-  readonly storeLinks = computed(() => {
+  readonly storeNavGroups = computed(() => {
     const modules = this.authService.currentAdmin()?.modules ?? [];
     const hasPos = ['Takeaway', 'Delivery', 'DineIn'].some(m => modules.includes(m));
-    return [
-      { path: 'orders', icon: 'receipt', label: 'الطلبات' },
-      ...(hasPos ? [{ path: 'restaurant', icon: 'shop', label: 'المطعم وشاشة البيع' }] : []),
-      { path: 'catalog', icon: 'grid', label: 'المنتجات والأقسام' },
-      { path: 'delivery-zones', icon: 'geo-alt', label: 'مناطق التوصيل' },
-      { path: 'analytics', icon: 'bar-chart-line', label: 'التقارير والتحليلات' },
-      { path: 'notifications', icon: 'bell', label: 'الإشعارات وواتساب' },
-      { path: 'settings', icon: 'sliders', label: 'إعدادات المتجر' },
-      { path: 'users', icon: 'hdd-stack', label: 'السيرفر والمستخدمين' }
+    const can = (...p: string[]) => this.authService.hasPermission(...p);
+
+    const groups: { title: string; links: { path: string; icon: string; label: string }[] }[] = [
+      {
+        title: 'الرئيسية والعمليات',
+        links: [
+          ...(can('analytics.view') ? [{ path: 'analytics', icon: 'speedometer2', label: 'الرئيسية والتقارير' }] : []),
+          ...(can('orders.view', 'orders.manage') ? [{ path: 'orders', icon: 'receipt', label: 'الطلبات' }] : []),
+          ...(can('catalog.categories', 'catalog.products') ? [{ path: 'catalog', icon: 'grid', label: 'المنتجات والأقسام' }] : [])
+        ]
+      },
+      {
+        title: 'الفروع والتوصيل',
+        links: [
+          ...(hasPos && can('branches.manage', 'drivers.manage', 'shifts.view', 'settings.store') ? [{ path: 'restaurant', icon: 'shop', label: 'الفروع والمندوبين والتشغيل' }] : []),
+          ...(can('delivery.zones') ? [{ path: 'delivery-zones', icon: 'geo-alt', label: 'مناطق التوصيل' }] : [])
+        ]
+      },
+      {
+        title: 'التسويق',
+        links: [
+          ...(can('notifications.manage') ? [{ path: 'notifications', icon: 'megaphone', label: 'التسويق والإشعارات' }] : [])
+        ]
+      },
+      {
+        title: 'الإعدادات والنظام',
+        links: [
+          ...(can('settings.store', 'settings.payments') ? [{ path: 'settings', icon: 'sliders', label: 'إعدادات المتجر' }] : []),
+          ...(this.canManageUsers() ? [{ path: 'users', icon: 'hdd-stack', label: 'السيرفر والمستخدمين' }] : [])
+        ]
+      }
     ];
+    return groups.filter(g => g.links.length > 0);
   });
+
+  readonly storeLinks = computed(() => this.storeNavGroups().flatMap(g => g.links));
 
   get pageTitle(): string {
     const path = this.router.url.split('?')[0].split('/').pop();

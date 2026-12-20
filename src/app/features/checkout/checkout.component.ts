@@ -109,6 +109,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   uploadPrescription(event:Event){const file=(event.target as HTMLInputElement).files?.[0];if(!file)return;this.prescriptionToken="";this.prescriptionBusy=true;this.commerceApi.uploadPrescription(file).pipe(finalize(()=>this.commerceCdr.markForCheck())).subscribe({next:r=>{this.prescriptionBusy=false;this.prescriptionToken=r.token;this.toast.success('تم رفع الروشتة بشكل خاص');},error:e=>{this.prescriptionBusy=false;this.prescriptionToken='';this.toast.error(e.error?.message||'تعذر رفع الروشتة');}});}
   customerName: string = '';
   customerPhone: string = '';
+  selectedPickupBranchId = signal<number | null>(null);
+  get selectedPickupBranch() {
+    const branches = this.settingsService.settings().branches || [];
+    const id = this.selectedPickupBranchId();
+    return branches.find(b => b.id === id) || branches[0] || null;
+  }
   orderType: OrderType = 'Delivery';
   paymentMethod: PaymentMethod = 'CashOnDelivery';
   get paymentLabels(): Record<PaymentMethod, string> {
@@ -1057,6 +1063,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       customerPhone: this.customerPhone.trim(),
       orderType: isDeliveryOrder ? 'Delivery' : 'Pickup',
       paymentMethod: this.paymentMethod,
+      branchId: !isDeliveryOrder ? (this.selectedPickupBranch?.id ?? undefined) : undefined,
       deliveryZoneId: isDeliveryOrder ? (this.selectedZoneId ?? undefined) : undefined,
       deliveryAddress: isDeliveryOrder ? this.fullFormattedAddress : undefined,
       deliveryLatitude: isDeliveryOrder && this.checkoutLocationEnabled ? (this.deliveryLatitude() ?? undefined) : undefined,

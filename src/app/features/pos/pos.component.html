@@ -961,30 +961,33 @@
     </div>
   }
 
-  <!-- تقفيل الوردية -->
+  <!-- إغلاق الوردية -->
   @if (panel() === 'close') {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="تقفيل الوردية">
-      <div class="sheet-head"><h2><i class="bi bi-safe2"></i> تقفيل الوردية</h2><button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="إغلاق الوردية">
+      <div class="sheet-head"><h2><i class="bi bi-safe2"></i> إغلاق الوردية</h2><button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button></div>
       <div class="sheet-body">
         @if (summary(); as s) {
-          @if (s.openTabs) { <p class="warn-text">{{ s.openTabs }} ترابيزة لسه مادفعتش.</p> }
-          @if (s.unsettledDrivers) { <p class="warn-text">{{ s.unsettledDrivers }} طيار لسه ماعملش تسوية.</p> }
+          @if (s.openTabs) { <p class="warn-text">{{ s.openTabs }} طاولة مفتوحة غير مدفوعة.</p> }
+          @if (s.unsettledDrivers) { <p class="warn-text">{{ s.unsettledDrivers }} مندوب توصيل بدون تسوية.</p> }
+          @if (s.newOrders) { <p class="warn-text">{{ s.newOrders }} طلب جديد بانتظار القبول.</p> }
+          @if (s.preparingOrders) { <p class="warn-text">{{ s.preparingOrders }} طلب قيد التجهيز.</p> }
+          @if (s.outForDeliveryOrders) { <p class="warn-text">{{ s.outForDeliveryOrders }} طلب في الطريق للتوصيل.</p> }
           @if (s.missingNumbers.length) {
-            <p class="warn-text"><i class="bi bi-exclamation-triangle"></i> أرقام طلبات ناقصة: {{ s.missingNumbers.join('، ') }} — يا إمّا اتلغت يا إمّا متبعتتش من جهاز تاني. راجع قبل التقفيل.</p>
+            <p class="warn-text"><i class="bi bi-exclamation-triangle"></i> أرقام طلبات غير موجودة: {{ s.missingNumbers.join('، ') }} — قد تكون ملغاة أو لم تُرسل من جهاز آخر. يرجى المراجعة قبل الإغلاق.</p>
           }
 
           @if (countMode() === 'ask') {
             <div class="count-choice">
-              <p>تحب تعدّ الدرج قبل التقفيل؟</p>
+              <p>هل ترغب في عدّ الدرج قبل إغلاق الوردية؟</p>
               <div class="cc-btns">
-                <button class="btn primary big" (click)="countMode.set('count')"><i class="bi bi-calculator"></i> أعدّ الدرج</button>
-                <button class="btn big" (click)="skipCount()"><i class="bi bi-fast-forward-fill"></i> اقفل على طول</button>
+                <button class="btn primary big" (click)="countMode.set('count')"><i class="bi bi-calculator"></i> عدّ الدرج</button>
+                <button class="btn big" (click)="skipCount()"><i class="bi bi-fast-forward-fill"></i> إغلاق مباشر</button>
               </div>
             </div>
           }
 
           @if (countMode() === 'count') {
-            <div class="blind-hint"><i class="bi bi-eye-slash"></i> عُدّ الكاش الأول — المبلغ المتوقع هيظهر بعد العد.</div>
+            <div class="blind-hint"><i class="bi bi-eye-slash"></i> قم بعدّ الكاش أولاً — سيظهر المبلغ المتوقع بعد العدّ.</div>
             <div class="denoms">
               @for (d of denoms; track d) {
                 <label class="denom">
@@ -998,7 +1001,7 @@
               <input type="number" inputmode="decimal" min="0" class="big-input" [ngModel]="countedCash()" (ngModelChange)="countedCash.set(num($event))" />
             </label>
             @if (!revealExpected()) {
-              <button class="btn primary big full" [disabled]="countedCash() === null" (click)="revealExpected.set(true)"><i class="bi bi-eye"></i> اكشف المتوقع والفرق</button>
+              <button class="btn primary big full" [disabled]="countedCash() === null" (click)="revealExpected.set(true)"><i class="bi bi-eye"></i> عرض المتوقع والفرق</button>
             }
           }
 
@@ -1027,13 +1030,13 @@
               <div class="row"><span>عهدة الفتح</span><span>{{ s.openingCash | number:'1.0-2' }}</span></div>
               <div class="row"><span>كاش مباشر</span><span>{{ s.cashSales | number:'1.0-2' }}</span></div>
               <div class="row"><span>صافي تسويات الطيارين</span><span>{{ s.driverSettlementsNet | number:'1.0-2' }}</span></div>
-              <div class="row total"><span>المفروض في الدرج</span><span>{{ s.expectedCash | number:'1.0-2' }} {{ currency() }}</span></div>
+              <div class="row total"><span>المبلغ المتوقع في الدرج</span><span>{{ s.expectedCash | number:'1.0-2' }} {{ currency() }}</span></div>
             </div>
             @if (countMode() === 'count' && countedCash() !== null) {
               <p class="diff" [class.bad]="countedCash()! - s.expectedCash !== 0">الفرق: {{ countedCash()! - s.expectedCash | number:'1.0-2' }} {{ currency() }}</p>
             }
             @if (countMode() === 'skip') {
-              <label class="field"><span>الكاش المعدود (اختياري — تقدر تعدّله)</span>
+              <label class="field"><span>الكاش المعدود (اختياري — قابل للتعديل)</span>
                 <input type="number" inputmode="decimal" min="0" class="big-input" [ngModel]="countedCash()" (ngModelChange)="countedCash.set(num($event))" />
               </label>
               @if (countedCash() !== null) {
@@ -1043,11 +1046,41 @@
           }
         } @else { <div class="spinner small"></div> }
         <input type="text" placeholder="ملاحظة (اختياري)" [ngModel]="closeNote()" (ngModelChange)="closeNote.set($event)" />
-        @if (closeWarning()) { <p class="error">{{ closeWarning() }}</p> }
+        @if (closeWarning() && !closeConfirmOpen()) { <p class="error">{{ closeWarning() }}</p> }
       </div>
-      <div class="sheet-foot two">
-        <button class="btn primary big" [disabled]="busy()" (click)="closeShift(false)">اقفل واطبع</button>
-        @if (closeWarning() && user()?.isManager) { <button class="btn danger big" [disabled]="busy()" (click)="closeShift(true)">اقفل برضه</button> }
+      <div class="sheet-foot">
+        <button class="btn primary big full" [disabled]="busy()" (click)="closeShift(false)">إغلاق وطباعة التقرير</button>
+      </div>
+    </div>
+  }
+
+  @if (panel() === 'close' && closeConfirmOpen()) {
+    <div class="close-warn-backdrop" (click)="closeConfirmOpen.set(false)">
+      <div class="close-warn-modal" role="alertdialog" aria-modal="true" aria-label="تنبيه قبل إغلاق الوردية" (click)="$event.stopPropagation()">
+        <div class="cwm-head">
+          <span class="cwm-ico"><i class="bi bi-exclamation-triangle-fill"></i></span>
+          <h3>تنبيه قبل إغلاق الوردية</h3>
+        </div>
+        <p class="cwm-sub">توجد عناصر مفتوحة لم تكتمل بعد:</p>
+        <ul class="cwm-list">
+          @for (item of closeConfirmItems(); track item.text) {
+            <li><i class="bi" [ngClass]="item.icon"></i><span>{{ item.text }}</span></li>
+          }
+        </ul>
+        <div class="cwm-note">
+          <div class="cwm-note-title"><i class="bi bi-info-circle-fill"></i><span>ماذا يحدث عند تأكيد الإغلاق؟</span></div>
+          <ul class="cwm-note-list">
+            <li><strong>مندوبو التوصيل:</strong> تبقى طلباتهم على حسابهم، وتُحتسب تسوياتهم اللاحقة ضمن الوردية الجديدة.</li>
+            <li><strong>الطلبات النشطة:</strong> تبقى ظاهرة دون فقدان، وتُسجّل الطلبات الأونلاين الجديدة على الوردية الجديدة عند قبولها.</li>
+            <li><strong>الطاولات المفتوحة:</strong> تبقى مفتوحة، ويُفضّل تحصيلها قبل الإغلاق لدقة كاش الوردية.</li>
+          </ul>
+        </div>
+        <div class="cwm-actions">
+          <button type="button" class="btn ghost" (click)="closeConfirmOpen.set(false)">العودة للمراجعة</button>
+          @if (user()?.isManager) {
+            <button type="button" class="btn danger" [disabled]="busy()" (click)="closeShift(true)">تأكيد الإغلاق</button>
+          }
+        </div>
       </div>
     </div>
   }

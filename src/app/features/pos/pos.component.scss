@@ -666,3 +666,98 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
   .wt-inputs { grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
   .tab-actions-grid { grid-template-columns: 1fr 1fr; }
 }
+
+.close-warn-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.close-warn-modal {
+  width: min(430px, 100%);
+  background: #fff;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+  border: 1px solid #fee2e2;
+  display: grid;
+  gap: 12px;
+  .cwm-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    h3 { margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+    .cwm-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #fef2f2;
+      color: #dc2626;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+  }
+  .cwm-sub { margin: 0; font-size: 14px; font-weight: 700; color: #334155; }
+  .cwm-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    li {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 14px;
+      font-weight: 700;
+      .bi { font-size: 16px; color: #ea580c; flex-shrink: 0; }
+    }
+  }
+  .cwm-note {
+    display: grid;
+    gap: 6px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    .cwm-note-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #1d4ed8;
+      .bi { font-size: 15px; flex-shrink: 0; }
+    }
+    .cwm-note-list {
+      margin: 0;
+      padding: 0;
+      padding-inline-start: 18px;
+      display: grid;
+      gap: 4px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #1e40af;
+      strong { color: #1e3a8a; font-weight: 800; }
+    }
+  }
+  .cwm-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+    .btn { min-height: 44px; font-size: 14px; font-weight: 800; }
+  }
+}

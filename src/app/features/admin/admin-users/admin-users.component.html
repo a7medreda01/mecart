@@ -178,8 +178,8 @@
           <i class="bi bi-shield-check"></i>
         </div>
         <div class="d-flex align-items-center flex-wrap gap-2 small text-muted">
-          <span class="role-chip"><strong>المدير:</strong> كامل الصلاحيات وإدارة الفريق</span>
-          <span class="role-chip"><strong>الموظف:</strong> إدارة الطلبات والمنتجات فقط</span>
+          <span class="role-chip"><strong>المدير:</strong> كامل الصلاحيات وإدارة الفريق والإعدادات</span>
+          <span class="role-chip"><strong>الموظف:</strong> صلاحيات تفصيلية مخصصة (طلبات، أقسام وأصناف، فرع، شاشة بيع...)</span>
         </div>
       </div>
       <span class="badge bg-light text-dark border fw-bold">إجمالي المستخدمين: {{ users().length }}</span>
@@ -223,13 +223,16 @@
                 <td>
                   <div class="d-flex align-items-center gap-2">
                     <div class="avatar-circle" [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'">
-                      <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role === 'Staff'"></i>
+                      <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role !== 'Manager' && user.role !== 'SuperAdmin'"></i>
                     </div>
                     <div>
-                      <div class="fw-bold text-dark">
+                      <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-1">
                         {{ user.fullName }}
+                        @if (user.branchName) {
+                          <span class="badge bg-light text-secondary border small-badge"><i class="bi bi-shop me-1"></i>{{ user.branchName }}</span>
+                        }
                         @if (user.role === 'Cashier' || user.role === 'Waiter') {
-                          <span class="badge bg-info-subtle text-info border border-info-subtle small-badge ms-1">POS</span>
+                          <span class="badge bg-info-subtle text-info border border-info-subtle small-badge">POS</span>
                         }
                       </div>
                       @if (user.id === auth.currentAdmin()?.userId) {
@@ -251,13 +254,13 @@
                 <td>
                   <div class="role-selector-wrap">
                     @if (user.id === auth.currentAdmin()?.userId) {
-                      <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role === 'Staff'">
-                        {{ user.roleName }}
+                      <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role !== 'Manager' && user.role !== 'SuperAdmin'">
+                        {{ roleDisplay(user) }}
                       </span>
                     } @else {
                       <select
                         class="form-select form-select-sm role-select"
-                        [ngModel]="user.role"
+                        [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
                         (ngModelChange)="changeRole(user, $event)"
                       >
                         @if (isPlatform && (auth.currentAdmin()?.role === 'SuperAdmin')) {
@@ -265,11 +268,10 @@
                         }
                         <option value="Manager">مدير</option>
                         <option value="Staff">موظف</option>
-                        @if (hasPos) {
-                          <option value="Cashier">كاشير</option>
-                          <option value="Waiter">ويتر</option>
-                        }
                       </select>
+                      @if (user.role !== 'Manager' && user.role !== 'SuperAdmin' && user.permissions?.length) {
+                        <small class="text-muted d-block mt-1">{{ user.permissions?.length }} صلاحية</small>
+                      }
                     }
                   </div>
                 </td>
@@ -292,14 +294,24 @@
                 </td>
                 <td class="text-end">
                   <div class="d-flex align-items-center justify-content-end gap-1">
-                    @if (!isPlatform) {
+                    @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        (click)="openEditModal(user)"
+                        title="تعديل الصلاحيات والفرع"
+                      >
+                        <i class="bi bi-shield-lock me-1"></i> الصلاحيات
+                      </button>
+                    }
+                    @if (hasPos) {
                       <button
                         type="button"
                         class="btn btn-sm btn-outline-secondary"
                         (click)="openPinModal(user)"
-                        title="تعيين أو تغيير PIN البيع (الافتراضي 0000)"
+                        title="تعيين أو تغيير رمز PIN لشاشة البيع"
                       >
-                        <i class="bi bi-key-fill me-1"></i> PIN البيع
+                        <i class="bi bi-key-fill me-1"></i> PIN
                       </button>
                     }
                     @if (user.id !== auth.currentAdmin()?.userId) {
@@ -328,11 +340,14 @@
           <div class="d-flex align-items-start justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2 min-w-0">
               <div class="avatar-circle" [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'">
-                <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role === 'Staff'"></i>
+                <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role !== 'Manager' && user.role !== 'SuperAdmin'"></i>
               </div>
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-1 flex-wrap">
                   <span class="fw-bold text-dark">{{ user.fullName }}</span>
+                  @if (user.branchName) {
+                    <span class="badge bg-light text-secondary border small-badge">{{ user.branchName }}</span>
+                  }
                   @if (user.role === 'Cashier' || user.role === 'Waiter') {
                     <span class="badge bg-info-subtle text-info border border-info-subtle small-badge">POS</span>
                   }
@@ -362,13 +377,13 @@
           <div class="d-flex align-items-center justify-content-between gap-2 pt-2 mt-2 border-top">
             <div class="d-flex align-items-center gap-2">
               @if (user.id === auth.currentAdmin()?.userId) {
-                <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role === 'Staff'">
-                  {{ user.roleName }}
+                <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role !== 'Manager' && user.role !== 'SuperAdmin'">
+                  {{ roleDisplay(user) }}
                 </span>
               } @else {
                 <select
                   class="form-select form-select-sm role-select"
-                  [ngModel]="user.role"
+                  [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
                   (ngModelChange)="changeRole(user, $event)"
                 >
                   @if (isPlatform && (auth.currentAdmin()?.role === 'SuperAdmin')) {
@@ -376,23 +391,28 @@
                   }
                   <option value="Manager">مدير</option>
                   <option value="Staff">موظف</option>
-                  @if (hasPos) {
-                    <option value="Cashier">كاشير</option>
-                    <option value="Waiter">ويتر</option>
-                  }
                 </select>
               }
               <small class="text-muted">{{ user.createdAt | date:'yyyy/MM/dd' }}</small>
             </div>
 
             <div class="d-flex align-items-center gap-1">
-              @if (!isPlatform) {
+              @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary py-1 px-2"
+                  (click)="openEditModal(user)"
+                >
+                  <i class="bi bi-shield-lock"></i>
+                </button>
+              }
+              @if (hasPos) {
                 <button
                   type="button"
                   class="btn btn-sm btn-outline-secondary py-1 px-2"
                   (click)="openPinModal(user)"
                 >
-                  <i class="bi bi-key-fill"></i> PIN البيع
+                  <i class="bi bi-key-fill"></i> PIN
                 </button>
               }
               @if (user.id !== auth.currentAdmin()?.userId) {
@@ -416,7 +436,7 @@
   <!-- Modal: Add User -->
   @if (showAddModal()) {
     <div class="modal-backdrop-custom" (click)="closeAddModal()">
-      <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <h4 class="modal-title font-bold m-0">
             <i class="bi bi-person-plus-fill text-primary me-2"></i>
@@ -439,7 +459,7 @@
           </div>
 
           <div class="form-group mb-3">
-            <label class="form-label font-bold">البريد الإلكتروني {{ isPosRole(newUser.role) ? '(اختياري)' : '*' }}</label>
+            <label class="form-label font-bold">البريد الإلكتروني {{ newUserNeedsPin ? '(اختياري لمستخدم POS فقط)' : '*' }}</label>
             <input
               type="email"
               dir="ltr"
@@ -447,7 +467,7 @@
               [(ngModel)]="newUser.email"
               name="email"
               placeholder="name@example.com"
-              [required]="!isPosRole(newUser.role)"
+              [required]="!newUserNeedsPin"
             />
             <small class="text-muted">يُستخدم لتسجيل الدخول وإرسال رابط التفعيل</small>
           </div>
@@ -465,51 +485,78 @@
           </div>
 
           <div class="form-group mb-3">
-            <label class="form-label font-bold">الصلاحية والرتبة *</label>
+            <label class="form-label font-bold">الدور *</label>
             <div class="role-radio-cards">
               <label class="role-radio-card" [class.selected]="newUser.role === 'Staff'">
                 <input type="radio" [(ngModel)]="newUser.role" name="role" value="Staff" />
                 <div class="role-info">
-                  <div class="role-name font-bold">موظف (Staff)</div>
-                  <div class="role-desc">إدارة الطلبات والمنتجات والتشغيل اليومي بدون صلاحية الحذف أو التعديل على المستخدمين</div>
+                  <div class="role-name font-bold">موظف</div>
+                  <div class="role-desc">صلاحيات تفصيلية مخصصة حسب احتياج العمل (طلبات، أقسام وأصناف، فرع، شاشة بيع...)</div>
                 </div>
               </label>
 
               <label class="role-radio-card" [class.selected]="newUser.role === 'Manager'">
                 <input type="radio" [(ngModel)]="newUser.role" name="role" value="Manager" />
                 <div class="role-info">
-                  <div class="role-name font-bold">مدير (Manager)</div>
-                  <div class="role-desc">كامل الصلاحيات وإدارة المستخدمين والإعدادات وحذف الموارد</div>
+                  <div class="role-name font-bold">مدير</div>
+                  <div class="role-desc">كامل الصلاحيات وإدارة المستخدمين والفروع والإعدادات</div>
                 </div>
               </label>
-
-              @if (hasPos) {
-                <label class="role-radio-card" [class.selected]="newUser.role === 'Cashier'">
-                  <input type="radio" [(ngModel)]="newUser.role" name="role" value="Cashier" />
-                  <div class="role-info">
-                    <div class="role-name font-bold">كاشير</div>
-                    <div class="role-desc">شاشة البيع بس: الطلبات والوردية والطباعة. مش بيدخل لوحة التحكم</div>
-                  </div>
-                </label>
-
-                <label class="role-radio-card" [class.selected]="newUser.role === 'Waiter'">
-                  <input type="radio" [(ngModel)]="newUser.role" name="role" value="Waiter" />
-                  <div class="role-info">
-                    <div class="role-name font-bold">ويتر</div>
-                    <div class="role-desc">الصالة بس: يفتح ترابيزة ويضيف أصناف ويطلب الحساب</div>
-                  </div>
-                </label>
-              }
             </div>
           </div>
 
-          @if (!isPlatform) {
+          @if (!isPlatform && branches().length > 0) {
             <div class="form-group mb-3">
-              <label class="form-label font-bold" for="newUserPin">PIN البيع {{ isPosRole(newUser.role) ? '*' : '(اختياري — الافتراضي 0000)' }}</label>
+              <label class="form-label font-bold">الفرع المخصص</label>
+              <select class="form-select" [(ngModel)]="newUser.branchId" name="branchId">
+                <option [ngValue]="null">كل الفروع</option>
+                @for (b of branches(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
+                }
+              </select>
+              <small class="text-muted">عند تحديد فرع، تقتصر صلاحيات الموظف (إدارة الفرع، الورديات، المندوبين، شاشة البيع) على هذا الفرع فقط.</small>
+            </div>
+          }
+
+          @if (!isPlatform && newUser.role === 'Staff') {
+            <div class="perm-builder mb-3">
+              <div class="perm-head">
+                <span class="font-bold">الصلاحيات التفصيلية للموظف ({{ newUser.permissions.length }})</span>
+                <div class="perm-bulk">
+                  <button type="button" class="perm-link" (click)="selectAllPerms('new', true)">تحديد الكل</button>
+                  <button type="button" class="perm-link" (click)="selectAllPerms('new', false)">إلغاء الكل</button>
+                </div>
+              </div>
+              <div class="perm-presets">
+                @for (preset of visiblePermissionPresets; track preset.id) {
+                  <button type="button" class="perm-preset-btn" (click)="applyPreset('new', preset.permissions)">{{ preset.label }}</button>
+                }
+              </div>
+              <div class="perm-groups">
+                @for (group of visiblePermissionGroups; track group.id) {
+                  <div class="perm-group">
+                    <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                    <div class="perm-items">
+                      @for (item of group.items; track item.key) {
+                        <label class="perm-check" [class.checked]="hasPerm(newUser.permissions, item.key)">
+                          <input type="checkbox" [checked]="hasPerm(newUser.permissions, item.key)" (change)="togglePerm('new', item.key)" />
+                          <span>{{ item.label }}</span>
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (hasPos) {
+            <div class="form-group mb-3">
+              <label class="form-label font-bold" for="newUserPin">رمز PIN لشاشة البيع {{ newUserNeedsPin ? '*' : '(اختياري)' }}</label>
               <input id="newUserPin" type="password" inputmode="numeric" dir="ltr" class="form-control"
                      [(ngModel)]="newUser.pin" name="pin" maxlength="6" pattern="[0-9]{4,6}"
-                     placeholder="0000 (4 لـ 6 أرقام)" autocomplete="new-password" [required]="isPosRole(newUser.role)" />
-              <small class="text-muted">يُستخدم للدخول السريع لشاشة البيع والموافقة على العمليات (الإلغاء، تسوية الطيار، تغيير الطيار).</small>
+                     placeholder="4 إلى 6 أرقام" autocomplete="new-password" [required]="newUserNeedsPin" />
+              <small class="text-muted">يُستخدم للدخول السريع إلى شاشة البيع (POS) واعتماد العمليات الحساسة للمدير.</small>
             </div>
           }
 
@@ -615,14 +662,96 @@
               required
             />
             <small class="text-muted d-block mt-2">
-              الـ PIN الافتراضي لأي حساب هو <strong>0000</strong>. يُستخدم لدخول شاشة البيع والموافقة على إلغاء الطلبات، تغيير الطيار، والتسوية.
+              يُستخدم للدخول إلى شاشة البيع (POS) واعتماد العمليات الحساسة للمدير مثل إلغاء الطلبات.
             </small>
           </div>
           <div class="d-flex justify-content-end gap-2 pt-2 border-top">
             <button type="button" class="btn btn-secondary" (click)="closePinModal()">إلغاء</button>
             <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
               @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-              حفظ PIN البيع
+              حفظ رمز PIN
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Edit User Permissions & Branch -->
+  @if (showEditModal() && editTargetUser(); as etu) {
+    <div class="modal-backdrop-custom" (click)="closeEditModal()">
+      <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title font-bold m-0">
+            <i class="bi bi-shield-lock text-primary me-2"></i>
+            الصلاحيات والفرع — {{ etu.fullName }}
+          </h4>
+          <button type="button" class="btn-close-custom" (click)="closeEditModal()">&times;</button>
+        </div>
+        <form (ngSubmit)="saveEditUser()" class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-sm-6">
+              <label class="form-label font-bold">الاسم الكامل *</label>
+              <input type="text" class="form-control" [(ngModel)]="editForm.fullName" name="editFullName" required />
+            </div>
+            <div class="col-sm-6">
+              <label class="form-label font-bold">الدور *</label>
+              <select class="form-select" [(ngModel)]="editForm.role" name="editRole">
+                <option value="Manager">مدير (كامل الصلاحيات)</option>
+                <option value="Staff">موظف (صلاحيات مخصصة)</option>
+              </select>
+            </div>
+          </div>
+
+          @if (branches().length > 0) {
+            <div class="form-group mb-3">
+              <label class="form-label font-bold">الفرع المخصص</label>
+              <select class="form-select" [(ngModel)]="editForm.branchId" name="editBranchId">
+                <option [ngValue]="null">كل الفروع</option>
+                @for (b of branches(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          @if (editForm.role === 'Staff') {
+            <div class="perm-builder mb-3">
+              <div class="perm-head">
+                <span class="font-bold">الصلاحيات الممنوحة ({{ editForm.permissions.length }})</span>
+                <div class="perm-bulk">
+                  <button type="button" class="perm-link" (click)="selectAllPerms('edit', true)">تحديد الكل</button>
+                  <button type="button" class="perm-link" (click)="selectAllPerms('edit', false)">إلغاء الكل</button>
+                </div>
+              </div>
+              <div class="perm-presets">
+                @for (preset of visiblePermissionPresets; track preset.id) {
+                  <button type="button" class="perm-preset-btn" (click)="applyPreset('edit', preset.permissions)">{{ preset.label }}</button>
+                }
+              </div>
+              <div class="perm-groups">
+                @for (group of visiblePermissionGroups; track group.id) {
+                  <div class="perm-group">
+                    <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                    <div class="perm-items">
+                      @for (item of group.items; track item.key) {
+                        <label class="perm-check" [class.checked]="hasPerm(editForm.permissions, item.key)">
+                          <input type="checkbox" [checked]="hasPerm(editForm.permissions, item.key)" (change)="togglePerm('edit', item.key)" />
+                          <span>{{ item.label }}</span>
+                        </label>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">إلغاء</button>
+            <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+              @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
+              حفظ الصلاحيات
             </button>
           </div>
         </form>

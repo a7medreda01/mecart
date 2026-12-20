@@ -1,7 +1,10 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { firstValueFrom } from 'rxjs';
+import { ApiService } from '../../../core/services/api.service';
 import { AdminService } from '../../../core/services/admin.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { VisitAnalytics, PeriodTraffic, SalesReport } from '../../../core/models/models';
@@ -12,10 +15,13 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
   standalone: true,
   imports: [CommonModule, FormsModule, LoadingStateComponent],
   templateUrl: './admin-analytics.component.html',
-  styleUrl: './admin-analytics.component.scss'
+  styleUrl: './admin-analytics.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminAnalyticsComponent implements OnInit {
+  private readonly api = inject(ApiService);
   private readonly adminService = inject(AdminService);
+  private readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
   readonly settingsService = inject(SettingsService);
 
@@ -23,11 +29,51 @@ export class AdminAnalyticsComponent implements OnInit {
     return this.settingsService.settings().currencySymbol || 'ج.م';
   }
 
+  readonly modules = computed(() => this.auth.currentAdmin()?.modules ?? []);
+  readonly hasPos = computed(() => {
+    const m = this.modules();
+    return ['Takeaway', 'Delivery', 'DineIn'].some(x => m.includes(x));
+  });
+  readonly hasOnline = computed(() => {
+    const m = this.modules();
+    return m.length === 0 || m.includes('Online');
+  });
+
   isLoading = signal<boolean>(false);
   activeTab = signal<'overview' | 'sales' | 'traffic'>('overview');
-  activePeriod = signal<'today' | 'week' | 'month'>('week');
+  activePeriod = signal<'today' | 'week' | 'month'>('today');
   analytics = signal<VisitAnalytics | null>(null);
   salesReport = signal<SalesReport | null>(null);
+  posDash = signal<any>(null);
+  branches = signal<{ id: number; name: string }[]>([]);
+  selectedBranch = signal<number | null>(null);
+  posUrl = signal<string>('/pos');
+
+  readonly channelRows = computed(() => {
+    const raw: any[] = this.posDash()?.byChannel ?? [];
+    const total = Math.max(1, raw.reduce((s, r) => s + Number(r.total || 0), 0));
+    const meta: Record<string, { label: string; icon: string; color: string }> = {
+      online: { label: 'أونلاين', icon: 'bi-globe', color: '#2563eb' },
+      delivery: { label: 'توصيل (دليفري)', icon: 'bi-truck', color: '#0e8f82' },
+      takeaway: { label: 'استلام (تيكاواي)', icon: 'bi-bag', color: '#ea580c' },
+      dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#7c3aed' }
+    };
+    return raw.map(r => {
+      const m = meta[r.channel] || { label: r.channel, icon: 'bi-circle', color: '#64748b' };
+      const val = Number(r.total || 0);
+      return { ...r, ...m, total: val, pct: Math.round((val / total) * 100) };
+    }).sort((a, b) => b.total - a.total);
+  });
+
+  readonly maxHourTotal = computed(() => {
+    const list: any[] = this.posDash()?.byHour ?? [];
+    return Math.max(1, ...list.map(x => Number(x.total || 0)));
+  });
+
+  readonly maxTopItemTotal = computed(() => {
+    const list: any[] = this.posDash()?.topItems ?? [];
+    return Math.max(1, ...list.map(x => Number(x.total || 0)));
+  });
 
   maxSoldQuantity = computed<number>(() => {
     const list = this.salesReport()?.topSellingProducts;
@@ -35,23 +81,17 @@ export class AdminAnalyticsComponent implements OnInit {
     return Math.max(...list.map(p => p.quantitySold), 1);
   });
 
-  // Selected period summary computed
   currentPeriodData = computed<PeriodTraffic | null>(() => {
     const data = this.analytics();
     if (!data) return null;
     switch (this.activePeriod()) {
-      case 'today':
-        return data.today;
-      case 'week':
-        return data.thisWeek;
-      case 'month':
-        return data.thisMonth;
-      default:
-        return data.thisWeek;
+      case 'today': return data.today;
+      case 'week': return data.thisWeek;
+      case 'month': return data.thisMonth;
+      default: return data.thisWeek;
     }
   });
 
-  // Daily max visits for SVG chart scaling
   maxDailyVisits = computed<number>(() => {
     const data = this.analytics();
     if (!data || !data.dailyTrend || data.dailyTrend.length === 0) return 100;
@@ -59,7 +99,6 @@ export class AdminAnalyticsComponent implements OnInit {
     return max > 0 ? max : 100;
   });
 
-  // Max hourly visits for scaling
   maxHourlyVisits = computed<number>(() => {
     const data = this.analytics();
     if (!data || !data.hourlyDistribution || data.hourlyDistribution.length === 0) return 20;
@@ -68,26 +107,74 @@ export class AdminAnalyticsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    void this.loadBranchesAndPosUrl();
     this.loadAnalytics();
+  }
+
+  private async loadBranchesAndPosUrl(): Promise<void> {
+    if (this.hasPos()) {
+      try {
+        const list = await firstValueFrom(this.api.get<any[]>('admin/restaurant/branches'));
+        this.branches.set((list || []).map(b => ({ id: b.id, name: b.name })));
+      } catch { /* silent */ }
+      try {
+        const res = await firstValueFrom(this.api.get<{ server?: { subdomain?: string | null; customDomain?: string | null } }>('admin/workspace-status'));
+        const cd = (res?.server?.customDomain || '').trim();
+        const sub = (res?.server?.subdomain || '').trim();
+        if (cd) {
+          this.posUrl.set(`https://${cd.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}/pos`);
+        } else if (sub) {
+          const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+          this.posUrl.set(isLocal ? `/pos?tenant=${encodeURIComponent(sub)}` : `https://${sub}.mecart.app/pos`);
+        }
+      } catch { /* silent */ }
+    }
+  }
+
+  onBranchChange(branchId: number | null): void {
+    this.selectedBranch.set(branchId);
+    this.loadPosDashboard();
+  }
+
+  private loadPosDashboard(): void {
+    if (!this.hasPos()) return;
+    const now = new Date();
+    const start = new Date(now);
+    const p = this.activePeriod();
+    if (p === 'week') start.setDate(start.getDate() - 6);
+    else if (p === 'month') start.setDate(start.getDate() - 29);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(now);
+    end.setHours(23, 59, 59, 999);
+    const params: Record<string, any> = { from: start.toISOString(), to: end.toISOString() };
+    if (this.selectedBranch()) params['branchId'] = this.selectedBranch();
+    this.api.get<any>('admin/restaurant/dashboard', params).subscribe({
+      next: d => this.posDash.set(d),
+      error: () => {}
+    });
   }
 
   loadAnalytics(): void {
     this.isLoading.set(true);
+    this.loadPosDashboard();
     this.adminService.getSalesReport().subscribe({
       next: (s) => this.salesReport.set(s),
       error: () => {}
     });
-    this.adminService.getVisitAnalytics(this.activePeriod()).subscribe({
-      next: (data) => {
-        this.analytics.set(data);
-        this.isLoading.set(false);
-      },
-      error: (err) => {
-        console.error('Failed to load visit analytics', err);
-        this.isLoading.set(false);
-        this.toast.error('فشل في جلب إحصائيات الزيارات.');
-      }
-    });
+    if (this.hasOnline()) {
+      this.adminService.getVisitAnalytics(this.activePeriod()).subscribe({
+        next: (data) => {
+          this.analytics.set(data);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.toast.error('تعذر جلب إحصائيات الزيارات.');
+        }
+      });
+    } else {
+      this.isLoading.set(false);
+    }
   }
 
   isClearing = signal<boolean>(false);

@@ -6,8 +6,8 @@
         <i class="bi bi-activity"></i>
       </div>
       <div>
-        <h1 class="page-heading">التقارير والتحليلات</h1>
-        <p class="page-sub">لوحة ذكاء أعمال شاملة للمبيعات والزيارات ومعدلات التحويل</p>
+        <h1 class="page-heading">الرئيسية والتقارير</h1>
+        <p class="page-sub">لوحة ذكاء أعمال موحدة للمبيعات والقنوات والأداء اللحظي</p>
       </div>
     </div>
 
@@ -29,7 +29,7 @@
           [class.active]="activePeriod() === 'week'"
           (click)="setPeriod('week')"
         >
-          <span>الأسبوع</span>
+          <span>7 أيام</span>
         </button>
 
         <button
@@ -42,6 +42,21 @@
         </button>
       </div>
 
+      @if (hasPos() && branches().length > 1) {
+        <select class="pbi-branch-select" [ngModel]="selectedBranch()" (ngModelChange)="onBranchChange($event)" aria-label="تصفية حسب الفرع">
+          <option [ngValue]="null">كل الفروع</option>
+          @for (b of branches(); track b.id) {
+            <option [ngValue]="b.id">{{ b.name }}</option>
+          }
+        </select>
+      }
+
+      @if (hasPos()) {
+        <a class="pbi-pos-cta" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-display"></i><span>شاشة البيع (POS)</span>
+        </a>
+      }
+
       <!-- Refresh Button -->
       <button class="btn-refresh" (click)="loadAnalytics()" [disabled]="isLoading()" title="تحديث البيانات" aria-label="تحديث البيانات">
         <i class="bi bi-arrow-clockwise" [class.spin-anim]="isLoading()"></i>
@@ -53,14 +68,16 @@
     <!-- Unified Power BI Navigation Tabs -->
     <nav class="bi-tabs-bar" role="tablist">
       <button type="button" class="bi-tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
-        <i class="bi bi-grid-1x2-fill"></i><span>نظرة عامة</span>
+        <i class="bi bi-grid-1x2-fill"></i><span>لوحة التحكم</span>
       </button>
       <button type="button" class="bi-tab" [class.active]="activeTab() === 'sales'" (click)="activeTab.set('sales')">
         <i class="bi bi-cash-coin"></i><span>المبيعات والأصناف</span>
       </button>
-      <button type="button" class="bi-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
-        <i class="bi bi-activity"></i><span>الزيارات والتحويل</span>
-      </button>
+      @if (hasOnline()) {
+        <button type="button" class="bi-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
+          <i class="bi bi-activity"></i><span>الزيارات والتحويل</span>
+        </button>
+      }
     </nav>
   }
 
@@ -72,43 +89,197 @@
       icon="bi-bar-chart-steps"
       [count]="4"
     ></app-loading-state>
-  } @else if (analytics()) {
+  } @else if (analytics() || posDash() || salesReport()) {
     <!-- Unified Executive KPIs Strip (Visible in overview & sales) -->
-    @if ((activeTab() === 'overview' || activeTab() === 'sales') && salesReport(); as sr) {
-      <section class="bi-kpi-strip" aria-label="ملخص المبيعات">
-        <div class="bi-kpi bi-emerald">
-          <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
-          <div class="bi-kpi-body">
-            <span>إجمالي الإيرادات الفعلية</span>
-            <strong>{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+    @if (activeTab() === 'overview' || activeTab() === 'sales') {
+      @if (hasPos() && posDash(); as pd) {
+        <section class="bi-kpi-strip pbi-5" aria-label="ملخص الأداء">
+          <div class="bi-kpi bi-emerald">
+            <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
+            <div class="bi-kpi-body">
+              <span>إجمالي المبيعات</span>
+              <strong>{{ pd.sales | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+            </div>
           </div>
-        </div>
-        <div class="bi-kpi bi-blue">
-          <div class="bi-kpi-ico"><i class="bi bi-check2-circle"></i></div>
-          <div class="bi-kpi-body">
-            <span>الطلبات الناجحة</span>
-            <strong>{{ sr.totalOrders - sr.cancelledOrdersCount }} <small>طلب</small></strong>
+          <div class="bi-kpi bi-blue">
+            <div class="bi-kpi-ico"><i class="bi bi-receipt"></i></div>
+            <div class="bi-kpi-body">
+              <span>عدد الطلبات</span>
+              <strong>{{ pd.orders }} <small>طلب</small></strong>
+            </div>
           </div>
-        </div>
-        <div class="bi-kpi bi-cyan">
-          <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
-          <div class="bi-kpi-body">
-            <span>رسوم التوصيل</span>
-            <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+          <div class="bi-kpi bi-purple">
+            <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
+            <div class="bi-kpi-body">
+              <span>متوسط الفاتورة</span>
+              <strong>{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+            </div>
           </div>
-        </div>
-        <div class="bi-kpi bi-rose">
-          <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
-          <div class="bi-kpi-body">
-            <span>طلبات ملغية</span>
-            <strong>{{ sr.cancelledOrdersCount }} <small>ملغي</small></strong>
+          <div class="bi-kpi bi-cyan">
+            <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
+            <div class="bi-kpi-body">
+              <span>رسوم التوصيل</span>
+              <strong>{{ pd.deliveryFees | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+            </div>
           </div>
+          <div class="bi-kpi bi-rose">
+            <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
+            <div class="bi-kpi-body">
+              <span>طلبات ملغية</span>
+              <strong>{{ pd.cancelled?.count || 0 }} <small>{{ pd.cancelled?.total || 0 | number:'1.0-0' }} {{ currencySymbol }}</small></strong>
+            </div>
+          </div>
+        </section>
+      } @else if (salesReport(); as sr) {
+        <section class="bi-kpi-strip" aria-label="ملخص المبيعات">
+          <div class="bi-kpi bi-emerald">
+            <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
+            <div class="bi-kpi-body">
+              <span>إجمالي الإيرادات الفعلية</span>
+              <strong>{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+            </div>
+          </div>
+          <div class="bi-kpi bi-blue">
+            <div class="bi-kpi-ico"><i class="bi bi-check2-circle"></i></div>
+            <div class="bi-kpi-body">
+              <span>الطلبات الناجحة</span>
+              <strong>{{ sr.totalOrders - sr.cancelledOrdersCount }} <small>طلب</small></strong>
+            </div>
+          </div>
+          <div class="bi-kpi bi-cyan">
+            <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
+            <div class="bi-kpi-body">
+              <span>رسوم التوصيل</span>
+              <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+            </div>
+          </div>
+          <div class="bi-kpi bi-rose">
+            <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
+            <div class="bi-kpi-body">
+              <span>طلبات ملغية</span>
+              <strong>{{ sr.cancelledOrdersCount }} <small>ملغي</small></strong>
+            </div>
+          </div>
+        </section>
+      }
+    }
+
+    <!-- Power BI Executive Visual Grid (POS & Multi-channel stores) -->
+    @if (activeTab() === 'overview' && hasPos() && posDash(); as pd) {
+      <section class="pbi-grid" aria-label="تحليلات Power BI">
+        <!-- Balance & Open Drawers -->
+        <div class="pbi-card pbi-balance">
+          <div class="pbi-card-head">
+            <h3><i class="bi bi-wallet2"></i> الرصيد الحالي</h3>
+            <span class="pbi-live-dot">مباشر</span>
+          </div>
+          <div class="pbi-bal-total">{{ pd.balance?.total || 0 | number:'1.0-0' }} <small>{{ currencySymbol }}</small></div>
+          <div class="pbi-bal-rows">
+            <div class="pbi-bal-row"><span><i class="bi bi-safe"></i> كاش في الأدراج</span><strong>{{ pd.balance?.inDrawers || 0 | number:'1.0-0' }}</strong></div>
+            <div class="pbi-bal-row"><span><i class="bi bi-scooter"></i> مع المندوبين</span><strong>{{ pd.balance?.withDrivers || 0 | number:'1.0-0' }}</strong></div>
+            <div class="pbi-bal-row"><span><i class="bi bi-credit-card"></i> مدفوعات البطاقة</span><strong>{{ pd.balance?.visa || 0 | number:'1.0-0' }}</strong></div>
+            <div class="pbi-bal-row minus"><span><i class="bi bi-dash-circle"></i> مستحقات المندوبين</span><strong>{{ pd.balance?.driverDues || 0 | number:'1.0-0' }}</strong></div>
+          </div>
+          @if (pd.balance?.openShifts?.length) {
+            <div class="pbi-shifts-mini">
+              <div class="pbi-mini-lbl">الورديات المفتوحة ({{ pd.balance.openShifts.length }})</div>
+              @for (s of pd.balance.openShifts; track s.id) {
+                <div class="pbi-shift-row"><span>{{ s.branch }} — {{ s.openedByName }}</span><strong>{{ s.cash | number:'1.0-0' }}</strong></div>
+              }
+            </div>
+          }
         </div>
+
+        <!-- Sales by Channel -->
+        <div class="pbi-card">
+          <div class="pbi-card-head">
+            <h3><i class="bi bi-diagram-3"></i> المبيعات حسب القناة</h3>
+          </div>
+          @if (channelRows().length === 0) {
+            <p class="pbi-empty">لا توجد مبيعات في هذه الفترة.</p>
+          } @else {
+            <div class="pbi-bars">
+              @for (c of channelRows(); track c.channel) {
+                <div class="pbi-bar-item">
+                  <div class="pbi-bar-top">
+                    <span class="pbi-bar-lbl"><i class="bi" [ngClass]="c.icon" [style.color]="c.color"></i> {{ c.label }}</span>
+                    <span class="pbi-bar-val"><strong>{{ c.total | number:'1.0-0' }}</strong> <small>({{ c.count }} • {{ c.pct }}%)</small></span>
+                  </div>
+                  <div class="pbi-track"><div class="pbi-fill" [style.width.%]="c.pct" [style.background]="c.color"></div></div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Hourly Sales Trend -->
+        @if (pd.byHour?.length) {
+          <div class="pbi-card pbi-span-2">
+            <div class="pbi-card-head">
+              <h3><i class="bi bi-clock-history"></i> توزيع المبيعات حسب الساعة</h3>
+            </div>
+            <div class="pbi-hour-bars">
+              @for (h of pd.byHour; track h.hour) {
+                <div class="pbi-hour-col" [title]="h.hour + ':00 — ' + h.total + ' ' + currencySymbol + ' (' + h.count + ' طلب)'">
+                  <div class="pbi-hour-track">
+                    <div class="pbi-hour-fill" [style.height.%]="getBarHeightPercent(h.total, maxHourTotal())"></div>
+                  </div>
+                  <span>{{ h.hour }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Top Items -->
+        @if (pd.topItems?.length) {
+          <div class="pbi-card">
+            <div class="pbi-card-head">
+              <h3><i class="bi bi-trophy"></i> الأصناف الأكثر مبيعاً</h3>
+            </div>
+            <div class="pbi-bars">
+              @for (it of pd.topItems.slice(0, 6); track it.name) {
+                <div class="pbi-bar-item">
+                  <div class="pbi-bar-top">
+                    <span class="pbi-bar-lbl">{{ it.name }}</span>
+                    <span class="pbi-bar-val"><strong>{{ it.total | number:'1.0-0' }}</strong> <small>({{ it.qty }})</small></span>
+                  </div>
+                  <div class="pbi-track"><div class="pbi-fill" [style.width.%]="getBarHeightPercent(it.total, maxTopItemTotal())" style="background:#0e8f82"></div></div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Branches & Cashiers Performance -->
+        @if (pd.byBranch?.length || pd.byCashier?.length) {
+          <div class="pbi-card">
+            <div class="pbi-card-head">
+              <h3><i class="bi bi-people"></i> أداء الفروع والكاشير</h3>
+            </div>
+            @if (pd.byBranch?.length > 1) {
+              <div class="pbi-mini-lbl">حسب الفرع</div>
+              <div class="pbi-bal-rows mb-2">
+                @for (b of pd.byBranch; track b.name) {
+                  <div class="pbi-bal-row"><span>{{ b.name }} <small class="text-muted">({{ b.count }})</small></span><strong>{{ b.total | number:'1.0-0' }}</strong></div>
+                }
+              </div>
+            }
+            @if (pd.byCashier?.length) {
+              <div class="pbi-mini-lbl">حسب الكاشير</div>
+              <div class="pbi-bal-rows">
+                @for (k of pd.byCashier.slice(0, 5); track k.name) {
+                  <div class="pbi-bal-row"><span>{{ k.name }} <small class="text-muted">({{ k.count }})</small></span><strong>{{ k.total | number:'1.0-0' }}</strong></div>
+                }
+              </div>
+            }
+          </div>
+        }
       </section>
     }
 
     <!-- 1. KPI Cards Grid: Daily, Weekly, Monthly, and Conversion Rate -->
-    @if (activeTab() === 'overview' || activeTab() === 'traffic') {
+    @if (hasOnline() && analytics() && (activeTab() === 'overview' || activeTab() === 'traffic')) {
     <section class="kpi-cards-grid" aria-label="مؤشرات أداء الزيارات">
       <!-- Daily Visits Card -->
       <div class="kpi-card glass-panel card-blue" [class.highlighted]="activePeriod() === 'today'">
@@ -198,7 +369,7 @@
     }
 
     <!-- 2. Charts Section: Daily Trend & Hourly Peak Distribution -->
-    @if (activeTab() === 'overview' || activeTab() === 'traffic') {
+    @if (hasOnline() && analytics() && (activeTab() === 'overview' || activeTab() === 'traffic')) {
     <section class="charts-section-grid">
       <!-- Daily Trend Chart (Last 14 Days) -->
       <div class="chart-card glass-panel">

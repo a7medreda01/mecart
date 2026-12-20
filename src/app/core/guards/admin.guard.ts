@@ -49,7 +49,7 @@ export const storeGuard: CanActivateFn = () => {
   const role = auth.currentAdmin()?.role;
   if (role === 'Cashier' || role === 'Waiter') {
     auth.logoutAdmin();
-    inject(NotificationService).error('لوحة التحكم للمديرين بس. الكاشير بيشتغل من شاشة البيع.');
+    inject(NotificationService).error('لوحة التحكم مخصصة للإدارة فقط. يرجى استخدام شاشة البيع (POS).');
     return router.createUrlTree(['/admin/login']);
   }
   // On apex platform domain (mecart.app) without a tenant parameter
@@ -77,7 +77,31 @@ export const storeGuard: CanActivateFn = () => {
 };
 export const managerGuard: CanActivateFn = () => {
   const auth = inject(AuthService), router = inject(Router);
-  const admin = auth.currentAdmin();
-  const can = admin?.canManageUsers === true || admin?.role === 'SuperAdmin' || admin?.role === 'Manager' || admin?.role === 'Admin' || !admin?.role;
+  const can = auth.currentAdmin()?.canManageUsers === true || auth.hasPermission('users.manage');
   return can || router.createUrlTree(['/admin/orders'], { queryParamsHandling: 'preserve' });
+};
+
+export function permissionGuard(...anyOf: string[]): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService), router = inject(Router);
+    if (auth.hasPermission(...anyOf)) return true;
+    const fallback = auth.hasPermission('orders.view', 'orders.manage') ? '/admin/orders'
+      : auth.hasPermission('catalog.categories', 'catalog.products') ? '/admin/catalog'
+      : auth.hasPermission('branches.manage', 'drivers.manage', 'shifts.view') ? '/admin/restaurant'
+      : auth.hasPermission('delivery.zones') ? '/admin/delivery-zones'
+      : auth.hasPermission('analytics.view') ? '/admin/analytics'
+      : auth.hasPermission('notifications.manage') ? '/admin/notifications'
+      : auth.hasPermission('settings.store', 'settings.payments') ? '/admin/settings'
+      : auth.hasPermission('users.manage') ? '/admin/users'
+      : '/admin/login';
+    return router.createUrlTree([fallback], { queryParamsHandling: 'preserve' });
+  };
+}
+
+export const posModuleGuard: CanActivateFn = () => {
+  const auth = inject(AuthService), router = inject(Router);
+  const mods = auth.currentAdmin()?.modules;
+  if (!mods) return true;
+  const hasPos = mods.includes('Takeaway') || mods.includes('Delivery') || mods.includes('DineIn');
+  return hasPos || router.createUrlTree(['/admin/orders'], { queryParamsHandling: 'preserve' });
 };

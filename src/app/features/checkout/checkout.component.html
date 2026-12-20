@@ -120,18 +120,40 @@
         <!-- Warehouse Pickup Info Box -->
         @if (orderType === 'Pickup' && pickupEnabled) {
           <div class="warehouse-box animate-fade-in p-2.5 mt-2">
+            @if (settingsService.settings().branches && settingsService.settings().branches.length > 1) {
+              <div class="mb-2">
+                <label class="form-label small fw-bold text-dark mb-1">
+                  <i class="bi bi-shop text-primary me-1"></i>
+                  {{ languageService.text('اختر الفرع للاستلام:', 'Select Pickup Branch:') }}
+                </label>
+                <div class="d-grid gap-1.5">
+                  @for (b of settingsService.settings().branches; track b.id) {
+                    <button
+                      type="button"
+                      class="btn btn-sm text-start d-flex align-items-center justify-content-between"
+                      [class.btn-primary]="selectedPickupBranch?.id === b.id"
+                      [class.btn-outline-secondary]="selectedPickupBranch?.id !== b.id"
+                      (click)="selectedPickupBranchId.set(b.id)"
+                    >
+                      <span class="fw-bold">{{ b.name }}</span>
+                      @if (b.address) { <small class="opacity-75 ms-2 text-truncate">{{ b.address }}</small> }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
             <div class="d-flex align-items-center gap-2 mb-1.5">
               <div class="icon-avatar blue"><i class="bi bi-geo-alt-fill text-primary"></i></div>
               <div>
-                <h5 class="mb-0 fw-bold text-dark fs-6">{{ languageService.text(settingsService.settings().pickupLocationLabel || 'استلام من الفرع', 'Store Pickup') }}</h5>
-                <small class="text-muted">{{ languageService.text(settingsService.settings().pickupLocationAddress || 'الاستلام المباشر من فرع المتجر الرئيسي', 'Direct pickup from our main branch') }}</small>
+                <h5 class="mb-0 fw-bold text-dark fs-6">{{ selectedPickupBranch?.name || languageService.text(settingsService.settings().pickupLocationLabel || 'استلام من الفرع', 'Store Pickup') }}</h5>
+                <small class="text-muted">{{ selectedPickupBranch?.address || languageService.text(settingsService.settings().pickupLocationAddress || 'الاستلام المباشر من فرع المتجر الرئيسي', 'Direct pickup from our main branch') }}</small>
               </div>
             </div>
             <div class="pickup-notes-list small text-muted mt-1.5 d-flex flex-column gap-1">
               <div><i class="bi bi-clock-fill text-primary me-1"></i> {{ languageService.getPickupWorkingHours() }}</div>
               <div><i class="bi bi-info-circle-fill text-info me-1"></i> {{ languageService.getPickupInstructions() }}</div>
-              @if (settingsService.settings().phone) {
-                <div><i class="bi bi-telephone-fill text-success me-1"></i> {{ languageService.text('هاتف الفرع:', 'Branch Phone:') }} <span dir="ltr" class="fw-bold text-dark">{{ settingsService.settings().phone }}</span></div>
+              @if (selectedPickupBranch?.phone || settingsService.settings().phone) {
+                <div><i class="bi bi-telephone-fill text-success me-1"></i> {{ languageService.text('هاتف الفرع:', 'Branch Phone:') }} <span dir="ltr" class="fw-bold text-dark">{{ selectedPickupBranch?.phone || settingsService.settings().phone }}</span></div>
               }
             </div>
           </div>

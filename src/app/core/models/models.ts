@@ -211,6 +211,12 @@ export interface StorefrontSettings {
   defaultLanguage?: string;
   enableEnglish?: boolean;
 
+  // VAT / Tax & ZATCA
+  taxEnabled?: boolean;
+  taxRate?: number;
+  pricesIncludeTax?: boolean;
+  vatRegistrationNumber?: string | null;
+
   branches: Branch[];
 }
 
@@ -415,6 +421,7 @@ export interface CreateOrderRequest {
   orderType: OrderType;
   paymentMethod: PaymentMethod;
   deliveryZoneId?: number;
+  branchId?: number;
   deliveryAddress?: string;
   deliveryLatitude?: number;
   deliveryLongitude?: number;
@@ -529,6 +536,8 @@ export interface Order {
   finalSubtotal?: number;
   finalTotal?: number;
   totalActualWeightGrams?: number;
+  taxAmount?: number;
+  currencyCode?: string | null;
   notes?: string;
   kitchenNotes?: string;
   createdAt: string;
@@ -555,6 +564,8 @@ export interface AuthResponse {
   hasShifts?: boolean;
   canDeleteStore?: boolean;
   canManageUsers?: boolean;
+  permissions?: string[];
+  branchId?: number | null;
   expiresAt?: string;
   success: boolean;
   token: string;
@@ -573,8 +584,12 @@ export interface AdminUserItem {
   username: string;
   fullName: string;
   email?: string;
-  role: 'SuperAdmin' | 'Manager' | 'Staff' | 'KitchenStaff' | string;
+  role: 'SuperAdmin' | 'Manager' | 'Staff' | 'KitchenStaff' | 'Cashier' | 'Waiter' | string;
   roleName: string;
+  permissions?: string[];
+  branchId?: number | null;
+  branchName?: string | null;
+  hasPin?: boolean;
   isActive: boolean;
   createdAt: string;
   hasInvitePending?: boolean;

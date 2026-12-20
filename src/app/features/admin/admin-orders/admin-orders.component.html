@@ -6,33 +6,29 @@
       <p class="page-sub">البحث برقم الطلب، الفلترة حسب الحالة، استعراض تفاصيل الأصناف والأوزان، وتحديث المراحل</p>
     </div>
     <div class="header-action-group">
-      <button
-        type="button"
-        class="btn-bell-toggle"
-        [class.is-granted]="alertService.permission() === 'granted'"
-        [class.is-denied]="alertService.permission() === 'denied'"
-        (click)="alertService.permission() === 'granted' ? alertService.testChime() : alertService.requestPermission()"
-        [title]="alertService.permission() === 'granted' ? 'إشعارات المتصفح مفعلة (اضغط لتجربة نغمة الرنين)' : 'اضغط لتفعيل إشعارات الطلبات الفورية على هذا الجهاز'"
-      >
-        <i class="bi" [class.bi-bell-fill]="alertService.permission() === 'granted'" [class.bi-bell]="alertService.permission() !== 'granted'"></i>
-        <span>{{ alertService.permission() === 'granted' ? 'الإشعارات مفعلة 🔔' : 'تفعيل الإشعارات 🔔' }}</span>
-      </button>
-      <button
-        type="button"
-        class="btn-sound-toggle"
-        [class.sound-muted]="!alertService.isSoundEnabled()"
-        (click)="alertService.toggleSound()"
-        [title]="alertService.isSoundEnabled() ? 'صوت التنبيه مفعل (اضغط للكتم)' : 'صوت التنبيه مكتوم (اضغط للتفعيل)'"
-      >
-        <i class="bi" [class.bi-volume-up-fill]="alertService.isSoundEnabled()" [class.bi-volume-mute-fill]="!alertService.isSoundEnabled()"></i>
-        <span>{{ alertService.isSoundEnabled() ? 'الصوت مفعل' : 'مكتوم' }}</span>
-      </button>
       <button class="btn-primary" (click)="loadOrders()" [disabled]="isLoading()">
         <i class="bi bi-arrow-clockwise me-1" [class.spin]="isLoading()"></i>
         <span>تحديث الطلبات</span>
       </button>
     </div>
   </div>
+
+  <!-- Module-Aware Channel Filter Pills -->
+  @if (channelOptions().length > 2) {
+    <div class="channel-filter-bar" role="tablist" aria-label="تصفية حسب قناة الطلب">
+      @for (ch of channelOptions(); track ch.key) {
+        <button
+          type="button"
+          class="channel-pill"
+          [class.active]="selectedChannel() === ch.key"
+          (click)="selectChannel(ch.key)"
+        >
+          <i class="bi" [ngClass]="ch.icon"></i>
+          <span>{{ ch.label }}</span>
+        </button>
+      }
+    </div>
+  }
 
   <!-- Filters Bar -->
   <div class="filter-bar glass-panel">
@@ -105,6 +101,8 @@
           <div class="card-top">
             <div class="card-top-main">
               <span class="ord-num" dir="ltr">#{{ ord.orderNumber }}</span>
+              @let ch = channelBadge(ord);
+              <span class="channel-badge" [ngClass]="ch.cls"><i class="bi" [ngClass]="ch.icon"></i> {{ ch.label }}</span>
               <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">
                 {{ getStatusLabel(ord.status) }}
               </span>

@@ -11,8 +11,8 @@
       </div>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-group-title">{{ isPlatform() ? 'مساحة العمل' : 'إدارة المتجر' }}</div>
       @if (isPlatform()) {
+        <div class="nav-group-title">مساحة العمل</div>
         <a routerLink="/admin/dashboard" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-columns-gap"></i><span>نظرة عامة</span></a>
         <a routerLink="/admin/stores" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-shop"></i><span>المتاجر والعملاء</span></a>
         <a routerLink="/admin/packages" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-box-seam"></i><span>القوالب والبيانات</span></a>
@@ -22,8 +22,9 @@
         <div class="nav-group-title secondary-group">الواجهة العامة</div>
         <a routerLink="/projects" class="nav-item"><i class="bi bi-grid-1x2"></i><span>معرض المتاجر</span><i class="bi bi-arrow-up-left nav-external"></i></a>
       } @else {
-        @for (link of storeLinks(); track link.path) {
-          @if (link.path !== 'users' || canManageUsers()) {
+        @for (group of storeNavGroups(); track group.title; let first = $first) {
+          <div class="nav-group-title" [class.secondary-group]="!first">{{ group.title }}</div>
+          @for (link of group.links; track link.path) {
             @if (link.path === 'settings') {
               @if (authService.currentAdmin()?.isSupportSession) {
                 <a routerLink="/admin/settings" (click)="closeSidebar()" class="nav-item">
