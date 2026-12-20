@@ -169,14 +169,16 @@ export class AdminRestaurantComponent implements OnInit {
   isPercentCommission(v: any): boolean { return v === 2 || v === 'PercentOfDeliveryFee'; }
 
   openDriver(d?: Driver): void {
+    const defaultBranchId = this.branches()[0]?.id ?? null;
     this.editDriver.set(d
-      ? { ...d, branchId: d.branchId ?? null, commissionType: this.isPercentCommission(d.commissionType) ? 2 : 1 }
-      : { name: '', phone: '', commissionType: 1, commissionValue: 0, isActive: true, branchId: null });
+      ? { ...d, branchId: d.branchId ?? defaultBranchId, commissionType: this.isPercentCommission(d.commissionType) ? 2 : 1 }
+      : { name: '', phone: '', commissionType: 1, commissionValue: 0, isActive: true, branchId: defaultBranchId });
     this.modalError.set(''); this.modal.set('driver');
   }
   async saveDriver(): Promise<void> {
     const d = this.editDriver();
     if (!d.name?.trim() || !d.phone?.trim()) { this.modalError.set('اكتب الاسم والموبايل.'); return; }
+    if (!d.branchId && this.branches().length > 0) { this.modalError.set('اختار الفرع التابع له الطيار.'); return; }
     this.busy.set(true);
     try {
       if (d.id) await firstValueFrom(this.api.put(`admin/restaurant/drivers/${d.id}`, d));

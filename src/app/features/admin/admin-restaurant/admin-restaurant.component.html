@@ -317,10 +317,9 @@
       <div class="m-body">
         <label class="fld"><span>الاسم *</span><input type="text" [ngModel]="editDriver().name" (ngModelChange)="patch(editDriver, 'name', $event)" /></label>
         <label class="fld"><span>الموبايل *</span><input type="tel" dir="ltr" [ngModel]="editDriver().phone" (ngModelChange)="patch(editDriver, 'phone', $event)" /></label>
-        @if (branches().length > 1) {
-          <label class="fld"><span>الفرع</span>
+        @if (branches().length > 0) {
+          <label class="fld"><span>الفرع *</span>
             <select [ngModel]="editDriver().branchId ?? null" (ngModelChange)="patch(editDriver, 'branchId', $event)">
-              <option [ngValue]="null">كل الفروع</option>
               @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
             </select>
           </label>

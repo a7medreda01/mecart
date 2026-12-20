@@ -322,6 +322,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 .sheet {
   top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 40px); border-radius: var(--r-lg);
   &.wide { width: min(920px, calc(100% - 24px)); }
+  &.orders-sheet { height: min(82dvh, 760px); .sheet-body { flex: 1; min-height: 0; } }
 }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line);
   h2 { font-size: 18px; font-weight: 800; margin: 0; flex: 1; display: flex; align-items: center; gap: 8px; } }
@@ -397,6 +398,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
   .topbar { padding: 9px 12px; gap: 10px; .who strong { font-size: 15px; } .actions { margin-inline-start: 0; width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
     .tb span:not(.badge) { display: none; } .tb { padding: 7px 12px; } }
   .sheet, .dialog { top: auto; bottom: 0; left: 0; transform: none; width: 100% !important; max-height: 92dvh; border-radius: var(--r-lg) var(--r-lg) 0 0; animation: slideup .24s ease; }
+  .sheet.orders-sheet { height: 88dvh; }
   @keyframes slideup { from { transform: translateY(14px); opacity: .6; } }
   .form-grid { grid-template-columns: 1fr; .span2 { grid-column: auto; } }
   .two { grid-template-columns: 1fr; }
