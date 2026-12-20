@@ -317,10 +317,14 @@ export class PosComponent implements OnInit {
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     const timer = setInterval(() => this.tick(), 20_000);
+    const alertTimer = setInterval(() => {
+      if (this.view() === 'sell') void this.refreshOnlineCount();
+    }, 8_000);
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       clearInterval(timer);
+      clearInterval(alertTimer);
       this.realtime.stop();
     });
     this.online.set(navigator.onLine);

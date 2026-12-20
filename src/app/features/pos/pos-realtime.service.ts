@@ -25,9 +25,10 @@ export class PosRealtimeService {
     const q = new URLSearchParams({ device: key, token });
     const slug = new URLSearchParams(location.search).get('tenant') || this.slugFromHost();
     if (slug) q.set('tenant', slug);
+    if (location.hostname) q.set('host', location.hostname.toLowerCase());
 
     this.conn = new signalR.HubConnectionBuilder()
-      .withUrl(`/hubs/pos?${q.toString()}`, { transport: signalR.HttpTransportType.WebSockets })
+      .withUrl(`/hubs/pos?${q.toString()}`)
       .withAutomaticReconnect([0, 2000, 5000, 10000, 20000])
       .configureLogging(signalR.LogLevel.None)
       .build();
