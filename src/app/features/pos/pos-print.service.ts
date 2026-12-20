@@ -69,6 +69,11 @@ export class PosPrintService {
   }
 
   private orderNo(o: PosOrder): string {
+    if (o.src === 'online') {
+      const n = o.no || (o.seq ? String(o.seq) : '');
+      if (!n) return '';
+      return n.toUpperCase().startsWith('D-') ? n : `D-${n}`;
+    }
     return o.seq ? `#${o.seq}` : o.no;
   }
 

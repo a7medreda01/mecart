@@ -1000,8 +1000,13 @@ export class PosComponent implements OnInit {
     }));
   }
 
-  /** رقم الطلب للعرض برمز قناته: T-5، D-2، P-1. */
-  seqLabel(o: { ch: PosChannel; seq?: number | null; no?: string }): string {
+  /** رقم الطلب للعرض برمز قناته: T-5، D-2، P-1، والأونلاين يحتفظ برقمه مسبوقاً بـ D-. */
+  seqLabel(o: { ch: PosChannel; src?: 'pos' | 'online'; seq?: number | null; no?: string }): string {
+    if (o.src === 'online') {
+      const n = o.no ?? (o.seq ? String(o.seq) : '');
+      if (!n) return '';
+      return n.toUpperCase().startsWith('D-') ? n : `D-${n}`;
+    }
     return o.seq ? `${this.seqPrefix(o.ch)}-${o.seq}` : (o.no ?? '');
   }
 

@@ -1832,7 +1832,7 @@
             <summary><i class="bi bi-hash text-primary me-2"></i> 9. نظام ترقيم الطلبات وبداية التسلسل <small>تخصيص أرقام الفواتير</small></summary>
             <div class="form-row">
               <label class="form-group flex-1">طريقة ترقيم الطلبات
-                <select class="form-control" [(ngModel)]="layoutOptions.orderNumberMode">
+                <select class="form-control" [ngModel]="layoutOptions.orderNumberMode ?? null" (ngModelChange)="layoutOptions.orderNumberMode = $event">
                   <option [ngValue]="null">الترقيم اليومي الحالي</option>
                   <option value="random">رمز عشوائي (حروف وأرقام)</option>
                   <option value="continuous">تسلسل مستمر</option>
