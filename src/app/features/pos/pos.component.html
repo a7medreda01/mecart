@@ -124,6 +124,19 @@
       </nav>
     </header>
 
+    @if (onlineAlert(); as alert) {
+      <div class="online-alert" role="alert">
+        <div class="oa-msg">
+          <i class="bi bi-bell-fill"></i>
+          <span>وصل طلب أونلاين جديد للفرع! ({{ alert.count }} طلب جديد في الانتظار)</span>
+        </div>
+        <div class="oa-acts">
+          <button type="button" class="btn sm primary" (click)="openOnlineAlert()">عرض الطلبات</button>
+          <button type="button" class="btn sm" (click)="onlineAlert.set(null)" aria-label="إغلاق">✕</button>
+        </div>
+      </div>
+    }
+
     <main class="sell">
       <!-- المنيو -->
       <section class="menu" aria-label="المنيو">

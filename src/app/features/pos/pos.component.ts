@@ -56,6 +56,8 @@ export class PosComponent implements OnInit {
   readonly busy = signal(false);
   readonly toast = signal<{ text: string; kind: 'ok' | 'err' | 'warn' } | null>(null);
   readonly onlineCount = signal(0);
+  readonly onlineAlert = signal<{ count: number } | null>(null);
+  private onlineCountLoaded = false;
   readonly showCart = signal(false);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -1280,21 +1282,49 @@ export class PosComponent implements OnInit {
 
   private async refreshOnlineCount(): Promise<void> {
     try {
-      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', { scope: 'online', size: 5 }));
-      const fresh = res.items.filter(o => o.st < 4).length;
-      if (fresh > this.onlineCount()) this.beep();
+      const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number; counts?: { new: number; preparing: number; ontheway: number } }>('orders', {
+        channel: 'delivery',
+        subTab: 'new',
+        size: 1
+      }));
+      const fresh = res.counts?.new ?? res.total ?? 0;
+      const prev = this.onlineCount();
       this.onlineCount.set(fresh);
+      if (res.counts) this.deliveryCounts.set(res.counts);
+      if (fresh === 0) {
+        this.onlineAlert.set(null);
+      } else if (this.onlineCountLoaded && fresh > prev) {
+        this.beep();
+        this.onlineAlert.set({ count: fresh });
+      }
+      this.onlineCountLoaded = true;
     } catch { /* مش مهم */ }
+  }
+
+  openOnlineAlert(): void {
+    this.onlineAlert.set(null);
+    void this.openOrders('delivery');
   }
 
   private beep(): void {
     try {
       const ctx = new AudioContext();
-      const osc = ctx.createOscillator();
-      osc.frequency.value = 880;
-      osc.connect(ctx.destination);
-      osc.start();
-      setTimeout(() => { osc.stop(); void ctx.close(); }, 250);
+      const now = ctx.currentTime;
+      const tone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur);
+      };
+      tone(880, 0, 0.16);
+      tone(1174, 0.17, 0.22);
+      setTimeout(() => { void ctx.close(); }, 600);
     } catch { /* مفيش صوت */ }
   }
 
@@ -1364,7 +1394,10 @@ export class PosComponent implements OnInit {
       }));
       this.orders.set(res.items);
       this.ordersTotal.set(res.total);
-      if (res.counts) this.deliveryCounts.set(res.counts);
+      if (res.counts) {
+        this.deliveryCounts.set(res.counts);
+        this.onlineCount.set(res.counts.new);
+      }
     } catch (e) {
       this.orders.set([]);
       this.flash(PosApiService.error(e).message, 'err');

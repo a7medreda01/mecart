@@ -61,61 +61,112 @@
               </button>
             }
           </div>
+          @if (branches().length > 1) {
+            <select class="branch-filter-select" [ngModel]="selectedBranchFilter()" (ngModelChange)="selectedBranchFilter.set($event)" aria-label="تصفية حسب الفرع">
+              <option [ngValue]="null">كل الفروع</option>
+              @for (b of branches(); track b.id) {
+                <option [ngValue]="b.id">{{ b.name }}</option>
+              }
+            </select>
+          }
         </div>
         <div class="search-count-badge">
           {{ filteredZones().length }} منطقة
         </div>
       </div>
 
+      @if (selectedIds().length > 0) {
+        <div class="bulk-bar">
+          <span class="bulk-count"><i class="bi bi-check2-square"></i> تم تحديد {{ selectedIds().length }} منطقة</span>
+
+          @if (branches().length > 0) {
+            <div class="bulk-group">
+              <select class="form-control form-control-sm" [ngModel]="bulkBranchId()" (ngModelChange)="bulkBranchId.set($event)" aria-label="الفرع">
+                @for (b of branches(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.name }}</option>
+                }
+              </select>
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="bulkBusy() || !bulkBranchId()" (click)="applyBulkBranch()">
+                <i class="bi bi-shop"></i> تعيين الفرع
+              </button>
+            </div>
+          }
+
+          <div class="bulk-group">
+            <input type="number" min="0" class="form-control form-control-sm bulk-fee-in" placeholder="الرسوم" [ngModel]="bulkFee()" (ngModelChange)="bulkFee.set($event === '' || $event == null ? null : +$event)" />
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="bulkBusy() || bulkFee() == null" (click)="applyBulkFee()">
+              تحديث الرسوم
+            </button>
+          </div>
+
+          <div class="bulk-group">
+            <button type="button" class="btn btn-sm btn-outline-success" [disabled]="bulkBusy()" (click)="applyBulkStatus(true)">
+              <i class="bi bi-check-circle"></i> تفعيل
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="bulkBusy()" (click)="applyBulkStatus(false)">
+              <i class="bi bi-pause-circle"></i> إيقاف
+            </button>
+            <button type="button" class="btn btn-sm btn-light" [disabled]="bulkBusy()" (click)="clearSelection()">إلغاء التحديد</button>
+          </div>
+        </div>
+      }
+
     <!-- Desktop Table View (>= 992px) -->
     <div class="table-responsive desktop-table-wrap">
       <table class="admin-table">
         <thead>
           <tr>
-            <th>المنطقة والمستوى</th>
-            <th>المنطقة التابعة لها</th>
-            <th>رسوم التوصيل</th>
-            <th>الحد الأدنى للطلب</th>
-            <th>الوقت المتوقع</th>
-            <th>الأحياء والكلمات المفتاحية للمطابقة</th>
+            <th class="chk-col">
+              <input type="checkbox" class="zone-chk" [checked]="allFilteredSelected()" (change)="toggleSelectAll()" aria-label="تحديد الكل" />
+            </th>
+            <th class="zone-col">المنطقة</th>
+            @if (branches().length > 0) {
+              <th>الفرع</th>
+            }
+            <th class="pricing-col">التوصيل والحد الأدنى</th>
+            <th>كلمات المطابقة</th>
             <th>الحالة</th>
             <th class="text-center">الإجراءات</th>
           </tr>
         </thead>
         <tbody>
           @for (zone of filteredZones(); track zone.id) {
-            <tr>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  @if (zone.level === 'Macro') {
-                    <span class="level-pill macro"><i class="bi bi-buildings me-1"></i> منطقة كبرى</span>
-                  } @else if (zone.level === 'Sub') {
-                    <span class="level-pill sub"><i class="bi bi-geo me-1"></i> منطقة فرعية</span>
-                  } @else {
-                    <span class="level-pill micro"><i class="bi bi-bullseye me-1"></i> أصغر حلقة</span>
-                  }
+            <tr [class.selected-row]="isSelected(zone.id)">
+              <td class="chk-col">
+                <input type="checkbox" class="zone-chk" [checked]="isSelected(zone.id)" (change)="toggleSelect(zone.id)" [attr.aria-label]="'تحديد ' + zone.name" />
+              </td>
+              <td class="zone-col">
+                <div class="zone-name-line">
                   <strong class="zone-title-main">{{ zone.name }}</strong>
                   @if (zone.nameEn) {
                     <span class="text-muted small">({{ zone.nameEn }})</span>
                   }
                 </div>
-                <div class="text-muted small mt-1 d-flex align-items-center gap-2 flex-wrap">
-                  <span>{{ zone.city }}</span>
-                  @if (branches().length > 0 && branchNameOf(zone)) {
-                    <span class="parent-badge"><i class="bi bi-shop me-1"></i>{{ branchNameOf(zone) }}</span>
+                <div class="zone-sub-meta">
+                  @if (zone.level === 'Macro') {
+                    <span class="level-pill macro">كبرى</span>
+                  } @else if (zone.level === 'Sub') {
+                    <span class="level-pill sub">فرعية</span>
+                  } @else {
+                    <span class="level-pill micro">حي</span>
+                  }
+                  @if (zone.city && zone.city !== zone.name) {
+                    <span>{{ zone.city }}</span>
+                  }
+                  @if (zone.parentZoneName) {
+                    <span class="zone-parent-txt">↳ {{ zone.parentZoneName }}</span>
                   }
                 </div>
               </td>
-              <td>
-                @if (zone.parentZoneName) {
-                  <span class="parent-badge">{{ zone.parentZoneName }}</span>
-                } @else {
-                  <span class="text-muted small">- رئيسية -</span>
-                }
+              @if (branches().length > 0) {
+                <td>
+                  <span class="branch-pill"><i class="bi bi-shop"></i> {{ branchNameOf(zone) }}</span>
+                </td>
+              }
+              <td class="pricing-col">
+                <strong class="fee-text">{{ zone.deliveryFee }} {{ currencySymbol }}</strong>
+                <div class="pricing-sub">أدنى {{ zone.minimumOrder }} {{ currencySymbol }} · {{ zone.estimatedDeliveryTimeMinutes }} د</div>
               </td>
-              <td><strong class="fee-text">{{ zone.deliveryFee }} {{ currencySymbol }}</strong></td>
-              <td>{{ zone.minimumOrder }} {{ currencySymbol }}</td>
-              <td>{{ zone.estimatedDeliveryTimeMinutes }} دقيقة</td>
               <td class="keywords-cell">
                 <span class="kw-text" [title]="zone.neighborhoodKeywords">{{ zone.neighborhoodKeywords }}</span>
               </td>
@@ -142,11 +193,18 @@
 
     <!-- Mobile Cards View (< 992px) -->
     <div class="mobile-zones-cards">
+      @if (filteredZones().length > 0) {
+        <label class="mobile-select-all">
+          <input type="checkbox" class="zone-chk" [checked]="allFilteredSelected()" (change)="toggleSelectAll()" />
+          <span>{{ allFilteredSelected() ? 'إلغاء تحديد الكل' : 'تحديد الكل' }} ({{ filteredZones().length }})</span>
+        </label>
+      }
       @for (zone of filteredZones(); track zone.id) {
-        <div class="zone-mobile-card">
+        <div class="zone-mobile-card" [class.selected]="isSelected(zone.id)">
           <div class="zone-card-top">
             <div class="zone-info">
               <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                <input type="checkbox" class="zone-chk" [checked]="isSelected(zone.id)" (change)="toggleSelect(zone.id)" [attr.aria-label]="'تحديد ' + zone.name" />
                 @if (zone.level === 'Macro') {
                   <span class="level-pill macro">منطقة كبرى</span>
                 } @else if (zone.level === 'Sub') {

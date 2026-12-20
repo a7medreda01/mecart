@@ -1,18 +1,20 @@
 import { Component, HostListener, inject, computed, signal, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingsService } from '../../core/services/settings.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { AdminOrderAlertService } from '../../core/services/admin-order-alert.service';
 import { isPlatformContext } from '../../core/services/store-context';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })
@@ -20,28 +22,95 @@ export class AdminLayoutComponent implements OnInit {
   private readonly api = inject(ApiService);
   readonly authService = inject(AuthService);
   readonly settingsService = inject(SettingsService);
+  private readonly toast = inject(NotificationService);
   readonly orderAlert = inject(AdminOrderAlertService);
   private readonly router = inject(Router);
   readonly workspaceStatus = signal<any>(null);
 
   isNotificationMenuOpen = false;
+  isAccountMenuOpen = false;
+  readonly showPasswordModal = signal(false);
+  readonly pwSaving = signal(false);
+  readonly pwError = signal('');
+  readonly showCurrentPw = signal(false);
+  readonly showNewPw = signal(false);
+  pwForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
   toggleNotificationMenu(): void {
     this.isNotificationMenuOpen = !this.isNotificationMenuOpen;
+    if (this.isNotificationMenuOpen) this.isAccountMenuOpen = false;
+  }
+
+  toggleAccountMenu(): void {
+    this.isAccountMenuOpen = !this.isAccountMenuOpen;
+    if (this.isAccountMenuOpen) this.isNotificationMenuOpen = false;
+  }
+
+  openPasswordModal(): void {
+    this.isAccountMenuOpen = false;
+    this.closeSidebar();
+    this.pwForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+    this.pwError.set('');
+    this.showCurrentPw.set(false);
+    this.showNewPw.set(false);
+    this.showPasswordModal.set(true);
+  }
+
+  closePasswordModal(): void {
+    if (this.pwSaving()) return;
+    this.showPasswordModal.set(false);
+    this.pwError.set('');
+  }
+
+  submitPasswordChange(): void {
+    this.pwError.set('');
+    const currentPassword = this.pwForm.currentPassword;
+    const newPassword = this.pwForm.newPassword;
+    const confirmPassword = this.pwForm.confirmPassword;
+
+    if (!currentPassword) {
+      this.pwError.set('يرجى إدخال كلمة المرور الحالية.');
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      this.pwError.set('يجب ألا تقل كلمة المرور الجديدة عن 6 أحرف.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      this.pwError.set('كلمة المرور الجديدة وتأكيدها غير متطابقين.');
+      return;
+    }
+
+    this.pwSaving.set(true);
+    this.api.post<any>('auth/admin/change-password', { currentPassword, newPassword }).subscribe({
+      next: () => {
+        this.pwSaving.set(false);
+        this.showPasswordModal.set(false);
+        this.toast.success('تم تغيير كلمة المرور بنجاح.');
+      },
+      error: (err: any) => {
+        this.pwSaving.set(false);
+        this.pwError.set(err?.error?.message || 'تعذر تغيير كلمة المرور. تأكد من البيانات وحاول مرة أخرى.');
+      }
+    });
   }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (!this.isNotificationMenuOpen) return;
     const target = event.target as HTMLElement | null;
-    if (!target?.closest('.notification-pill-wrapper')) {
+    if (this.isNotificationMenuOpen && !target?.closest('.notification-pill-wrapper')) {
       this.isNotificationMenuOpen = false;
+    }
+    if (this.isAccountMenuOpen && !target?.closest('.account-menu-wrap')) {
+      this.isAccountMenuOpen = false;
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     this.isNotificationMenuOpen = false;
+    this.isAccountMenuOpen = false;
+    if (this.showPasswordModal() && !this.pwSaving()) this.showPasswordModal.set(false);
   }
   readonly isPlatform = computed(() => {
     this.currentUrl();

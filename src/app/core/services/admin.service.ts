@@ -169,6 +169,10 @@ export class AdminService {
     return this.api.delete<boolean>(`admin/delivery-zones/${id}`);
   }
 
+  bulkUpdateDeliveryZones(payload: { zoneIds: number[]; branchId?: number; isActive?: boolean; deliveryFee?: number }) {
+    return this.api.post<number>('admin/delivery-zones/bulk-update', payload);
+  }
+
   // Orders
   getOrders(status?: OrderStatus, fromDate?: string, toDate?: string, searchTerm?: string, pageIndex = 1, pageSize = 20) {
     return this.api.get<PagedResult<Order>>('admin/orders', {

@@ -53,6 +53,9 @@
     <div class="sidebar-footer">
       <div class="workspace-note"><i class="bi bi-shield-check"></i><div><strong>{{ isPlatform() ? 'إدارة مركزية' : 'مساحة عمل خاصة' }}</strong><span>{{ isPlatform() ? 'المتاجر والبيانات في مكان واحد' : 'بيانات متجرك وإعداداته' }}</span></div></div>
       <a routerLink="/" class="sidebar-footer-link"><i class="bi bi-box-arrow-up-right"></i><span>{{ isPlatform() ? 'عرض الموقع الرئيسي' : 'عرض المتجر' }}</span></a>
+      @if (!authService.currentAdmin()?.isSupportSession) {
+        <button type="button" class="btn-sidebar-pw" (click)="openPasswordModal()"><i class="bi bi-key"></i><span>تغيير كلمة السر</span></button>
+      }
       <button class="btn-logout" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>تسجيل الخروج</span></button>
     </div>
   </aside>
@@ -183,6 +186,33 @@
             </a>
           }
         }
+        @if (!authService.currentAdmin()?.isSupportSession) {
+          <div class="account-menu-wrap">
+            <button type="button" class="btn-account-pill" (click)="toggleAccountMenu()" aria-label="حسابي" title="إعدادات الحساب">
+              <i class="bi bi-person-circle"></i>
+              <span class="acct-name">{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.username }}</span>
+              <i class="bi bi-chevron-down acct-chev"></i>
+            </button>
+            @if (isAccountMenuOpen) {
+              <div class="account-dropdown shadow-lg">
+                <div class="acct-head">
+                  <strong>{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.username }}</strong>
+                  @if (authService.currentAdmin()?.email) {
+                    <small>{{ authService.currentAdmin()?.email }}</small>
+                  }
+                </div>
+                <button type="button" class="acct-item" (click)="openPasswordModal()">
+                  <i class="bi bi-key"></i>
+                  <span>تغيير كلمة السر</span>
+                </button>
+                <button type="button" class="acct-item danger" (click)="logout()">
+                  <i class="bi bi-box-arrow-right"></i>
+                  <span>تسجيل الخروج</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
       </div>
     </header>
 
@@ -237,4 +267,59 @@
     }
     <div class="admin-content"><router-outlet></router-outlet></div>
   </main>
+
+  @if (showPasswordModal()) {
+    <div class="pw-modal-backdrop" (click)="closePasswordModal()">
+      <div class="pw-modal" role="dialog" aria-modal="true" aria-label="تغيير كلمة السر" (click)="$event.stopPropagation()">
+        <div class="pw-modal-head">
+          <h3><i class="bi bi-shield-lock"></i> تغيير كلمة السر</h3>
+          <button type="button" class="pw-close" (click)="closePasswordModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form class="pw-modal-body" (ngSubmit)="submitPasswordChange()">
+          <div class="pw-field">
+            <label for="pw-current">كلمة السر الحالية</label>
+            <div class="pw-input-wrap">
+              <input id="pw-current" name="currentPassword" [type]="showCurrentPw() ? 'text' : 'password'" autocomplete="current-password" [(ngModel)]="pwForm.currentPassword" placeholder="أدخل كلمة السر الحالية" />
+              <button type="button" class="pw-eye" (click)="showCurrentPw.set(!showCurrentPw())" aria-label="إظهار أو إخفاء">
+                <i class="bi" [class.bi-eye]="!showCurrentPw()" [class.bi-eye-slash]="showCurrentPw()"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pw-field">
+            <label for="pw-new">كلمة السر الجديدة</label>
+            <div class="pw-input-wrap">
+              <input id="pw-new" name="newPassword" [type]="showNewPw() ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="pwForm.newPassword" placeholder="6 أحرف على الأقل" />
+              <button type="button" class="pw-eye" (click)="showNewPw.set(!showNewPw())" aria-label="إظهار أو إخفاء">
+                <i class="bi" [class.bi-eye]="!showNewPw()" [class.bi-eye-slash]="showNewPw()"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pw-field">
+            <label for="pw-confirm">تأكيد كلمة السر الجديدة</label>
+            <div class="pw-input-wrap">
+              <input id="pw-confirm" name="confirmPassword" [type]="showNewPw() ? 'text' : 'password'" autocomplete="new-password" [(ngModel)]="pwForm.confirmPassword" placeholder="أعد كتابة كلمة السر الجديدة" />
+            </div>
+          </div>
+
+          @if (pwError()) {
+            <div class="pw-error"><i class="bi bi-exclamation-circle-fill"></i> {{ pwError() }}</div>
+          }
+
+          <div class="pw-modal-foot">
+            <button type="button" class="btn-pw-cancel" [disabled]="pwSaving()" (click)="closePasswordModal()">إلغاء</button>
+            <button type="submit" class="btn-pw-save" [disabled]="pwSaving()">
+              @if (pwSaving()) {
+                <span>جاري الحفظ...</span>
+              } @else {
+                <i class="bi bi-check2-circle"></i>
+                <span>حفظ كلمة السر</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </div>

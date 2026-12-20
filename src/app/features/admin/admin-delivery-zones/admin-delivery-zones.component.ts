@@ -28,10 +28,26 @@ export class AdminDeliveryZonesComponent implements OnInit {
   branches = signal<{ id: number; name: string; isActive: boolean }[]>([]);
   isLoading = signal<boolean>(false);
   searchQuery = signal<string>('');
+  selectedBranchFilter = signal<number | null>(null);
+  selectedIds = signal<number[]>([]);
+  bulkBusy = signal<boolean>(false);
+  bulkBranchId = signal<number | null>(null);
+  bulkFee = signal<number | null>(null);
+
+  allFilteredSelected = computed(() => {
+    const list = this.filteredZones();
+    const sel = this.selectedIds();
+    return list.length > 0 && list.every(z => sel.includes(z.id));
+  });
 
   filteredZones = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    const list = this.zones();
+    const branchFilter = this.selectedBranchFilter();
+    const defaultBranchId = this.branches()[0]?.id ?? null;
+    let list = this.zones();
+    if (branchFilter != null) {
+      list = list.filter(z => (z.branchId ?? defaultBranchId) === branchFilter);
+    }
     if (!q) return list;
     return list.filter(z =>
       (z.name && z.name.toLowerCase().includes(q)) ||
@@ -69,8 +85,81 @@ export class AdminDeliveryZonesComponent implements OnInit {
 
   loadBranches() {
     this.adminService.getBranches().subscribe({
-      next: res => this.branches.set(res?.items || []),
+      next: res => {
+        const items = res?.items || [];
+        this.branches.set(items);
+        if (this.bulkBranchId() == null && items.length > 0) {
+          this.bulkBranchId.set(items[0].id);
+        }
+      },
       error: () => this.branches.set([])
+    });
+  }
+
+  isSelected(id: number): boolean {
+    return this.selectedIds().includes(id);
+  }
+
+  toggleSelect(id: number): void {
+    this.selectedIds.update(ids => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
+  }
+
+  toggleSelectAll(): void {
+    const list = this.filteredZones();
+    if (this.allFilteredSelected()) {
+      const removeSet = new Set(list.map(z => z.id));
+      this.selectedIds.update(ids => ids.filter(id => !removeSet.has(id)));
+    } else {
+      const next = new Set(this.selectedIds());
+      for (const z of list) next.add(z.id);
+      this.selectedIds.set(Array.from(next));
+    }
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set([]);
+  }
+
+  applyBulkBranch(): void {
+    const branchId = this.bulkBranchId();
+    if (!branchId || !this.selectedIds().length || this.bulkBusy()) return;
+    this.runBulkUpdate({ zoneIds: this.selectedIds(), branchId }, 'تم تعيين الفرع للمناطق المحددة.');
+  }
+
+  applyBulkStatus(isActive: boolean): void {
+    if (!this.selectedIds().length || this.bulkBusy()) return;
+    this.runBulkUpdate(
+      { zoneIds: this.selectedIds(), isActive },
+      isActive ? 'تم تفعيل المناطق المحددة.' : 'تم إيقاف المناطق المحددة.'
+    );
+  }
+
+  applyBulkFee(): void {
+    const fee = this.bulkFee();
+    if (fee == null || fee < 0 || !this.selectedIds().length || this.bulkBusy()) {
+      this.toast.error('أدخل رسوم توصيل صحيحة.');
+      return;
+    }
+    this.runBulkUpdate({ zoneIds: this.selectedIds(), deliveryFee: fee }, 'تم تحديث رسوم التوصيل للمناطق المحددة.');
+  }
+
+  private runBulkUpdate(
+    payload: { zoneIds: number[]; branchId?: number; isActive?: boolean; deliveryFee?: number },
+    okMsg: string
+  ): void {
+    this.bulkBusy.set(true);
+    this.adminService.bulkUpdateDeliveryZones(payload).subscribe({
+      next: () => {
+        this.bulkBusy.set(false);
+        this.toast.success(okMsg);
+        this.clearSelection();
+        this.bulkFee.set(null);
+        this.loadZones();
+      },
+      error: err => {
+        this.bulkBusy.set(false);
+        this.toast.error(err?.error?.message || 'تعذر تنفيذ الإجراء الجماعي.');
+      }
     });
   }
 
