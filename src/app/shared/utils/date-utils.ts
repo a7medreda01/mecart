@@ -1,4 +1,38 @@
 /**
+ * Returns Egypt's current UTC offset formatted for Angular DatePipe (e.g. "+0200" in winter, "+0300" in summer DST).
+ * Uses IANA timezone "Africa/Cairo" when supported, with a fallback implementing Egypt's DST law
+ * (last Friday of April -> last Friday of October).
+ */
+export function getEgyptUtcOffset(date: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Cairo',
+      timeZoneName: 'shortOffset'
+    }).formatToParts(date);
+    const tzName = parts.find(p => p.type === 'timeZoneName')?.value ?? '';
+    const m = tzName.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (m) {
+      const sign = m[1];
+      const hh = m[2].padStart(2, '0');
+      const mm = (m[3] ?? '00').padStart(2, '0');
+      return `${sign}${hh}${mm}`;
+    }
+  } catch { /* fallback below */ }
+
+  // Fallback: Egypt DST runs from the last Friday of April 00:00 until the last Friday of October 00:00 (UTC+2 -> UTC+3)
+  const lastFridayUtc = (year: number, monthIndex: number): number => {
+    const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0));
+    const diff = (lastDay.getUTCDay() - 5 + 7) % 7;
+    return Date.UTC(year, monthIndex, lastDay.getUTCDate() - diff, 0, 0, 0);
+  };
+  const y = date.getUTCFullYear();
+  const dstStart = lastFridayUtc(y, 3) - 2 * 3600_000; // 00:00 EET (UTC+2)
+  const dstEnd = lastFridayUtc(y, 9) - 3 * 3600_000;   // 00:00 EEST (UTC+3)
+  const ms = date.getTime();
+  return ms >= dstStart && ms < dstEnd ? '+0300' : '+0200';
+}
+
+/**
  * Safely parses a date string from the backend into a Date object.
  * Because backend stores timestamps in UTC, any ISO string lacking timezone info
  * (e.g. "2026-10-09T22:15:00") is treated as UTC by appending 'Z'

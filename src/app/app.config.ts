@@ -7,6 +7,7 @@ import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeArEg from '@angular/common/locales/ar-EG';
 
 import { routes } from './app.routes';
+import { getEgyptUtcOffset } from './shared/utils/date-utils';
 
 registerLocaleData(localeArEg, 'ar-EG');
 
@@ -26,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     },
     {
       provide: DATE_PIPE_DEFAULT_OPTIONS,
-      useValue: { timezone: '+0300' } // Cairo, Egypt (UTC+3)
+      useFactory: () => ({ timezone: getEgyptUtcOffset() }) // Africa/Cairo (auto DST: +0200 winter / +0300 summer)
     },
     {
       provide: LOCALE_ID,

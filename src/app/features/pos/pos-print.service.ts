@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { CHANNEL_LABELS, PosBootstrap, PosOrder, PosOrderLine, PosShiftSummary } from './pos.models';
 import { posStorageKey } from './pos-api.service';
+import { parseUtcDate } from '../../shared/utils/date-utils';
 
 /** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
 export type ReceiptBlock =
@@ -63,7 +64,7 @@ export class PosPrintService {
 
   private time(iso: string): string {
     try {
-      return new Date(iso).toLocaleString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Africa/Cairo' });
+      return parseUtcDate(iso).toLocaleString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', timeZone: 'Africa/Cairo' });
     } catch { return ''; }
   }
 

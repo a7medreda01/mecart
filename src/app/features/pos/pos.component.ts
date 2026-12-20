@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { PosApiService } from './pos-api.service';
 import { PosDateInputComponent } from '../../shared/components/pos-date-input/pos-date-input.component';
+import { parseUtcDate } from '../../shared/utils/date-utils';
 import { PosRealtimeService } from './pos-realtime.service';
 import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
@@ -293,7 +294,7 @@ export class PosComponent implements OnInit {
   tableState(x: PosTable): 'empty' | 'busy' | 'bill' { return !x.order ? 'empty' : (x.bill ? 'bill' : 'busy'); }
   sittingMins(x: PosTable): number | null {
     if (!x.at) return null;
-    const m = Math.floor((this.clockMs() - new Date(x.at).getTime()) / 60000);
+    const m = Math.floor((this.clockMs() - parseUtcDate(x.at).getTime()) / 60000);
     return m < 0 ? 0 : m;
   }
   sittingLabel(x: PosTable): string {
@@ -1114,7 +1115,7 @@ export class PosComponent implements OnInit {
       this.tableId.set(full.tableId ?? null);
       this.notes.set(full.notes ?? '');
       if (full.scheduledFor) {
-        const dt = new Date(full.scheduledFor);
+        const dt = parseUtcDate(full.scheduledFor);
         const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
         this.scheduledFor.set(localIso);
         this.showSchedule.set(true);
