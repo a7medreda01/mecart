@@ -81,6 +81,13 @@ export class PosComponent implements OnInit {
   // ===== الوردية =====
   readonly openingCash = signal<number | null>(null);
   readonly isDesktopApp = typeof window !== 'undefined' && !!(window as any).__MECART_DESKTOP__;
+  readonly desktopDownloadUrl = (() => {
+    if (typeof window === 'undefined') return '/downloads/PosDesktop.zip';
+    const host = window.location.hostname;
+    if (!host || host === 'localhost' || host === '127.0.0.1') return '/downloads/PosDesktop.zip';
+    const apiBase = (this.api as any)?.base ? String((this.api as any).base).replace(/\/pos\/?$/, '') : '';
+    return apiBase ? `${apiBase}/public/pos-desktop-download?host=${encodeURIComponent(host)}` : '/downloads/PosDesktop.zip';
+  })();
 
   // ===== البيع =====
   readonly channel = signal<PosChannel>('takeaway');
