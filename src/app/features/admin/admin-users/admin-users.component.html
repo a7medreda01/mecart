@@ -1,436 +1,436 @@
 <div class="admin-users-page" dir="rtl">
-  <!-- Header -->
-  <div class="page-title-row flex-between mb-3">
-    <div>
+  <!-- Top Bar: Title + Tabs + Primary Action -->
+  <div class="users-topbar">
+    <div class="topbar-start">
       <h1 class="page-heading">
-        <i class="bi text-primary me-2" [class.bi-hdd-stack-fill]="!isPlatform" [class.bi-people-fill]="isPlatform"></i>
-        <span>{{ isPlatform ? 'فريق العمل' : 'السيرفر والمستخدمين' }}</span>
+        <i class="bi" [class.bi-hdd-stack-fill]="!isPlatform" [class.bi-people-fill]="isPlatform"></i>
+        <span>{{ isPlatform ? 'فريق العمل' : 'السيرفر والفريق' }}</span>
       </h1>
-      <p class="page-sub">{{ isPlatform ? 'إدارة المديرين والموظفين وصلاحياتهم' : 'متابعة حالة السيرفر، مساحة التخزين، ميعاد التجديد، وإدارة فريق العمل' }}</p>
+
+      @if (!isPlatform) {
+        <div class="workspace-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="ws-tab-btn"
+            [class.active]="activeTab() === 'server'"
+            (click)="activeTab.set('server')"
+          >
+            <span class="live-dot-green"></span>
+            <span>السيرفر</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="ws-tab-btn"
+            [class.active]="activeTab() === 'users'"
+            (click)="activeTab.set('users')"
+          >
+            <i class="bi bi-people"></i>
+            <span>الفريق</span>
+            <span class="tab-count">{{ users().length }}</span>
+          </button>
+        </div>
+      }
     </div>
+
     @if (isPlatform || activeTab() === 'users') {
-      <button type="button" class="btn-primary btn-add-user" (click)="openAddModal()">
-        <i class="bi bi-person-plus-fill me-1"></i>
+      <button type="button" class="btn-add-user" (click)="openAddModal()">
+        <i class="bi bi-plus-lg"></i>
         <span>إضافة مستخدم</span>
       </button>
     }
   </div>
 
-  @if (!isPlatform) {
-    <div class="workspace-tabs mb-3" role="tablist">
-      <button type="button" role="tab" class="ws-tab-btn" [class.active]="activeTab() === 'server'" (click)="activeTab.set('server')">
-        <span class="live-dot-green"></span>
-        <span>السيرفر والاشتراك والتخزين</span>
-      </button>
-      <button type="button" role="tab" class="ws-tab-btn" [class.active]="activeTab() === 'users'" (click)="activeTab.set('users')">
-        <i class="bi bi-people-fill"></i>
-        <span>المستخدمين والصلاحيات</span>
-        <span class="badge bg-light text-dark border ms-1">{{ users().length }}</span>
-      </button>
-    </div>
-  }
-
+  <!-- Tab 1: Server & Subscription -->
   @if (!isPlatform && activeTab() === 'server') {
     @if (isLoadingWorkspace() && !workspaceStatus()) {
-      <div class="loading-state text-center py-5">
-        <div class="spinner-border text-success" role="status"></div>
-        <p class="text-muted mt-2">جاري فحص السيرفر وحالة الاشتراك...</p>
+      <div class="state-card">
+        <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+        <span>جاري الفحص...</span>
       </div>
     } @else if (workspaceStatus(); as ws) {
-      <div class="workspace-cards-grid mb-4">
-        <!-- Card 1: Server Status & Domains -->
-        <div class="ws-card">
+      <div class="workspace-cards-grid">
+        <!-- Server -->
+        <section class="ws-card">
           <div class="ws-card-head">
-            <div class="d-flex align-items-center gap-2">
-              <div class="ws-icon ws-icon--green"><i class="bi bi-hdd-network-fill"></i></div>
-              <div>
-                <h5 class="mb-0 fw-bold">حالة السيرفر والاستضافة</h5>
-                <small class="text-muted">{{ ws.server.environment }}</small>
-              </div>
+            <div class="ws-head-title">
+              <div class="ws-icon ws-icon--green"><i class="bi bi-hdd-network"></i></div>
+              <h2>السيرفر</h2>
             </div>
             <span class="ws-status-pill ws-status-pill--green">
               <span class="live-dot-green"></span>
-              {{ ws.server.statusLabelAr || 'متصل ويعمل بكفاءة' }}
+              {{ ws.server.statusLabelAr || 'متصل' }}
             </span>
           </div>
 
           <div class="ws-kv-list">
             <div class="ws-kv-row">
-              <span>سرعة استجابة قاعدة البيانات</span>
+              <span>زمن الاستجابة</span>
               <strong class="text-success" dir="ltr">{{ ws.server.dbLatencyMs }} ms</strong>
             </div>
             <div class="ws-kv-row">
-              <span>شهادة الأمان (SSL / HTTPS)</span>
-              <strong class="text-success"><i class="bi bi-shield-lock-fill me-1"></i> مفعّلة وآمنة</strong>
+              <span>SSL</span>
+              <strong class="text-success"><i class="bi bi-shield-check me-1"></i>مفعّلة</strong>
             </div>
             <div class="ws-kv-row">
-              <span>النطاق الأساسي</span>
+              <span>النطاق</span>
               <strong dir="ltr">{{ ws.server.subdomain }}.mecart.app</strong>
             </div>
             @if (ws.server.customDomain) {
               <div class="ws-kv-row">
                 <span>الدومين المخصص</span>
-                <strong class="text-primary" dir="ltr">{{ ws.server.customDomain }}</strong>
+                <strong class="ws-accent" dir="ltr">{{ ws.server.customDomain }}</strong>
               </div>
             }
           </div>
 
-          <div class="mt-3 pt-2 border-top d-flex justify-content-end">
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="loadWorkspaceStatus()" [disabled]="isLoadingWorkspace()">
-              <i class="bi bi-arrow-clockwise me-1"></i> تحديث الحالة
+          <div class="ws-card-foot">
+            <button type="button" class="btn-soft" (click)="loadWorkspaceStatus()" [disabled]="isLoadingWorkspace()">
+              <i class="bi bi-arrow-clockwise"></i>
+              <span>تحديث</span>
             </button>
           </div>
-        </div>
+        </section>
 
-        <!-- Card 2: Storage & Resources -->
-        <div class="ws-card">
+        <!-- Storage -->
+        <section class="ws-card">
           <div class="ws-card-head">
-            <div class="d-flex align-items-center gap-2">
-              <div class="ws-icon ws-icon--blue"><i class="bi bi-pie-chart-fill"></i></div>
-              <div>
-                <h5 class="mb-0 fw-bold">التخزين والموارد</h5>
-                <small class="text-muted">المساحة المستخدمة للصور والملفات</small>
-              </div>
+            <div class="ws-head-title">
+              <div class="ws-icon ws-icon--blue"><i class="bi bi-pie-chart"></i></div>
+              <h2>التخزين</h2>
             </div>
-            <span class="badge bg-light text-dark border fw-bold" dir="ltr">{{ ws.storage.usedMb }} / {{ ws.storage.limitMb }} MB</span>
+            <span class="ws-quota-pill" dir="ltr">{{ ws.storage.usedMb }} / {{ ws.storage.limitMb }} MB</span>
           </div>
 
-          <div class="ws-storage-wrap mb-3">
-            <div class="d-flex justify-content-between small mb-1">
-              <span class="text-muted">نسبة الاستهلاك</span>
+          <div class="ws-storage-wrap">
+            <div class="ws-storage-meta">
+              <span>الاستهلاك</span>
               <strong dir="ltr">{{ ws.storage.usedPercent }}%</strong>
             </div>
             <div class="ws-storage-bar">
               <div class="ws-storage-fill" [style.width.%]="ws.storage.usedPercent" [class.is-warn]="ws.storage.usedPercent >= 80"></div>
             </div>
-            <small class="text-muted d-block mt-1">عدد ملفات الوسائط المرفوعة: <strong>{{ ws.storage.mediaFilesCount }}</strong> ملف</small>
+            <span class="ws-storage-count">{{ ws.storage.mediaFilesCount }} ملف</span>
           </div>
 
           <div class="ws-metrics-row">
-            <div class="ws-mini-stat"><strong>{{ ws.resources.productsCount }}</strong><span>المنتجات</span></div>
-            <div class="ws-mini-stat"><strong>{{ ws.resources.categoriesCount }}</strong><span>الأقسام</span></div>
-            <div class="ws-mini-stat"><strong>{{ ws.resources.ordersCount }}</strong><span>الطلبات</span></div>
-            <div class="ws-mini-stat"><strong>{{ ws.resources.usersCount }}</strong><span>الفريق</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.productsCount }}</strong><span>منتج</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.categoriesCount }}</strong><span>قسم</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.ordersCount }}</strong><span>طلب</span></div>
+            <div class="ws-mini-stat"><strong>{{ ws.resources.usersCount }}</strong><span>مستخدم</span></div>
           </div>
-        </div>
+        </section>
 
-        <!-- Card 3: Subscription & Hosting Renewal -->
-        <div class="ws-card ws-card--full">
+        <!-- Subscription -->
+        <section class="ws-card ws-card--full">
           <div class="ws-card-head">
-            <div class="d-flex align-items-center gap-2">
-              <div class="ws-icon ws-icon--teal"><i class="bi bi-patch-check-fill"></i></div>
-              <div>
-                <h5 class="mb-0 fw-bold">باقة المتجر وصلاحية الاشتراك</h5>
-                <small class="text-muted">{{ ws.subscription.planLabelAr }}</small>
-              </div>
+            <div class="ws-head-title">
+              <div class="ws-icon ws-icon--teal"><i class="bi bi-patch-check"></i></div>
+              <h2>الاشتراك</h2>
             </div>
             @if (ws.subscription.subscriptionStatus === 'Expired') {
-              <span class="ws-status-pill ws-status-pill--red"><i class="bi bi-exclamation-octagon-fill"></i> منتهي الصلاحية</span>
+              <span class="ws-status-pill ws-status-pill--red"><i class="bi bi-exclamation-circle"></i>منتهي</span>
             } @else if (ws.subscription.subscriptionStatus === 'GracePeriod' || ws.subscription.subscriptionStatus === 'ExpiringSoon') {
-              <span class="ws-status-pill ws-status-pill--amber"><i class="bi bi-clock-fill"></i> قرب الانتهاء ({{ ws.subscription.daysRemaining ?? 0 }} يوم)</span>
+              <span class="ws-status-pill ws-status-pill--amber"><i class="bi bi-clock"></i>{{ ws.subscription.daysRemaining ?? 0 }} يوم</span>
             } @else {
-              <span class="ws-status-pill ws-status-pill--green"><span class="live-dot-green"></span> اشتراك ساري</span>
+              <span class="ws-status-pill ws-status-pill--green"><span class="live-dot-green"></span>ساري</span>
             }
           </div>
 
-          <div class="ws-sub-grid mb-3">
+          <div class="ws-sub-grid">
             <div class="ws-sub-box">
-              <span>نوع الباقة</span>
+              <span>الباقة</span>
               <strong>{{ ws.subscription.planLabelAr }}</strong>
             </div>
             @if (ws.subscription.planStartedAt) {
               <div class="ws-sub-box">
-                <span>تاريخ التفعيل</span>
+                <span>التفعيل</span>
                 <strong dir="ltr">{{ ws.subscription.planStartedAt | date:'yyyy/MM/dd' }}</strong>
               </div>
             }
             @if (ws.subscription.effectiveExpiresAt) {
               <div class="ws-sub-box">
-                <span>{{ ws.subscription.expiryTypeLabelAr || 'تاريخ التجديد' }}</span>
+                <span>{{ ws.subscription.expiryTypeLabelAr || 'التجديد' }}</span>
                 <strong dir="ltr">{{ ws.subscription.effectiveExpiresAt | date:'yyyy/MM/dd' }}</strong>
               </div>
               <div class="ws-sub-box">
-                <span>المدة المتبقية</span>
-                <strong [class.text-danger]="ws.subscription.subscriptionStatus === 'Expired'" [class.text-success]="ws.subscription.subscriptionStatus === 'Active'">
-                  {{ ws.subscription.daysRemaining !== null && ws.subscription.daysRemaining !== undefined ? (ws.subscription.daysRemaining > 0 ? ws.subscription.daysRemaining + ' يوم' : 'منتهي') : 'غير محدود' }}
+                <span>المتبقي</span>
+                <strong
+                  [class.text-danger]="ws.subscription.subscriptionStatus === 'Expired'"
+                  [class.text-success]="ws.subscription.subscriptionStatus === 'Active'"
+                >
+                  {{ ws.subscription.daysRemaining !== null && ws.subscription.daysRemaining !== undefined ? (ws.subscription.daysRemaining > 0 ? ws.subscription.daysRemaining + ' يوم' : 'منتهي') : 'مفتوح' }}
                 </strong>
               </div>
             }
           </div>
 
-          <div class="ws-renew-footer">
+          <div class="ws-card-foot">
             <a [href]="supportWhatsAppUrl(ws)" target="_blank" rel="noopener noreferrer" class="ws-wa-btn">
               <i class="bi bi-whatsapp"></i>
-              <span>تواصل مع الدعم للتجديد</span>
+              <span>تواصل للتجديد</span>
             </a>
           </div>
-        </div>
+        </section>
       </div>
     }
   }
 
+  <!-- Tab 2: Team & Permissions -->
   @if (isPlatform || activeTab() === 'users') {
-  <!-- Role Notice Alert -->
-  <div class="role-explanation-card mb-3">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-      <div class="d-flex align-items-center gap-2">
-        <div class="info-icon">
-          <i class="bi bi-shield-check"></i>
-        </div>
-        <div class="d-flex align-items-center flex-wrap gap-2 small text-muted">
-          <span class="role-chip"><strong>المدير:</strong> كامل الصلاحيات وإدارة الفريق والإعدادات</span>
-          <span class="role-chip"><strong>الموظف:</strong> صلاحيات تفصيلية مخصصة (طلبات، أقسام وأصناف، فرع، شاشة بيع...)</span>
-        </div>
+    @if (isLoading()) {
+      <div class="state-card">
+        <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+        <span>جاري التحميل...</span>
       </div>
-      <span class="badge bg-light text-dark border fw-bold">إجمالي المستخدمين: {{ users().length }}</span>
-    </div>
-  </div>
-
-  <!-- Users Table / List -->
-  @if (isLoading()) {
-    <div class="loading-state text-center py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="text-muted mt-2">جاري تحميل قائمة المستخدمين...</p>
-    </div>
-  } @else if (users().length === 0) {
-    <div class="empty-state text-center py-5">
-      <i class="bi bi-people display-4 text-muted"></i>
-      <h4 class="mt-3">لا يوجد مستخدمون إضافيون</h4>
-      <p class="text-muted">ابدأ بإضافة موظفين أو مدراء لفريق عملك للمساعدة في إدارة المتجر.</p>
-      <button class="btn btn-primary mt-2" (click)="openAddModal()">
-        <i class="bi bi-person-plus me-1"></i> إضافة مستخدم الآن
-      </button>
-    </div>
-  } @else {
-    <!-- Desktop Table (>= 768px) -->
-    <div class="card shadow-sm border-0 users-table-card desktop-users-table">
-      <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-          <thead>
-            <tr>
-              <th>المستخدم</th>
-              <th>البريد الإلكتروني</th>
-              <th>اسم الدخول</th>
-              <th>الرتبة والصلاحية</th>
-              <th>الحالة</th>
-              <th>تاريخ الإضافة</th>
-              <th class="text-end">الإجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (user of users(); track user.id) {
+    } @else if (users().length === 0) {
+      <div class="empty-card">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <h3>لا يوجد مستخدمون</h3>
+        <button type="button" class="btn-add-user mt-2" (click)="openAddModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>إضافة مستخدم</span>
+        </button>
+      </div>
+    } @else {
+      <!-- Desktop Table (>= 768px) -->
+      <div class="users-table-card desktop-users-table">
+        <div class="table-responsive">
+          <table class="users-table">
+            <thead>
               <tr>
-                <td>
-                  <div class="d-flex align-items-center gap-2">
-                    <div class="avatar-circle" [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'">
-                      <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role !== 'Manager' && user.role !== 'SuperAdmin'"></i>
-                    </div>
-                    <div>
-                      <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-1">
-                        {{ user.fullName }}
-                        @if (user.branchName) {
-                          <span class="badge bg-light text-secondary border small-badge"><i class="bi bi-shop me-1"></i>{{ user.branchName }}</span>
-                        }
-                        @if (user.role === 'Cashier' || user.role === 'Waiter') {
-                          <span class="badge bg-info-subtle text-info border border-info-subtle small-badge">POS</span>
+                <th>المستخدم</th>
+                <th>الدور</th>
+                <th>الحالة</th>
+                <th>التاريخ</th>
+                <th class="col-actions">الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of users(); track user.id) {
+                <tr [class.is-inactive]="!user.isActive">
+                  <!-- Identity -->
+                  <td>
+                    <div class="user-cell">
+                      <div
+                        class="avatar-circle"
+                        [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'"
+                      >
+                        {{ userInitial(user.fullName) }}
+                      </div>
+                      <div class="user-meta">
+                        <div class="user-name-row">
+                          <span class="user-name">{{ user.fullName }}</span>
+                          @if (user.id === auth.currentAdmin()?.userId) {
+                            <span class="chip chip-self">أنت</span>
+                          }
+                          @if (user.branchName) {
+                            <span class="chip chip-branch"><i class="bi bi-shop"></i>{{ user.branchName }}</span>
+                          }
+                          @if (user.role === 'Cashier' || user.role === 'Waiter') {
+                            <span class="chip chip-pos">POS</span>
+                          }
+                        </div>
+                        @if (userContactLine(user)) {
+                          <div class="user-contact" dir="ltr">{{ userContactLine(user) }}</div>
                         }
                       </div>
+                    </div>
+                  </td>
+
+                  <!-- Role -->
+                  <td>
+                    <div class="role-cell">
                       @if (user.id === auth.currentAdmin()?.userId) {
-                        <span class="badge bg-light text-primary border border-primary-subtle small-badge">حسابك الحالي</span>
+                        <span
+                          class="role-pill"
+                          [class.is-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'"
+                        >
+                          {{ roleDisplay(user) }}
+                        </span>
+                      } @else {
+                        <app-custom-select
+                          size="sm"
+                          [fullWidth]="false"
+                          [minMenuWidth]="140"
+                          [options]="tableRoleOptions()"
+                          [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
+                          (ngModelChange)="changeRole(user, $event)"
+                        ></app-custom-select>
+                        @if (user.role !== 'Manager' && user.role !== 'SuperAdmin' && user.permissions?.length) {
+                          <span class="perm-count-pill">{{ user.permissions?.length }} صلاحيات</span>
+                        }
                       }
                     </div>
-                  </div>
-                </td>
-                <td>
-                  @if (user.email) {
-                    <span class="text-body font-monospace small">{{ user.email }}</span>
-                  } @else {
-                    <span class="text-muted small">غير مسجل</span>
-                  }
-                </td>
-                <td>
-                  <span class="badge bg-light text-dark font-monospace">{{ user.username }}</span>
-                </td>
-                <td>
-                  <div class="role-selector-wrap">
-                    @if (user.id === auth.currentAdmin()?.userId) {
-                      <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role !== 'Manager' && user.role !== 'SuperAdmin'">
-                        {{ roleDisplay(user) }}
-                      </span>
-                    } @else {
-                      <select
-                        class="form-select form-select-sm role-select"
-                        [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
-                        (ngModelChange)="changeRole(user, $event)"
-                      >
-                        @if (isPlatform && (auth.currentAdmin()?.role === 'SuperAdmin')) {
-                          <option value="SuperAdmin">مدير المنصة</option>
-                        }
-                        <option value="Manager">مدير</option>
-                        <option value="Staff">موظف</option>
-                      </select>
-                      @if (user.role !== 'Manager' && user.role !== 'SuperAdmin' && user.permissions?.length) {
-                        <small class="text-muted d-block mt-1">{{ user.permissions?.length }} صلاحية</small>
+                  </td>
+
+                  <!-- Status -->
+                  <td>
+                    <button
+                      type="button"
+                      class="status-pill"
+                      [class.is-active]="user.isActive"
+                      [disabled]="user.id === auth.currentAdmin()?.userId"
+                      (click)="toggleUserStatus(user)"
+                    >
+                      <span class="status-dot"></span>
+                      <span>{{ user.isActive ? 'نشط' : 'معطّل' }}</span>
+                    </button>
+                  </td>
+
+                  <!-- Created Date -->
+                  <td class="date-cell" dir="ltr">
+                    {{ user.createdAt | date:'yyyy/MM/dd' }}
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="col-actions">
+                    <div class="row-actions">
+                      @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
+                        <button
+                          type="button"
+                          class="act-btn act-perm"
+                          (click)="openEditModal(user)"
+                          title="الصلاحيات"
+                        >
+                          <i class="bi bi-shield-lock"></i>
+                          <span>الصلاحيات</span>
+                        </button>
                       }
+                      @if (hasPos) {
+                        <button
+                          type="button"
+                          class="act-btn"
+                          (click)="openPinModal(user)"
+                          title="رمز PIN"
+                        >
+                          <i class="bi bi-key"></i>
+                          <span>PIN</span>
+                        </button>
+                      }
+                      @if (user.id !== auth.currentAdmin()?.userId) {
+                        <button
+                          type="button"
+                          class="act-btn act-danger act-icon-only"
+                          (click)="promptDelete(user)"
+                          title="حذف"
+                        >
+                          <i class="bi bi-trash3"></i>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile User Cards (< 768px) -->
+      <div class="mobile-users-list">
+        @for (user of users(); track user.id) {
+          <article class="mobile-user-card" [class.is-inactive]="!user.isActive">
+            <div class="muc-top">
+              <div class="user-cell">
+                <div
+                  class="avatar-circle"
+                  [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'"
+                >
+                  {{ userInitial(user.fullName) }}
+                </div>
+                <div class="user-meta">
+                  <div class="user-name-row">
+                    <span class="user-name">{{ user.fullName }}</span>
+                    @if (user.id === auth.currentAdmin()?.userId) {
+                      <span class="chip chip-self">أنت</span>
+                    }
+                    @if (user.branchName) {
+                      <span class="chip chip-branch">{{ user.branchName }}</span>
+                    }
+                    @if (user.role === 'Cashier' || user.role === 'Waiter') {
+                      <span class="chip chip-pos">POS</span>
                     }
                   </div>
-                </td>
-                <td>
+                  @if (userContactLine(user)) {
+                    <div class="user-contact" dir="ltr">{{ userContactLine(user) }}</div>
+                  }
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="status-pill flex-shrink-0"
+                [class.is-active]="user.isActive"
+                [disabled]="user.id === auth.currentAdmin()?.userId"
+                (click)="toggleUserStatus(user)"
+              >
+                <span class="status-dot"></span>
+                <span>{{ user.isActive ? 'نشط' : 'معطّل' }}</span>
+              </button>
+            </div>
+
+            <div class="muc-bottom">
+              <div class="muc-role">
+                @if (user.id === auth.currentAdmin()?.userId) {
+                  <span
+                    class="role-pill"
+                    [class.is-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'"
+                  >
+                    {{ roleDisplay(user) }}
+                  </span>
+                } @else {
+                  <app-custom-select
+                    size="sm"
+                    [fullWidth]="false"
+                    [minMenuWidth]="140"
+                    [options]="tableRoleOptions()"
+                    [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
+                    (ngModelChange)="changeRole(user, $event)"
+                  ></app-custom-select>
+                }
+                <span class="date-cell" dir="ltr">{{ user.createdAt | date:'yyyy/MM/dd' }}</span>
+              </div>
+
+              <div class="row-actions">
+                @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
                   <button
                     type="button"
-                    class="btn btn-sm status-toggle-btn"
-                    [class.btn-success-subtle]="user.isActive"
-                    [class.btn-danger-subtle]="!user.isActive"
-                    [disabled]="user.id === auth.currentAdmin()?.userId"
-                    (click)="toggleUserStatus(user)"
-                    title="انقر لتغيير حالة الحساب"
+                    class="act-btn act-perm act-icon-only"
+                    (click)="openEditModal(user)"
+                    title="الصلاحيات"
                   >
-                    <i class="bi" [class.bi-check-circle-fill]="user.isActive" [class.bi-x-circle-fill]="!user.isActive"></i>
-                    {{ user.isActive ? 'نشط' : 'معطل' }}
+                    <i class="bi bi-shield-lock"></i>
                   </button>
-                </td>
-                <td class="text-muted small">
-                  {{ user.createdAt | date:'yyyy/MM/dd' }}
-                </td>
-                <td class="text-end">
-                  <div class="d-flex align-items-center justify-content-end gap-1">
-                    @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-primary"
-                        (click)="openEditModal(user)"
-                        title="تعديل الصلاحيات والفرع"
-                      >
-                        <i class="bi bi-shield-lock me-1"></i> الصلاحيات
-                      </button>
-                    }
-                    @if (hasPos) {
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-secondary"
-                        (click)="openPinModal(user)"
-                        title="تعيين أو تغيير رمز PIN لشاشة البيع"
-                      >
-                        <i class="bi bi-key-fill me-1"></i> PIN
-                      </button>
-                    }
-                    @if (user.id !== auth.currentAdmin()?.userId) {
-                      <button
-                        type="button"
-                        class="btn btn-sm btn-outline-danger"
-                        (click)="promptDelete(user)"
-                        title="حذف المستخدم"
-                      >
-                        <i class="bi bi-trash"></i>
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+                }
+                @if (hasPos) {
+                  <button
+                    type="button"
+                    class="act-btn"
+                    (click)="openPinModal(user)"
+                    title="رمز PIN"
+                  >
+                    <i class="bi bi-key"></i>
+                    <span>PIN</span>
+                  </button>
+                }
+                @if (user.id !== auth.currentAdmin()?.userId) {
+                  <button
+                    type="button"
+                    class="act-btn act-danger act-icon-only"
+                    (click)="promptDelete(user)"
+                    title="حذف"
+                  >
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                }
+              </div>
+            </div>
+          </article>
+        }
       </div>
-    </div>
-
-    <!-- Mobile User Cards (< 768px) -->
-    <div class="mobile-users-list">
-      @for (user of users(); track user.id) {
-        <div class="mobile-user-card glass-panel">
-          <div class="d-flex align-items-start justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-2 min-w-0">
-              <div class="avatar-circle" [class.manager]="user.role === 'Manager' || user.role === 'SuperAdmin'">
-                <i class="bi" [class.bi-person-badge-fill]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.bi-person-fill]="user.role !== 'Manager' && user.role !== 'SuperAdmin'"></i>
-              </div>
-              <div class="min-w-0">
-                <div class="d-flex align-items-center gap-1 flex-wrap">
-                  <span class="fw-bold text-dark">{{ user.fullName }}</span>
-                  @if (user.branchName) {
-                    <span class="badge bg-light text-secondary border small-badge">{{ user.branchName }}</span>
-                  }
-                  @if (user.role === 'Cashier' || user.role === 'Waiter') {
-                    <span class="badge bg-info-subtle text-info border border-info-subtle small-badge">POS</span>
-                  }
-                  @if (user.id === auth.currentAdmin()?.userId) {
-                    <span class="badge bg-light text-primary border border-primary-subtle small-badge">حسابك الحالي</span>
-                  }
-                </div>
-                <div class="text-muted font-monospace small text-truncate" dir="ltr">
-                  {{ user.email || user.username }}
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="btn btn-sm status-toggle-btn flex-shrink-0"
-              [class.btn-success-subtle]="user.isActive"
-              [class.btn-danger-subtle]="!user.isActive"
-              [disabled]="user.id === auth.currentAdmin()?.userId"
-              (click)="toggleUserStatus(user)"
-            >
-              <i class="bi" [class.bi-check-circle-fill]="user.isActive" [class.bi-x-circle-fill]="!user.isActive"></i>
-              {{ user.isActive ? 'نشط' : 'معطل' }}
-            </button>
-          </div>
-
-          <div class="d-flex align-items-center justify-content-between gap-2 pt-2 mt-2 border-top">
-            <div class="d-flex align-items-center gap-2">
-              @if (user.id === auth.currentAdmin()?.userId) {
-                <span class="role-badge" [class.badge-manager]="user.role === 'Manager' || user.role === 'SuperAdmin'" [class.badge-staff]="user.role !== 'Manager' && user.role !== 'SuperAdmin'">
-                  {{ roleDisplay(user) }}
-                </span>
-              } @else {
-                <select
-                  class="form-select form-select-sm role-select"
-                  [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
-                  (ngModelChange)="changeRole(user, $event)"
-                >
-                  @if (isPlatform && (auth.currentAdmin()?.role === 'SuperAdmin')) {
-                    <option value="SuperAdmin">مدير المنصة</option>
-                  }
-                  <option value="Manager">مدير</option>
-                  <option value="Staff">موظف</option>
-                </select>
-              }
-              <small class="text-muted">{{ user.createdAt | date:'yyyy/MM/dd' }}</small>
-            </div>
-
-            <div class="d-flex align-items-center gap-1">
-              @if (!isPlatform && user.id !== auth.currentAdmin()?.userId) {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-primary py-1 px-2"
-                  (click)="openEditModal(user)"
-                >
-                  <i class="bi bi-shield-lock"></i>
-                </button>
-              }
-              @if (hasPos) {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-secondary py-1 px-2"
-                  (click)="openPinModal(user)"
-                >
-                  <i class="bi bi-key-fill"></i> PIN
-                </button>
-              }
-              @if (user.id !== auth.currentAdmin()?.userId) {
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger py-1 px-2"
-                  (click)="promptDelete(user)"
-                  title="حذف المستخدم"
-                >
-                  <i class="bi bi-trash"></i>
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-      }
-    </div>
-  }
+    }
   }
 
   <!-- Modal: Add User -->
@@ -438,48 +438,48 @@
     <div class="modal-backdrop-custom" (click)="closeAddModal()">
       <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h4 class="modal-title font-bold m-0">
-            <i class="bi bi-person-plus-fill text-primary me-2"></i>
-            إضافة مستخدم جديد للفريق
+          <h4 class="modal-title">
+            <i class="bi bi-person-plus"></i>
+            <span>مستخدم جديد</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closeAddModal()">&times;</button>
+          <button type="button" class="btn-close-custom" (click)="closeAddModal()" aria-label="إغلاق">&times;</button>
         </div>
 
         <form (ngSubmit)="submitAddUser()" class="modal-body">
-          <!-- 1. البيانات الأساسية -->
+          <!-- Basic Info -->
           <div class="row g-2 mb-3">
             <div [class]="!isPlatform && branches().length > 0 ? 'col-sm-7' : 'col-12'">
-              <label class="form-label font-bold">الاسم الكامل *</label>
+              <label class="field-label">الاسم *</label>
               <input
                 type="text"
-                class="form-control"
+                class="form-control field-input"
                 [(ngModel)]="newUser.fullName"
                 name="fullName"
-                placeholder="مثال: أحمد محمد"
+                placeholder="أحمد محمد"
                 required
               />
             </div>
             @if (!isPlatform && branches().length > 0) {
               <div class="col-sm-5">
-                <label class="form-label font-bold">الفرع</label>
-                <select class="form-select" [(ngModel)]="newUser.branchId" name="branchId">
-                  <option [ngValue]="null">كل الفروع</option>
-                  @for (b of branches(); track b.id) {
-                    <option [ngValue]="b.id">{{ b.name }}</option>
-                  }
-                </select>
+                <label class="field-label">الفرع</label>
+                <app-custom-select
+                  [(ngModel)]="newUser.branchId"
+                  name="branchId"
+                  [options]="branchOptions()"
+                  placeholder="كل الفروع"
+                ></app-custom-select>
               </div>
             }
           </div>
 
-          <!-- 2. دخول لوحة التحكم (Console Access) -->
+          <!-- Console Access -->
           <div class="access-toggle-card mb-3" [class.active]="isPlatform || newUser.consoleAccess">
             <div class="atc-head">
               <div class="atc-title">
                 <i class="bi bi-window-sidebar"></i>
                 <div>
-                  <strong>دخول لوحة التحكم</strong>
-                  <small>الوصول لإدارة المتجر عبر البريد وكلمة المرور</small>
+                  <strong>لوحة التحكم</strong>
+                  <small>الدخول بالبريد وكلمة المرور</small>
                 </div>
               </div>
               @if (!isPlatform) {
@@ -494,11 +494,11 @@
               <div class="atc-body">
                 <div class="row g-2 mb-3">
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">البريد الإلكتروني *</label>
+                    <label class="field-label">البريد الإلكتروني *</label>
                     <input
                       type="email"
                       dir="ltr"
-                      class="form-control"
+                      class="form-control field-input"
                       [(ngModel)]="newUser.email"
                       name="email"
                       placeholder="name@example.com"
@@ -506,45 +506,46 @@
                     />
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">اسم الدخول (اختياري)</label>
+                    <label class="field-label">اسم الدخول <span class="opt-tag">اختياري</span></label>
                     <input
                       type="text"
                       dir="ltr"
-                      class="form-control"
+                      class="form-control field-input"
                       [(ngModel)]="newUser.username"
                       name="username"
-                      placeholder="يولّد تلقائياً إن تُرك فارغاً"
+                      placeholder="تلقائي"
                     />
                   </div>
                 </div>
 
                 <div class="row g-2 mb-3">
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">كلمة المرور الأولية (اختياري)</label>
+                    <label class="field-label">كلمة المرور <span class="opt-tag">اختياري</span></label>
                     <input
                       type="password"
-                      class="form-control"
+                      class="form-control field-input"
                       [(ngModel)]="newUser.password"
                       name="password"
-                      placeholder="توليد تلقائي مع رابط تفعيل"
+                      placeholder="رابط تفعيل تلقائي"
                     />
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">الدور *</label>
-                    <select class="form-select" [(ngModel)]="newUser.role" name="role">
-                      <option value="Staff">موظف (صلاحيات مخصصة)</option>
-                      <option value="Manager">مدير (كامل الصلاحيات)</option>
-                    </select>
+                    <label class="field-label">الدور *</label>
+                    <app-custom-select
+                      [(ngModel)]="newUser.role"
+                      name="role"
+                      [options]="modalRoleOptions"
+                    ></app-custom-select>
                   </div>
                 </div>
 
                 @if (!isPlatform && newUser.role === 'Staff') {
                   <div class="perm-builder">
                     <div class="perm-head">
-                      <span class="font-bold">صلاحيات لوحة التحكم ({{ newUser.permissions.length }})</span>
+                      <span>الصلاحيات ({{ newUser.permissions.length }})</span>
                       <div class="perm-bulk">
-                        <button type="button" class="perm-link" (click)="selectAllPerms('new', true)">تحديد الكل</button>
-                        <button type="button" class="perm-link" (click)="selectAllPerms('new', false)">إلغاء الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('new', true)">الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('new', false)">مسح</button>
                       </div>
                     </div>
                     <div class="perm-presets">
@@ -573,15 +574,15 @@
             }
           </div>
 
-          <!-- 3. دخول شاشة البيع (POS Access) -->
+          <!-- POS Access -->
           @if (hasPos) {
-            <div class="access-toggle-card mb-4" [class.active]="newUser.posAccess">
+            <div class="access-toggle-card mb-3" [class.active]="newUser.posAccess">
               <div class="atc-head">
                 <div class="atc-title">
                   <i class="bi bi-display"></i>
                   <div>
-                    <strong>دخول شاشة البيع (POS)</strong>
-                    <small>الدخول السريع للكاشير عبر رمز PIN فقط</small>
+                    <strong>شاشة البيع (POS)</strong>
+                    <small>الدخول السريع برمز PIN</small>
                   </div>
                 </div>
                 <label class="atc-switch">
@@ -592,14 +593,14 @@
 
               @if (newUser.posAccess) {
                 <div class="atc-body">
-                  <label class="form-label font-bold" for="newUserPin">رمز PIN (4 إلى 6 أرقام) *</label>
+                  <label class="field-label" for="newUserPin">PIN (4–6 أرقام) *</label>
                   <div class="pin-input-row">
                     <input
                       id="newUserPin"
                       [type]="newUser.showPin ? 'text' : 'password'"
                       inputmode="numeric"
                       dir="ltr"
-                      class="form-control text-center fw-bold"
+                      class="form-control field-input text-center fw-bold"
                       style="letter-spacing: 5px;"
                       [(ngModel)]="newUser.pin"
                       name="pin"
@@ -609,11 +610,12 @@
                       autocomplete="new-password"
                       required
                     />
-                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="newUser.showPin = !newUser.showPin" title="إظهار / إخفاء">
+                    <button type="button" class="btn-soft" (click)="newUser.showPin = !newUser.showPin" title="إظهار / إخفاء">
                       <i class="bi" [class.bi-eye]="!newUser.showPin" [class.bi-eye-slash]="newUser.showPin"></i>
                     </button>
-                    <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" (click)="generatePin('new')">
-                      <i class="bi bi-shuffle me-1"></i> توليد تلقائي
+                    <button type="button" class="btn-soft btn-soft-teal" (click)="generatePin('new')">
+                      <i class="bi bi-shuffle"></i>
+                      <span>توليد</span>
                     </button>
                   </div>
                 </div>
@@ -621,14 +623,15 @@
             </div>
           }
 
-          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-            <button type="button" class="btn btn-secondary" (click)="closeAddModal()">إلغاء</button>
-            <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+          <div class="modal-actions">
+            <button type="button" class="btn-soft" (click)="closeAddModal()">إلغاء</button>
+            <button type="submit" class="btn-add-user" [disabled]="isSaving()">
               @if (isSaving()) {
-                <span class="spinner-border spinner-border-sm me-1"></span> جاري الحفظ...
+                <span class="spinner-border spinner-border-sm"></span>
               } @else {
-                <i class="bi bi-check-lg me-1"></i> حفظ المستخدم
+                <i class="bi bi-check-lg"></i>
               }
+              <span>حفظ</span>
             </button>
           </div>
         </form>
@@ -636,47 +639,36 @@
     </div>
   }
 
-  <!-- Modal: Invite / Activation Link Success -->
+  <!-- Modal: Invite Link -->
   @if (showInviteSuccessModal()) {
     <div class="modal-backdrop-custom" (click)="showInviteSuccessModal.set(false)">
       <div class="modal-card invite-card" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h4 class="modal-title font-bold m-0 text-success">
-            <i class="bi bi-envelope-check-fill me-2"></i>
-            رابط تفعيل الحساب جاهز
+          <h4 class="modal-title text-success">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>رابط التفعيل</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="showInviteSuccessModal.set(false)">&times;</button>
+          <button type="button" class="btn-close-custom" (click)="showInviteSuccessModal.set(false)" aria-label="إغلاق">&times;</button>
         </div>
 
         <div class="modal-body">
           @if (createdUser(); as cu) {
-            <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
-              <i class="bi bi-check-circle-fill fs-5"></i>
-              <div>
-                تم تجهيز حساب <strong>{{ cu.fullName }}</strong> ({{ cu.roleName }}) بنجاح.
-              </div>
-            </div>
+            <p class="invite-user-note">تم إنشاء حساب <strong>{{ cu.fullName }}</strong> ({{ cu.roleName }})</p>
 
-            <p class="small text-muted mb-2 font-bold">شارك رابط التفعيل التالي مع الموظف ليقوم بتعيين كلمة مروره والدخول:</p>
-            
-            <div class="invite-link-box p-2 mb-3 d-flex align-items-center gap-2">
-              <input type="text" readonly [value]="cu.inviteLink" class="form-control font-monospace small" dir="ltr" />
-              <button type="button" class="btn btn-primary px-3 text-nowrap" (click)="copyToClipboard(cu.inviteLink)">
-                <i class="bi bi-clipboard-check me-1"></i> نسخ الرابط
+            <div class="invite-link-box">
+              <input type="text" readonly [value]="cu.inviteLink" class="form-control field-input font-monospace small" dir="ltr" />
+              <button type="button" class="btn-add-user text-nowrap" (click)="copyToClipboard(cu.inviteLink)">
+                <i class="bi bi-clipboard"></i>
+                <span>نسخ</span>
               </button>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center gap-2 pt-2">
-              <button
-                type="button"
-                class="btn btn-success d-flex align-items-center gap-1"
-                (click)="shareViaWhatsApp(cu.inviteLink, cu.fullName)"
-              >
-                <i class="bi bi-whatsapp"></i> مشاركة عبر واتساب
+            <div class="modal-actions justify-content-between">
+              <button type="button" class="ws-wa-btn border-0" (click)="shareViaWhatsApp(cu.inviteLink, cu.fullName)">
+                <i class="bi bi-whatsapp"></i>
+                <span>واتساب</span>
               </button>
-              <button type="button" class="btn btn-outline-secondary" (click)="showInviteSuccessModal.set(false)">
-                إغلاق
-              </button>
+              <button type="button" class="btn-soft" (click)="showInviteSuccessModal.set(false)">إغلاق</button>
             </div>
           }
         </div>
@@ -687,39 +679,36 @@
   <!-- Modal: Set POS PIN -->
   @if (showPinModal()) {
     <div class="modal-backdrop-custom" (click)="closePinModal()">
-      <div class="modal-card" style="max-width: 420px;" (click)="$event.stopPropagation()">
+      <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h4 class="modal-title font-bold m-0">
-            <i class="bi bi-key-fill text-primary me-2"></i>
-            PIN البيع — {{ pinTargetUser()?.fullName }}
+          <h4 class="modal-title">
+            <i class="bi bi-key"></i>
+            <span>PIN — {{ pinTargetUser()?.fullName }}</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closePinModal()">&times;</button>
+          <button type="button" class="btn-close-custom" (click)="closePinModal()" aria-label="إغلاق">&times;</button>
         </div>
         <form (ngSubmit)="saveUserPin()" class="modal-body">
-          <div class="form-group mb-3">
-            <label class="form-label font-bold">PIN الجديد (4 إلى 6 أرقام)</label>
+          <div class="mb-3">
+            <label class="field-label">الرمز الجديد (4–6 أرقام)</label>
             <input
               type="password"
               inputmode="numeric"
               dir="ltr"
               maxlength="6"
-              class="form-control text-center fs-4 fw-bold"
+              class="form-control field-input text-center fs-4 fw-bold"
               style="letter-spacing: 6px;"
               [(ngModel)]="pinValue"
               name="pinValue"
-              placeholder="0000"
+              placeholder="••••"
               autocomplete="new-password"
               required
             />
-            <small class="text-muted d-block mt-2">
-              يُستخدم للدخول إلى شاشة البيع (POS) واعتماد العمليات الحساسة للمدير مثل إلغاء الطلبات.
-            </small>
           </div>
-          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-            <button type="button" class="btn btn-secondary" (click)="closePinModal()">إلغاء</button>
-            <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
-              @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-              حفظ رمز PIN
+          <div class="modal-actions">
+            <button type="button" class="btn-soft" (click)="closePinModal()">إلغاء</button>
+            <button type="submit" class="btn-add-user" [disabled]="isSaving()">
+              @if (isSaving()) { <span class="spinner-border spinner-border-sm"></span> }
+              <span>حفظ</span>
             </button>
           </div>
         </form>
@@ -732,39 +721,39 @@
     <div class="modal-backdrop-custom" (click)="closeEditModal()">
       <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h4 class="modal-title font-bold m-0">
-            <i class="bi bi-shield-lock text-primary me-2"></i>
-            الصلاحيات والفرع — {{ etu.fullName }}
+          <h4 class="modal-title">
+            <i class="bi bi-shield-lock"></i>
+            <span>{{ etu.fullName }}</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closeEditModal()">&times;</button>
+          <button type="button" class="btn-close-custom" (click)="closeEditModal()" aria-label="إغلاق">&times;</button>
         </div>
         <form (ngSubmit)="saveEditUser()" class="modal-body">
           <div class="row g-2 mb-3">
             <div [class]="branches().length > 0 ? 'col-sm-7' : 'col-12'">
-              <label class="form-label font-bold">الاسم الكامل *</label>
-              <input type="text" class="form-control" [(ngModel)]="editForm.fullName" name="editFullName" required />
+              <label class="field-label">الاسم *</label>
+              <input type="text" class="form-control field-input" [(ngModel)]="editForm.fullName" name="editFullName" required />
             </div>
             @if (branches().length > 0) {
               <div class="col-sm-5">
-                <label class="form-label font-bold">الفرع</label>
-                <select class="form-select" [(ngModel)]="editForm.branchId" name="editBranchId">
-                  <option [ngValue]="null">كل الفروع</option>
-                  @for (b of branches(); track b.id) {
-                    <option [ngValue]="b.id">{{ b.name }}</option>
-                  }
-                </select>
+                <label class="field-label">الفرع</label>
+                <app-custom-select
+                  [(ngModel)]="editForm.branchId"
+                  name="editBranchId"
+                  [options]="branchOptions()"
+                  placeholder="كل الفروع"
+                ></app-custom-select>
               </div>
             }
           </div>
 
-          <!-- دخول لوحة التحكم -->
+          <!-- Console Access -->
           <div class="access-toggle-card mb-3" [class.active]="editForm.consoleAccess">
             <div class="atc-head">
               <div class="atc-title">
                 <i class="bi bi-window-sidebar"></i>
                 <div>
-                  <strong>دخول لوحة التحكم</strong>
-                  <small>إدارة المتجر عبر البريد الإلكتروني وكلمة المرور</small>
+                  <strong>لوحة التحكم</strong>
+                  <small>الدخول بالبريد وكلمة المرور</small>
                 </div>
               </div>
               <label class="atc-switch">
@@ -777,25 +766,26 @@
               <div class="atc-body">
                 <div class="row g-2 mb-3">
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">البريد الإلكتروني</label>
-                    <input type="email" dir="ltr" class="form-control" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
+                    <label class="field-label">البريد الإلكتروني</label>
+                    <input type="email" dir="ltr" class="form-control field-input" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
                   </div>
                   <div class="col-sm-6">
-                    <label class="form-label font-bold">الدور *</label>
-                    <select class="form-select" [(ngModel)]="editForm.role" name="editRole">
-                      <option value="Manager">مدير (كامل الصلاحيات)</option>
-                      <option value="Staff">موظف (صلاحيات مخصصة)</option>
-                    </select>
+                    <label class="field-label">الدور *</label>
+                    <app-custom-select
+                      [(ngModel)]="editForm.role"
+                      name="editRole"
+                      [options]="modalRoleOptions"
+                    ></app-custom-select>
                   </div>
                 </div>
 
                 @if (editForm.role === 'Staff') {
                   <div class="perm-builder">
                     <div class="perm-head">
-                      <span class="font-bold">صلاحيات لوحة التحكم ({{ editForm.permissions.length }})</span>
+                      <span>الصلاحيات ({{ editForm.permissions.length }})</span>
                       <div class="perm-bulk">
-                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', true)">تحديد الكل</button>
-                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', false)">إلغاء الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', true)">الكل</button>
+                        <button type="button" class="perm-link" (click)="selectAllPerms('edit', false)">مسح</button>
                       </div>
                     </div>
                     <div class="perm-presets">
@@ -824,15 +814,15 @@
             }
           </div>
 
-          <!-- دخول شاشة البيع (POS) -->
+          <!-- POS Access -->
           @if (hasPos) {
             <div class="access-toggle-card mb-3" [class.active]="editForm.posAccess">
               <div class="atc-head">
                 <div class="atc-title">
                   <i class="bi bi-display"></i>
                   <div>
-                    <strong>دخول شاشة البيع (POS)</strong>
-                    <small>{{ etu.hasPin ? 'يملك رمز PIN حالياً — يمكنك تغييره أدناه' : 'يتطلب تعيين رمز PIN' }}</small>
+                    <strong>شاشة البيع (POS)</strong>
+                    <small>{{ etu.hasPin ? 'PIN مفعّل' : 'يتطلب تعيين PIN' }}</small>
                   </div>
                 </div>
                 <label class="atc-switch">
@@ -843,13 +833,20 @@
 
               @if (editForm.posAccess) {
                 <div class="atc-body">
-                  <label class="form-label font-bold">رمز PIN {{ etu.hasPin ? '(اتركه فارغاً للإبقاء على الحالي)' : '*' }}</label>
+                  <label class="field-label">
+                    PIN
+                    @if (etu.hasPin) {
+                      <span class="opt-tag">اتركه فارغاً للإبقاء على الحالي</span>
+                    } @else {
+                      <span>*</span>
+                    }
+                  </label>
                   <div class="pin-input-row">
                     <input
                       [type]="editForm.showPin ? 'text' : 'password'"
                       inputmode="numeric"
                       dir="ltr"
-                      class="form-control text-center fw-bold"
+                      class="form-control field-input text-center fw-bold"
                       style="letter-spacing: 5px;"
                       [(ngModel)]="editForm.pin"
                       name="editPin"
@@ -858,11 +855,12 @@
                       placeholder="••••"
                       autocomplete="new-password"
                     />
-                    <button type="button" class="btn btn-outline-secondary btn-sm" (click)="editForm.showPin = !editForm.showPin" title="إظهار / إخفاء">
+                    <button type="button" class="btn-soft" (click)="editForm.showPin = !editForm.showPin" title="إظهار / إخفاء">
                       <i class="bi" [class.bi-eye]="!editForm.showPin" [class.bi-eye-slash]="editForm.showPin"></i>
                     </button>
-                    <button type="button" class="btn btn-outline-primary btn-sm text-nowrap" (click)="generatePin('edit')">
-                      <i class="bi bi-shuffle me-1"></i> توليد تلقائي
+                    <button type="button" class="btn-soft btn-soft-teal" (click)="generatePin('edit')">
+                      <i class="bi bi-shuffle"></i>
+                      <span>توليد</span>
                     </button>
                   </div>
                 </div>
@@ -870,11 +868,11 @@
             </div>
           }
 
-          <div class="d-flex justify-content-end gap-2 pt-2 border-top">
-            <button type="button" class="btn btn-secondary" (click)="closeEditModal()">إلغاء</button>
-            <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
-              @if (isSaving()) { <span class="spinner-border spinner-border-sm me-1"></span> }
-              حفظ التغييرات
+          <div class="modal-actions">
+            <button type="button" class="btn-soft" (click)="closeEditModal()">إلغاء</button>
+            <button type="submit" class="btn-add-user" [disabled]="isSaving()">
+              @if (isSaving()) { <span class="spinner-border spinner-border-sm"></span> }
+              <span>حفظ التغييرات</span>
             </button>
           </div>
         </form>
@@ -885,36 +883,32 @@
   <!-- Modal: Delete Confirmation -->
   @if (showDeleteModal()) {
     <div class="modal-backdrop-custom" (click)="showDeleteModal.set(false)">
-      <div class="modal-card" (click)="$event.stopPropagation()">
-        <div class="modal-header border-bottom-0 pb-0">
-          <h4 class="modal-title font-bold text-danger m-0">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i>
-            تأكيد حذف المستخدم
+      <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4 class="modal-title text-danger">
+            <i class="bi bi-trash3"></i>
+            <span>حذف المستخدم</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="showDeleteModal.set(false)">&times;</button>
+          <button type="button" class="btn-close-custom" (click)="showDeleteModal.set(false)" aria-label="إغلاق">&times;</button>
         </div>
 
-        <div class="modal-body py-4">
+        <div class="modal-body">
           @if (userToDelete(); as ud) {
-            <p class="m-0">
-              هل أنت متأكد من رغبتك في حذف حساب <strong>{{ ud.fullName }}</strong> ({{ ud.username }}) نهائياً؟
-              لن يتمكن هذا المستخدم من الدخول للنظام بعد الحذف.
-            </p>
+            <p class="delete-note">حذف حساب <strong>{{ ud.fullName }}</strong> نهائياً؟</p>
           }
-        </div>
-
-        <div class="modal-footer border-top-0 pt-0 d-flex justify-content-end gap-2">
-          <button type="button" class="btn btn-secondary" (click)="showDeleteModal.set(false)">إلغاء</button>
-          <button type="button" class="btn btn-danger" [disabled]="isSaving()" (click)="confirmDelete()">
-            @if (isSaving()) {
-              <span class="spinner-border spinner-border-sm me-1"></span> جاري الحذف...
-            } @else {
-              <i class="bi bi-trash me-1"></i> نعم، حذف نهائياً
-            }
-          </button>
+          <div class="modal-actions">
+            <button type="button" class="btn-soft" (click)="showDeleteModal.set(false)">إلغاء</button>
+            <button type="button" class="btn-danger-solid" [disabled]="isSaving()" (click)="confirmDelete()">
+              @if (isSaving()) {
+                <span class="spinner-border spinner-border-sm"></span>
+              } @else {
+                <i class="bi bi-trash3"></i>
+              }
+              <span>حذف</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
   }
 </div>
-

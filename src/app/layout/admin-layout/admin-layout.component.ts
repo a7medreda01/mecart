@@ -158,7 +158,7 @@ export class AdminLayoutComponent implements OnInit {
       {
         title: 'الفروع والتوصيل',
         links: [
-          ...(hasPos && can('branches.manage', 'drivers.manage', 'shifts.view', 'settings.store') ? [{ path: 'restaurant', icon: 'shop', label: 'الفروع والمندوبين والتشغيل' }] : []),
+          ...(hasPos && can('branches.manage', 'drivers.manage', 'shifts.view', 'settings.store') ? [{ path: 'restaurant', icon: 'shop', label: 'إعدادات الفروع' }] : []),
           ...(can('delivery.zones') ? [{ path: 'delivery-zones', icon: 'geo-alt', label: 'مناطق التوصيل' }] : [])
         ]
       },

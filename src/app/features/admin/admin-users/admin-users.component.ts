@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
@@ -13,11 +13,15 @@ import {
   DEFAULT_STAFF_PERMISSIONS,
   isPosOnlyPermissions
 } from '../../../core/constants/admin-permissions';
+import {
+  CustomSelectComponent,
+  CustomSelectOption
+} from '../../../shared/components/custom-select/custom-select.component';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CustomSelectComponent],
   templateUrl: './admin-users.component.html',
   styleUrls: ['./admin-users.component.scss']
 })
@@ -87,6 +91,42 @@ export class AdminUsersComponent implements OnInit {
   };
 
   isPlatform = isPlatformContext();
+
+  readonly modalRoleOptions: CustomSelectOption[] = [
+    { value: 'Staff', label: 'موظف', sub: 'صلاحيات مخصصة' },
+    { value: 'Manager', label: 'مدير', sub: 'كامل الصلاحيات' }
+  ];
+
+  readonly tableRoleOptions = computed<CustomSelectOption[]>(() => {
+    const opts: CustomSelectOption[] = [];
+    if (this.isPlatform && this.auth.currentAdmin()?.role === 'SuperAdmin') {
+      opts.push({ value: 'SuperAdmin', label: 'مدير المنصة' });
+    }
+    opts.push({ value: 'Manager', label: 'مدير' });
+    opts.push({ value: 'Staff', label: 'موظف' });
+    return opts;
+  });
+
+  readonly branchOptions = computed<CustomSelectOption[]>(() => [
+    { value: null, label: 'كل الفروع' },
+    ...this.branches().map(b => ({ value: b.id, label: b.name }))
+  ]);
+
+  userInitial(name: string): string {
+    const trimmed = (name || '').trim();
+    return trimmed ? trimmed.charAt(0).toUpperCase() : '؟';
+  }
+
+  userContactLine(user: AdminUserItem): string {
+    const email = (user.email || '').trim();
+    const username = (user.username || '').trim();
+    if (email && username && username.toLowerCase() !== email.toLowerCase()) {
+      return `${email} · @${username}`;
+    }
+    if (email) return email;
+    if (username) return `@${username}`;
+    return '';
+  }
 
   /** يظهر خيار POS وPIN فقط إذا كان المتجر يفعّل موديول شاشة البيع */
   get hasPos(): boolean { return !this.isPlatform && hasPosModule(this.auth.currentAdmin()?.modules); }

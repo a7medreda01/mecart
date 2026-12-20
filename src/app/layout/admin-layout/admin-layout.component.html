@@ -12,41 +12,36 @@
     </div>
     <nav class="sidebar-nav">
       @if (isPlatform()) {
-        <div class="nav-group-title">مساحة العمل</div>
         <a routerLink="/admin/dashboard" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-columns-gap"></i><span>نظرة عامة</span></a>
         <a routerLink="/admin/stores" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-shop"></i><span>المتاجر والعملاء</span></a>
         <a routerLink="/admin/packages" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-box-seam"></i><span>القوالب والبيانات</span></a>
         @if (canManageUsers()) {
           <a routerLink="/admin/users" routerLinkActive="active" (click)="closeSidebar()" class="nav-item"><i class="bi bi-people"></i><span>المستخدمين والصلاحيات</span></a>
         }
-        <div class="nav-group-title secondary-group">الواجهة العامة</div>
         <a routerLink="/projects" class="nav-item"><i class="bi bi-grid-1x2"></i><span>معرض المتاجر</span><i class="bi bi-arrow-up-left nav-external"></i></a>
       } @else {
-        @for (group of storeNavGroups(); track group.title; let first = $first) {
-          <div class="nav-group-title" [class.secondary-group]="!first">{{ group.title }}</div>
-          @for (link of group.links; track link.path) {
-            @if (link.path === 'settings') {
-              @if (authService.currentAdmin()?.isSupportSession) {
-                <a routerLink="/admin/settings" (click)="closeSidebar()" class="nav-item">
-                  <i [class]="'bi bi-' + link.icon"></i>
-                  <span>{{ link.label }}</span>
-                </a>
-              } @else {
-                <a href="/admin/settings" target="_blank" rel="noopener noreferrer" (click)="closeSidebar()" class="nav-item">
-                  <i [class]="'bi bi-' + link.icon"></i>
-                  <span>{{ link.label }}</span>
-                  <i class="bi bi-box-arrow-up-left nav-external"></i>
-                </a>
-              }
-            } @else {
-              <a [routerLink]="'/admin/' + link.path" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+        @for (link of storeLinks(); track link.path) {
+          @if (link.path === 'settings') {
+            @if (authService.currentAdmin()?.isSupportSession) {
+              <a routerLink="/admin/settings" (click)="closeSidebar()" class="nav-item">
                 <i [class]="'bi bi-' + link.icon"></i>
                 <span>{{ link.label }}</span>
-                @if (link.path === 'orders' && orderAlert.pendingCount() > 0) {
-                  <span class="sidebar-pending-badge">{{ orderAlert.pendingCount() > 99 ? '99+' : orderAlert.pendingCount() }}</span>
-                }
+              </a>
+            } @else {
+              <a href="/admin/settings" target="_blank" rel="noopener noreferrer" (click)="closeSidebar()" class="nav-item">
+                <i [class]="'bi bi-' + link.icon"></i>
+                <span>{{ link.label }}</span>
+                <i class="bi bi-box-arrow-up-left nav-external"></i>
               </a>
             }
+          } @else {
+            <a [routerLink]="'/admin/' + link.path" routerLinkActive="active" (click)="closeSidebar()" class="nav-item">
+              <i [class]="'bi bi-' + link.icon"></i>
+              <span>{{ link.label }}</span>
+              @if (link.path === 'orders' && orderAlert.pendingCount() > 0) {
+                <span class="sidebar-pending-badge">{{ orderAlert.pendingCount() > 99 ? '99+' : orderAlert.pendingCount() }}</span>
+              }
+            </a>
           }
         }
       }
@@ -54,10 +49,6 @@
     <div class="sidebar-footer">
       <div class="workspace-note"><i class="bi bi-shield-check"></i><div><strong>{{ isPlatform() ? 'إدارة مركزية' : 'مساحة عمل خاصة' }}</strong><span>{{ isPlatform() ? 'المتاجر والبيانات في مكان واحد' : 'بيانات متجرك وإعداداته' }}</span></div></div>
       <a routerLink="/" class="sidebar-footer-link"><i class="bi bi-box-arrow-up-right"></i><span>{{ isPlatform() ? 'عرض الموقع الرئيسي' : 'عرض المتجر' }}</span></a>
-      @if (!authService.currentAdmin()?.isSupportSession) {
-        <button type="button" class="btn-sidebar-pw" (click)="openPasswordModal()"><i class="bi bi-key"></i><span>تغيير كلمة السر</span></button>
-      }
-      <button class="btn-logout" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>تسجيل الخروج</span></button>
     </div>
   </aside>
   <main class="admin-main">
