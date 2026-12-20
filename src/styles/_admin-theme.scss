@@ -1,0 +1,366 @@
+// Unified Admin Design System
+// Clean, compact, consistent across every /admin/* screen.
+// Scoped under .admin-wrapper so the storefront is untouched.
+
+.admin-wrapper {
+  --adm-accent: var(--workspace-accent, #0f766e);
+  --adm-accent-hover: color-mix(in srgb, var(--adm-accent) 88%, #000000);
+  --adm-accent-soft: color-mix(in srgb, var(--adm-accent) 9%, #ffffff);
+  --adm-accent-border: color-mix(in srgb, var(--adm-accent) 28%, #e2e8f0);
+
+  --adm-bg: #f6f8fb;
+  --adm-surface: #ffffff;
+  --adm-surface-alt: #f8fafc;
+  --adm-track: #f1f5f9;
+  --adm-border: #e2e8f0;
+  --adm-border-subtle: #f1f5f9;
+  --adm-ink: #0f172a;
+  --adm-text: #334155;
+  --adm-muted: #64748b;
+  --adm-subtle: #94a3b8;
+
+  --adm-radius: 14px;
+  --adm-radius-ctrl: 9px;
+  --adm-ctrl-h: 36px;
+  --adm-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+
+  background: var(--adm-bg);
+
+  // Unified page header (single compact row — no bulky banner cards or verbose subtitles)
+  .adm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    min-height: 40px;
+  }
+
+  .adm-head-start {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+
+  .adm-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--adm-ink);
+    line-height: 1.3;
+    white-space: nowrap;
+
+    > .bi {
+      font-size: 1.1rem;
+      color: var(--adm-accent);
+      flex-shrink: 0;
+    }
+  }
+
+  .adm-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  // Unified segmented tabs (used for page sections & filters)
+  .adm-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.22rem;
+    background: var(--adm-track);
+    border: 1px solid var(--adm-border);
+    border-radius: 10px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .adm-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    height: 30px;
+    padding: 0 0.78rem;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--adm-muted);
+    font-size: 0.81rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+
+    .bi {
+      font-size: 0.86rem;
+      color: inherit;
+    }
+
+    &:hover:not(.active) {
+      color: var(--adm-ink);
+    }
+
+    &.active {
+      background: var(--adm-surface);
+      color: var(--adm-ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+
+      .bi {
+        color: var(--adm-accent);
+      }
+
+      .adm-tab-count {
+        background: var(--adm-accent-soft);
+        color: var(--adm-accent);
+      }
+    }
+  }
+
+  .adm-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: var(--adm-text);
+    font-size: 0.69rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Unified status dot inside tabs
+  .adm-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dc2626;
+    flex-shrink: 0;
+
+    &.is-on {
+      background: #16a34a;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+    }
+  }
+
+  // Unified buttons (uniform 36px height)
+  .adm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    height: var(--adm-ctrl-h);
+    padding: 0 0.88rem;
+    border-radius: var(--adm-radius-ctrl);
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    border: 1px solid var(--adm-border);
+    background: var(--adm-surface);
+    color: var(--adm-text);
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+
+    .bi {
+      font-size: 0.88rem;
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--adm-surface-alt);
+      border-color: #cbd5e1;
+      color: var(--adm-ink);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    &.adm-btn-primary {
+      background: var(--adm-accent);
+      border-color: var(--adm-accent);
+      color: #ffffff;
+
+      &:hover:not(:disabled) {
+        background: var(--adm-accent-hover);
+        border-color: var(--adm-accent-hover);
+        color: #ffffff;
+      }
+    }
+
+    &.adm-btn-icon {
+      width: var(--adm-ctrl-h);
+      padding: 0;
+    }
+  }
+
+  // Unified filter / search toolbar
+  .adm-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 1rem;
+    background: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: 12px;
+    box-shadow: var(--adm-shadow);
+  }
+
+  .adm-toolbar-start {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .adm-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 210px;
+    max-width: 420px;
+
+    .adm-search-ico {
+      position: absolute;
+      inset-inline-start: 0.72rem;
+      font-size: 0.86rem;
+      color: var(--adm-subtle);
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      height: var(--adm-ctrl-h);
+      padding-block: 0;
+      padding-inline-start: 2.15rem;
+      padding-inline-end: 2rem;
+      border: 1px solid var(--adm-border);
+      border-radius: var(--adm-radius-ctrl);
+      background: var(--adm-surface-alt);
+      color: var(--adm-ink);
+      font-size: 0.83rem;
+      font-weight: 500;
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+
+      &::placeholder {
+        color: var(--adm-subtle);
+      }
+
+      &:focus {
+        outline: none;
+        background: var(--adm-surface);
+        border-color: var(--adm-accent);
+        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+      }
+    }
+
+    .adm-search-clear {
+      position: absolute;
+      inset-inline-end: 0.45rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--adm-subtle);
+      display: grid;
+      place-items: center;
+      font-size: 0.82rem;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--adm-ink);
+        background: var(--adm-track);
+      }
+    }
+  }
+
+  .adm-count-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 0.68rem;
+    border-radius: 999px;
+    background: var(--adm-track);
+    color: var(--adm-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Tighter spacing for sub-tab rows inside pages that need a second row
+  .adm-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  // Consistent surface card
+  .adm-card {
+    background: var(--adm-surface);
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-radius);
+    box-shadow: var(--adm-shadow);
+  }
+
+  // Tighten topbar & content padding slightly for sharper SaaS density
+  .admin-content {
+    padding: 18px 22px 36px;
+  }
+
+  @media (max-width: 767.98px) {
+    .admin-content {
+      padding: 14px 12px 28px;
+    }
+
+    .adm-head {
+      gap: 0.6rem;
+    }
+
+    .adm-head-start {
+      width: 100%;
+      gap: 0.55rem;
+    }
+
+    .adm-tabs {
+      width: 100%;
+    }
+
+    .adm-toolbar {
+      padding: 0.55rem;
+    }
+
+    .adm-search {
+      max-width: none;
+      width: 100%;
+      min-width: 0;
+    }
+  }
+}

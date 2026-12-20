@@ -10,6 +10,7 @@ import { SettingsService } from '../../core/services/settings.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AdminOrderAlertService } from '../../core/services/admin-order-alert.service';
 import { isPlatformContext } from '../../core/services/store-context';
+import { hasPosModule } from '../../core/constants/store-modules';
 
 @Component({
   selector: 'app-admin-layout',
@@ -35,6 +36,61 @@ export class AdminLayoutComponent implements OnInit {
   readonly showCurrentPw = signal(false);
   readonly showNewPw = signal(false);
   pwForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+
+  readonly showPinModal = signal(false);
+  readonly pinSaving = signal(false);
+  readonly pinError = signal('');
+  readonly showNewPin = signal(false);
+  pinForm = { newPin: '', confirmPin: '' };
+
+  readonly canChangePin = computed(() =>
+    !this.isPlatform()
+    && hasPosModule(this.authService.currentAdmin()?.modules)
+    && this.authService.hasPermission('pos.sell')
+  );
+
+  openPinModal(): void {
+    this.isAccountMenuOpen = false;
+    this.closeSidebar();
+    this.pinForm = { newPin: '', confirmPin: '' };
+    this.pinError.set('');
+    this.showNewPin.set(false);
+    this.showPinModal.set(true);
+  }
+
+  closePinModal(): void {
+    if (this.pinSaving()) return;
+    this.showPinModal.set(false);
+    this.pinError.set('');
+  }
+
+  submitPinChange(): void {
+    this.pinError.set('');
+    const newPin = (this.pinForm.newPin || '').trim();
+    const confirmPin = (this.pinForm.confirmPin || '').trim();
+
+    if (!/^[0-9]{4,6}$/.test(newPin)) {
+      this.pinError.set('رمز PIN يجب أن يتكون من 4 إلى 6 أرقام.');
+      return;
+    }
+    if (newPin !== confirmPin) {
+      this.pinError.set('رمز PIN الجديد وتأكيده غير متطابقين.');
+      return;
+    }
+
+    this.pinSaving.set(true);
+    this.api.post<any>('auth/admin/change-pin', { newPin }).subscribe({
+      next: () => {
+        this.pinSaving.set(false);
+        this.showPinModal.set(false);
+        this.toast.success('تم تحديث رمز PIN بنجاح.');
+      },
+      error: (err: any) => {
+        this.pinSaving.set(false);
+        this.pinError.set(err?.error?.message || 'تعذر تحديث رمز PIN.');
+      }
+    });
+  }
 
   toggleNotificationMenu(): void {
     this.isNotificationMenuOpen = !this.isNotificationMenuOpen;
@@ -111,6 +167,7 @@ export class AdminLayoutComponent implements OnInit {
     this.isNotificationMenuOpen = false;
     this.isAccountMenuOpen = false;
     if (this.showPasswordModal() && !this.pwSaving()) this.showPasswordModal.set(false);
+    if (this.showPinModal() && !this.pinSaving()) this.showPinModal.set(false);
   }
   readonly isPlatform = computed(() => {
     this.currentUrl();

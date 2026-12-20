@@ -590,6 +590,7 @@ export interface AdminUserItem {
   branchId?: number | null;
   branchName?: string | null;
   hasPin?: boolean;
+  hasPassword?: boolean;
   isActive: boolean;
   createdAt: string;
   hasInvitePending?: boolean;

@@ -7,11 +7,12 @@ import { NotificationService } from '../../../core/services/notification.service
 import { DeliveryZone } from '../../../core/models/models';
 
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
+import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 
 @Component({
   selector: 'app-admin-delivery-zones',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent],
   templateUrl: './admin-delivery-zones.component.html',
   styleUrl: './admin-delivery-zones.component.scss'
 })
@@ -26,6 +27,13 @@ export class AdminDeliveryZonesComponent implements OnInit {
 
   zones = signal<DeliveryZone[]>([]);
   branches = signal<{ id: number; name: string; isActive: boolean }[]>([]);
+  readonly branchFilterOptions = computed<CustomSelectOption[]>(() => [
+    { value: null, label: 'كل الفروع' },
+    ...this.branches().map(b => ({ value: b.id, label: b.name }))
+  ]);
+  readonly bulkBranchOptions = computed<CustomSelectOption[]>(() =>
+    this.branches().map(b => ({ value: b.id, label: b.name }))
+  );
   isLoading = signal<boolean>(false);
   searchQuery = signal<string>('');
   selectedBranchFilter = signal<number | null>(null);

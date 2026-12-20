@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 
 type Tab = 'dashboard' | 'branches' | 'tables' | 'drivers' | 'devices' | 'shifts' | 'settings';
 
@@ -16,7 +17,7 @@ interface Device { id: number; name: string; branchId: number; isActive: boolean
 @Component({
   selector: 'app-admin-restaurant',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, CustomSelectComponent],
   templateUrl: './admin-restaurant.component.html',
   styleUrls: ['./admin-restaurant.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,6 +31,10 @@ export class AdminRestaurantComponent implements OnInit {
   readonly busy = signal(false);
   readonly posUrl = signal<string>('/pos');
   readonly modules = computed(() => this.auth.currentAdmin()?.modules ?? []);
+  readonly branchFilterOptions = computed<CustomSelectOption[]>(() => [
+    { value: null, label: 'كل الفروع' },
+    ...this.branches().map(b => ({ value: b.id, label: b.name }))
+  ]);
   has(m: string): boolean { return this.modules().includes(m); }
 
   readonly tabs = computed(() => {

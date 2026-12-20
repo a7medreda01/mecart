@@ -1,69 +1,64 @@
 <div class="orders-page">
-  <!-- Top Title Header -->
-  <div class="page-title-row flex-between">
-    <div>
-      <h1 class="page-heading"><i class="bi bi-receipt-cutoff text-primary me-2"></i> إدارة ومتابعة جميع الطلبات</h1>
-      <p class="page-sub">البحث برقم الطلب، الفلترة حسب الحالة، استعراض تفاصيل الأصناف والأوزان، وتحديث المراحل</p>
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi bi-receipt"></i>
+        <span>الطلبات</span>
+      </h1>
+
+      @if (channelOptions().length > 2) {
+        <nav class="adm-tabs" role="tablist" aria-label="تصفية حسب قناة الطلب">
+          @for (ch of channelOptions(); track ch.key) {
+            <button
+              type="button"
+              role="tab"
+              class="adm-tab"
+              [class.active]="selectedChannel() === ch.key"
+              (click)="selectChannel(ch.key)"
+            >
+              <i class="bi" [ngClass]="ch.icon"></i>
+              <span>{{ ch.label }}</span>
+            </button>
+          }
+        </nav>
+      }
     </div>
-    <div class="header-action-group">
-      <button class="btn-primary" (click)="loadOrders()" [disabled]="isLoading()">
-        <i class="bi bi-arrow-clockwise me-1" [class.spin]="isLoading()"></i>
-        <span>تحديث الطلبات</span>
+
+    <div class="adm-actions">
+      <button type="button" class="adm-btn adm-btn-icon" (click)="loadOrders()" [disabled]="isLoading()" title="تحديث" aria-label="تحديث">
+        <i class="bi bi-arrow-clockwise" [class.spin]="isLoading()"></i>
       </button>
     </div>
-  </div>
+  </header>
 
-  <!-- Module-Aware Channel Filter Pills -->
-  @if (channelOptions().length > 2) {
-    <div class="channel-filter-bar" role="tablist" aria-label="تصفية حسب قناة الطلب">
-      @for (ch of channelOptions(); track ch.key) {
-        <button
-          type="button"
-          class="channel-pill"
-          [class.active]="selectedChannel() === ch.key"
-          (click)="selectChannel(ch.key)"
-        >
-          <i class="bi" [ngClass]="ch.icon"></i>
-          <span>{{ ch.label }}</span>
-        </button>
-      }
-    </div>
-  }
-
-  <!-- Filters Bar -->
-  <div class="filter-bar glass-panel">
-    <div class="search-box">
-      <i class="bi bi-search search-icon"></i>
-      <input
-        type="text"
-        class="form-control search-input"
-        placeholder="ابحث برقم الطلب، اسم العميل، أو الموبايل..."
-        [(ngModel)]="searchTerm"
-        (input)="onSearchInput()"
-        (keyup.enter)="loadOrders()"
-      />
-      @if (searchTerm) {
-        <button type="button" class="btn-clear-search" (click)="clearSearch()" title="مسح البحث">
-          <i class="bi bi-x-circle-fill"></i>
-        </button>
-      }
-    </div>
-
-    <div class="status-filter">
-      <div class="select-wrapper">
-        <i class="bi bi-funnel-fill filter-icon"></i>
-        <select class="form-control select-input" [(ngModel)]="selectedStatus" (ngModelChange)="onStatusChange()">
-          <option value="">جميع الحالات ({{ totalCount() }})</option>
-          <option value="Placed">تم استلام الطلب</option>
-          <option value="Confirmed">تم التأكيد</option>
-          <option value="Preparing">قيد التجهيز والتوريد</option>
-          <option value="ReadyForPickup">جاهز للاستلام</option>
-          <option value="OutForDelivery">خرج للتوصيل</option>
-          <option value="Completed">تم التسليم بنجاح</option>
-          <option value="Cancelled">ملغي</option>
-        </select>
+  <div class="adm-toolbar">
+    <div class="adm-toolbar-start">
+      <div class="adm-search">
+        <i class="bi bi-search adm-search-ico"></i>
+        <input
+          type="text"
+          placeholder="ابحث برقم الطلب، الاسم، أو الجوال..."
+          [(ngModel)]="searchTerm"
+          (input)="onSearchInput()"
+          (keyup.enter)="loadOrders()"
+        />
+        @if (searchTerm) {
+          <button type="button" class="adm-search-clear" (click)="clearSearch()" title="مسح">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        }
       </div>
+
+      <app-custom-select
+        [fullWidth]="false"
+        [minMenuWidth]="190"
+        [options]="statusFilterOptions()"
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onStatusChange()"
+      ></app-custom-select>
     </div>
+
+    <span class="adm-count-pill">{{ totalCount() }} طلب</span>
   </div>
 
   <!-- Orders Stack (Each Order in a Full Row Card) -->

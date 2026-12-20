@@ -1,85 +1,55 @@
 <div class="analytics-page">
-  <!-- Header Banner -->
-  <header class="page-header-card glass-panel">
-    <div class="header-main-info">
-      <div class="header-icon-badge">
-        <i class="bi bi-activity"></i>
-      </div>
-      <div>
-        <h1 class="page-heading">الرئيسية والتقارير</h1>
-        <p class="page-sub">لوحة ذكاء أعمال موحدة للمبيعات والقنوات والأداء اللحظي</p>
-      </div>
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi bi-speedometer2"></i>
+        <span>الرئيسية والتقارير</span>
+      </h1>
+
+      <nav class="adm-tabs" role="tablist">
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
+          <i class="bi bi-grid-1x2"></i><span>نظرة عامة</span>
+        </button>
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab() === 'sales'" (click)="activeTab.set('sales')">
+          <i class="bi bi-cash-coin"></i><span>المبيعات</span>
+        </button>
+        @if (hasOnline()) {
+          <button type="button" role="tab" class="adm-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
+            <i class="bi bi-activity"></i><span>الزيارات</span>
+          </button>
+        }
+      </nav>
     </div>
 
-    <div class="header-controls">
-      <!-- Period Selector Switcher -->
-      <div class="tab-pill-group" role="tablist">
-        <button
-          type="button"
-          class="tab-pill-btn"
-          [class.active]="activePeriod() === 'today'"
-          (click)="setPeriod('today')"
-        >
-          <span>اليوم</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-pill-btn"
-          [class.active]="activePeriod() === 'week'"
-          (click)="setPeriod('week')"
-        >
-          <span>7 أيام</span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-pill-btn"
-          [class.active]="activePeriod() === 'month'"
-          (click)="setPeriod('month')"
-        >
-          <span>الشهر</span>
-        </button>
+    <div class="adm-actions">
+      <div class="adm-tabs" role="tablist" aria-label="الفترة">
+        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'today'" (click)="setPeriod('today')">اليوم</button>
+        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'week'" (click)="setPeriod('week')">7 أيام</button>
+        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'month'" (click)="setPeriod('month')">الشهر</button>
       </div>
 
       @if (hasPos() && branches().length > 1) {
-        <select class="pbi-branch-select" [ngModel]="selectedBranch()" (ngModelChange)="onBranchChange($event)" aria-label="تصفية حسب الفرع">
-          <option [ngValue]="null">كل الفروع</option>
-          @for (b of branches(); track b.id) {
-            <option [ngValue]="b.id">{{ b.name }}</option>
-          }
-        </select>
+        <app-custom-select
+          size="sm"
+          [fullWidth]="false"
+          [minMenuWidth]="150"
+          [options]="branchOptions()"
+          [ngModel]="selectedBranch()"
+          (ngModelChange)="onBranchChange($event)"
+        ></app-custom-select>
       }
 
       @if (hasPos()) {
-        <a class="pbi-pos-cta" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
-          <i class="bi bi-display"></i><span>شاشة البيع (POS)</span>
+        <a class="adm-btn adm-btn-primary" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
+          <i class="bi bi-display"></i><span>POS</span>
         </a>
       }
 
-      <!-- Refresh Button -->
-      <button class="btn-refresh" (click)="loadAnalytics()" [disabled]="isLoading()" title="تحديث البيانات" aria-label="تحديث البيانات">
+      <button type="button" class="adm-btn adm-btn-icon" (click)="loadAnalytics()" [disabled]="isLoading()" title="تحديث" aria-label="تحديث">
         <i class="bi bi-arrow-clockwise" [class.spin-anim]="isLoading()"></i>
       </button>
     </div>
   </header>
-
-  @if (!isLoading()) {
-    <!-- Unified Power BI Navigation Tabs -->
-    <nav class="bi-tabs-bar" role="tablist">
-      <button type="button" class="bi-tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
-        <i class="bi bi-grid-1x2-fill"></i><span>لوحة التحكم</span>
-      </button>
-      <button type="button" class="bi-tab" [class.active]="activeTab() === 'sales'" (click)="activeTab.set('sales')">
-        <i class="bi bi-cash-coin"></i><span>المبيعات والأصناف</span>
-      </button>
-      @if (hasOnline()) {
-        <button type="button" class="bi-tab" [class.active]="activeTab() === 'traffic'" (click)="activeTab.set('traffic')">
-          <i class="bi bi-activity"></i><span>الزيارات والتحويل</span>
-        </button>
-      }
-    </nav>
-  }
 
   @if (isLoading()) {
     <app-loading-state

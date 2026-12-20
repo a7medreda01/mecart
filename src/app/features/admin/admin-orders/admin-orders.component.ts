@@ -13,12 +13,13 @@ import { Order, OrderLine, OrderStatus } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { InvoiceModalComponent } from '../../../shared/components/invoice-modal/invoice-modal.component';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
+import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime } from '../../../shared/utils/date-utils';
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss'
 })
@@ -43,6 +44,17 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   selectedStatus: OrderStatus | '' = '';
   selectedChannel = signal<string>('');
   previewProductImage = signal<{ url: string; name: string } | null>(null);
+
+  readonly statusFilterOptions = computed<CustomSelectOption[]>(() => [
+    { value: '', label: `جميع الحالات (${this.totalCount()})` },
+    { value: 'Placed', label: 'تم استلام الطلب' },
+    { value: 'Confirmed', label: 'تم التأكيد' },
+    { value: 'Preparing', label: 'قيد التجهيز' },
+    { value: 'ReadyForPickup', label: 'جاهز للاستلام' },
+    { value: 'OutForDelivery', label: 'خرج للتوصيل' },
+    { value: 'Completed', label: 'مكتمل' },
+    { value: 'Cancelled', label: 'ملغي' }
+  ]);
 
   readonly channelOptions = computed(() => {
     const mods = this.auth.currentAdmin()?.modules ?? [];

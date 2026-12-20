@@ -60,6 +60,7 @@ export class AdminUsersComponent implements OnInit {
     consoleAccess: true,
     posAccess: false,
     pin: '',
+    password: '',
     showPin: false,
     permissions: [] as string[]
   };
@@ -423,6 +424,7 @@ export class AdminUsersComponent implements OnInit {
       consoleAccess: hasConsolePerm,
       posAccess: this.hasPos && hasPosPerm,
       pin: '',
+      password: '',
       showPin: false,
       permissions: existingPerms.filter(p => p !== 'pos.sell')
     };
@@ -461,6 +463,12 @@ export class AdminUsersComponent implements OnInit {
       return;
     }
 
+    const trimmedPassword = (this.editForm.password || '').trim();
+    if (!target.hasPassword && useConsole && trimmedPassword.length > 0 && trimmedPassword.length < 6) {
+      this.toast.error('يجب ألا تقل كلمة المرور الجديدة عن 6 أحرف.');
+      return;
+    }
+
     const effectiveRole = useConsole ? this.editForm.role : 'Staff';
     let finalPermissions: string[] | undefined;
     if (effectiveRole === 'Staff') {
@@ -477,6 +485,7 @@ export class AdminUsersComponent implements OnInit {
       isActive: this.editForm.isActive,
       branchId: this.editForm.branchId,
       pin: usePos && trimmedPin.length > 0 ? trimmedPin : undefined,
+      password: !target.hasPassword && useConsole && trimmedPassword.length > 0 ? this.editForm.password : undefined,
       permissions: finalPermissions
     }).subscribe({
       next: () => {

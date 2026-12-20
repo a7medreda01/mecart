@@ -1,30 +1,50 @@
 <div class="resto" dir="rtl">
-  <nav class="rtabs">
-    @for (t of tabs(); track t.key) {
-      <button class="rtab" [class.on]="tab() === t.key" (click)="setTab(t.key)"><i class="bi" [ngClass]="t.icon"></i><span>{{ t.label }}</span></button>
-    }
-    <a class="rtab pos-launch" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
-      <i class="bi bi-display"></i>
-      <span>دخول شاشة البيع (POS)</span>
-      <i class="bi bi-box-arrow-up-left pos-ext"></i>
-    </a>
-  </nav>
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi bi-shop"></i>
+        <span>إعدادات الفروع</span>
+      </h1>
+
+      <nav class="adm-tabs" role="tablist">
+        @for (t of tabs(); track t.key) {
+          <button type="button" role="tab" class="adm-tab" [class.active]="tab() === t.key" (click)="setTab(t.key)">
+            <i class="bi" [ngClass]="t.icon"></i>
+            <span>{{ t.label }}</span>
+          </button>
+        }
+      </nav>
+    </div>
+
+    <div class="adm-actions">
+      <a class="adm-btn adm-btn-primary" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
+        <i class="bi bi-display"></i>
+        <span>POS</span>
+      </a>
+    </div>
+  </header>
 
   <!-- ===================== لوحة المالك ===================== -->
   @if (tab() === 'dashboard') {
     <div class="pane">
-      <div class="toolbar">
-        <div class="seg">
-          <button [class.on]="range() === 'today'" (click)="setRange('today')">النهارده</button>
-          <button [class.on]="range() === 'week'" (click)="setRange('week')">7 أيام</button>
-          <button [class.on]="range() === 'month'" (click)="setRange('month')">الشهر</button>
+      <div class="adm-toolbar">
+        <div class="adm-toolbar-start">
+          <div class="adm-tabs" role="tablist">
+            <button type="button" class="adm-tab" [class.active]="range() === 'today'" (click)="setRange('today')">اليوم</button>
+            <button type="button" class="adm-tab" [class.active]="range() === 'week'" (click)="setRange('week')">7 أيام</button>
+            <button type="button" class="adm-tab" [class.active]="range() === 'month'" (click)="setRange('month')">الشهر</button>
+          </div>
+          @if (branches().length > 1) {
+            <app-custom-select
+              size="sm"
+              [fullWidth]="false"
+              [minMenuWidth]="150"
+              [options]="branchFilterOptions()"
+              [ngModel]="dashBranch()"
+              (ngModelChange)="dashBranch.set($event); loadDashboard()"
+            ></app-custom-select>
+          }
         </div>
-        @if (branches().length > 1) {
-          <select class="branch-filter" [ngModel]="dashBranch()" (ngModelChange)="dashBranch.set($event); loadDashboard()">
-            <option [ngValue]="null">كل الفروع</option>
-            @for (b of branches(); track b.id) { <option [ngValue]="b.id">{{ b.name }}</option> }
-          </select>
-        }
       </div>
 
       @if (dash(); as d) {

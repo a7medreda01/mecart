@@ -1,52 +1,54 @@
 <div class="catalog-page">
-  <div class="page-title-row flex-between">
-    <div>
-      <h1 class="page-heading"><i class="bi bi-grid-fill text-primary me-2"></i> المنتجات والأقسام</h1>
-      <p class="page-sub">إدارة الأصناف والأسعار والأقسام</p>
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi bi-grid"></i>
+        <span>المنتجات والأقسام</span>
+      </h1>
+
+      <nav class="adm-tabs" role="tablist">
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab === 'products'" (click)="activeTab = 'products'">
+          <i class="bi bi-box-seam"></i>
+          <span>الأصناف</span>
+          <span class="adm-tab-count">{{ products().length }}</span>
+        </button>
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab === 'categories'" (click)="activeTab = 'categories'">
+          <i class="bi bi-folder"></i>
+          <span>الأقسام</span>
+          <span class="adm-tab-count">{{ categories().length }}</span>
+        </button>
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab === 'modifiers'" (click)="activeTab = 'modifiers'">
+          <i class="bi bi-sliders"></i>
+          <span>المواصفات</span>
+          <span class="adm-tab-count">{{ modifierGroups().length }}</span>
+        </button>
+        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab === 'cooking-methods'" (click)="activeTab = 'cooking-methods'">
+          <i class="bi bi-tools"></i>
+          <span>التجهيز</span>
+          <span class="adm-tab-count">{{ prepGroups().length }}</span>
+        </button>
+      </nav>
     </div>
-    <div class="header-actions">
+
+    <div class="adm-actions">
       @if (activeTab === 'products') {
-        <button class="btn-primary w-100-mobile" (click)="openNewProductModal()">
-          <i class="bi bi-plus-circle-fill me-1"></i>
-          <span>إضافة صنف جديد</span>
+        <button type="button" class="adm-btn adm-btn-primary" (click)="openNewProductModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>إضافة صنف</span>
         </button>
       } @else if (activeTab === 'categories') {
-        <button class="btn-primary w-100-mobile" (click)="openNewCategoryModal()">
-          <i class="bi bi-folder-plus me-1"></i>
-          <span>إضافة قسم جديد</span>
+        <button type="button" class="adm-btn adm-btn-primary" (click)="openNewCategoryModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>إضافة قسم</span>
         </button>
       } @else if (activeTab === 'modifiers') {
-        <button class="btn-primary w-100-mobile" (click)="openNewModifierGroupModal()">
-          <i class="bi bi-plus-circle-fill me-1"></i>
-          <span>إضافة مجموعة خيارات</span>
+        <button type="button" class="adm-btn adm-btn-primary" (click)="openNewModifierGroupModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>إضافة مجموعة</span>
         </button>
       }
     </div>
-  </div>
-
-  <!-- Tabs Navigation -->
-  <div class="catalog-tabs-bar">
-    <button class="tab-nav-btn" [class.active]="activeTab === 'products'" (click)="activeTab = 'products'">
-      <i class="bi bi-grid-3x3-gap-fill me-1"></i>
-      <span>الأصناف والمنتجات</span>
-      <span class="count-pill">{{ products().length }}</span>
-    </button>
-    <button class="tab-nav-btn" [class.active]="activeTab === 'categories'" (click)="activeTab = 'categories'">
-      <i class="bi bi-folder-fill me-1"></i>
-      <span>أقسام المتجر</span>
-      <span class="count-pill">{{ categories().length }}</span>
-    </button>
-    <button class="tab-nav-btn" [class.active]="activeTab === 'modifiers'" (click)="activeTab = 'modifiers'">
-      <i class="bi bi-sliders me-1 text-primary"></i>
-      <span>خيارات ومواصفات الأصناف</span>
-      <span class="count-pill">{{ modifierGroups().length }}</span>
-    </button>
-    <button class="tab-nav-btn" [class.active]="activeTab === 'cooking-methods'" (click)="activeTab = 'cooking-methods'">
-      <i class="bi bi-tools me-1 text-warning"></i>
-      <span>خيارات التجهيز والخدمات</span>
-      <span class="count-pill">{{ prepGroups().length }}</span>
-    </button>
-  </div>
+  </header>
 
   @if (isLoading()) {
     <app-loading-state
@@ -60,47 +62,38 @@
     @if (activeTab === 'products') {
     <div class="catalog-card glass-panel">
       <!-- Search & Category Filter Bar -->
-      <div class="admin-search-wrapper">
-        <div class="search-inputs-group">
-          <!-- Search Input Pill -->
-          <div class="search-box-pill">
-            <i class="bi bi-search search-icon"></i>
+      <div class="adm-toolbar mb-0" style="border: 0; border-bottom: 1px solid #f1f5f9; border-radius: 0; box-shadow: none;">
+        <div class="adm-toolbar-start">
+          <div class="adm-search">
+            <i class="bi bi-search adm-search-ico"></i>
             <input
               type="text"
-              class="search-input-field"
-              placeholder="ابحث بالاسم، الماركة، الباركود، الكود..."
+              placeholder="ابحث بالاسم، الباركود، أو الكود..."
               [ngModel]="productSearch()"
               (ngModelChange)="onProductSearchChange($event)"
             />
             @if (productSearch()) {
-              <button type="button" class="btn-clear-search" (click)="onProductSearchChange('')" title="مسح">
-                <i class="bi bi-x-circle-fill"></i>
+              <button type="button" class="adm-search-clear" (click)="onProductSearchChange('')" title="مسح">
+                <i class="bi bi-x-lg"></i>
               </button>
             }
           </div>
 
-          <!-- Category Select Filter -->
-          <div class="category-select-wrap">
-            <select
-              class="category-select-field"
-              [ngModel]="categoryFilter()"
-              (ngModelChange)="onCategoryFilterChange($event)"
-            >
-              <option [ngValue]="null">كل الأقسام ({{ categories().length }})</option>
-              @for (c of categories(); track c.id) {
-                <option [ngValue]="c.id">{{ c.nameAr }}</option>
-              }
-            </select>
-          </div>
+          <app-custom-select
+            [fullWidth]="false"
+            [minMenuWidth]="190"
+            [options]="categoryFilterOptions()"
+            [ngModel]="categoryFilter()"
+            (ngModelChange)="onCategoryFilterChange($event)"
+          ></app-custom-select>
         </div>
 
-        <!-- Count Badge -->
-        <div class="search-count-badge">
+        <span class="adm-count-pill">
           @if (isLoadingProducts()) {
-            <span class="spinner-border spinner-border-sm me-1 text-primary"></span>
+            <span class="spinner-border spinner-border-sm me-1"></span>
           }
           {{ totalProductsCount() }} صنف
-        </div>
+        </span>
       </div>
 
       <div class="table-responsive">

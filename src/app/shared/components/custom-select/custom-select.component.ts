@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  HostBinding,
   HostListener,
   Input,
   Output,
@@ -113,6 +114,7 @@ export interface CustomSelectOption<T = any> {
       max-width: 100%;
     }
 
+    :host(.cs-full-host),
     :host([class*="w-100"]),
     :host(.cs-block) {
       display: block;
@@ -133,17 +135,18 @@ export interface CustomSelectOption<T = any> {
 
     .cs-trigger {
       width: 100%;
-      min-height: 40px;
-      padding: 0.45rem 0.78rem;
+      min-height: 36px;
+      height: 36px;
+      padding: 0.3rem 0.7rem;
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
       background: #ffffff;
       border: 1px solid #e2e8f0;
-      border-radius: 10px;
+      border-radius: 9px;
       color: #0f172a;
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 600;
       font-family: inherit;
       line-height: 1.3;
@@ -176,8 +179,9 @@ export interface CustomSelectOption<T = any> {
     }
 
     .cs-sm .cs-trigger {
-      min-height: 34px;
-      padding: 0.28rem 0.65rem;
+      min-height: 32px;
+      height: 32px;
+      padding: 0.22rem 0.62rem;
       border-radius: 8px;
       font-size: 0.82rem;
       min-width: 108px;
@@ -359,6 +363,9 @@ export class CustomSelectComponent implements ControlValueAccessor {
   @Input() placeholder = 'اختر...';
   @Input() size: 'sm' | 'md' = 'md';
   @Input() fullWidth = true;
+  @HostBinding('class.cs-full-host') get isFullHost(): boolean {
+    return this.fullWidth;
+  }
   @Input() minMenuWidth = 0;
 
   private _disabled = false;

@@ -1,16 +1,16 @@
 <div class="zones-page">
-  <div class="page-title-row flex-between">
-    <div>
-      <h1 class="page-heading">
-        <i class="bi bi-geo-alt-fill text-primary me-2"></i>
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi bi-geo-alt"></i>
         <span>مناطق التوصيل</span>
       </h1>
-      <p class="page-sub">رسوم التوصيل والحد الأدنى لكل منطقة</p>
     </div>
-    <div class="zones-header-actions d-flex align-items-center gap-2">
+
+    <div class="adm-actions">
       <div class="ready-zones-wrap">
-        <button type="button" class="btn btn-outline-primary btn-sm px-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2" (click)="toggleReadyZonesMenu()" [disabled]="importingGovernorates()">
-          <i class="bi bi-geo-alt-fill"></i>
+        <button type="button" class="adm-btn" (click)="toggleReadyZonesMenu()" [disabled]="importingGovernorates()">
+          <i class="bi bi-download"></i>
           <span>مناطق جاهزة</span>
           <i class="bi bi-chevron-down small"></i>
         </button>
@@ -28,65 +28,67 @@
           </div>
         }
       </div>
-      <button class="btn-primary add-zone-main-btn text-nowrap" (click)="openNewZoneModal()">
-        <i class="bi bi-plus-lg me-1"></i>
+      <button type="button" class="adm-btn adm-btn-primary" (click)="openNewZoneModal()">
+        <i class="bi bi-plus-lg"></i>
         <span>إضافة منطقة</span>
       </button>
     </div>
-  </div>
+  </header>
+
   @if (isLoading()) {
     <app-loading-state
       mode="table"
-      title="جاري تحميل مناطق ورسوم التوصيل..."
-      subtitle="لحظات ويتم جلب كافة الأحياء والحد الأدنى للطلبات"
+      title="جاري تحميل مناطق التوصيل..."
+      subtitle="لحظات ويتم جلب كافة الأحياء والرسوم"
       [count]="6"
     ></app-loading-state>
   } @else {
     <div class="zones-card glass-panel">
-      <!-- Search Bar -->
-      <div class="admin-search-wrapper">
-        <div class="search-inputs-group">
-          <div class="search-box-pill">
-            <i class="bi bi-search search-icon"></i>
+      <!-- Search & Branch Filter Bar -->
+      <div class="adm-toolbar mb-0" style="border: 0; border-bottom: 1px solid #f1f5f9; border-radius: 0; box-shadow: none;">
+        <div class="adm-toolbar-start">
+          <div class="adm-search">
+            <i class="bi bi-search adm-search-ico"></i>
             <input
               type="text"
-              class="search-input-field"
-              placeholder="ابحث بالاسم، المدينة، أو الكلمات المفتاحية..."
+              placeholder="ابحث بالاسم، المدينة، أو الكلمات..."
               [ngModel]="searchQuery()"
               (ngModelChange)="searchQuery.set($event)"
             />
             @if (searchQuery()) {
-              <button type="button" class="btn-clear-search" (click)="searchQuery.set('')" title="مسح">
-                <i class="bi bi-x-circle-fill"></i>
+              <button type="button" class="adm-search-clear" (click)="searchQuery.set('')" title="مسح">
+                <i class="bi bi-x-lg"></i>
               </button>
             }
           </div>
           @if (branches().length > 1) {
-            <select class="branch-filter-select" [ngModel]="selectedBranchFilter()" (ngModelChange)="selectedBranchFilter.set($event)" aria-label="تصفية حسب الفرع">
-              <option [ngValue]="null">كل الفروع</option>
-              @for (b of branches(); track b.id) {
-                <option [ngValue]="b.id">{{ b.name }}</option>
-              }
-            </select>
+            <app-custom-select
+              [fullWidth]="false"
+              [minMenuWidth]="160"
+              [options]="branchFilterOptions()"
+              [ngModel]="selectedBranchFilter()"
+              (ngModelChange)="selectedBranchFilter.set($event)"
+            ></app-custom-select>
           }
         </div>
-        <div class="search-count-badge">
-          {{ filteredZones().length }} منطقة
-        </div>
+        <span class="adm-count-pill">{{ filteredZones().length }} منطقة</span>
       </div>
 
       @if (selectedIds().length > 0) {
         <div class="bulk-bar">
-          <span class="bulk-count"><i class="bi bi-check2-square"></i> تم تحديد {{ selectedIds().length }} منطقة</span>
+          <span class="bulk-count"><i class="bi bi-check2-square"></i> {{ selectedIds().length }} منطقة محددة</span>
 
           @if (branches().length > 0) {
             <div class="bulk-group">
-              <select class="form-control form-control-sm" [ngModel]="bulkBranchId()" (ngModelChange)="bulkBranchId.set($event)" aria-label="الفرع">
-                @for (b of branches(); track b.id) {
-                  <option [ngValue]="b.id">{{ b.name }}</option>
-                }
-              </select>
-              <button type="button" class="btn btn-sm btn-primary" [disabled]="bulkBusy() || !bulkBranchId()" (click)="applyBulkBranch()">
+              <app-custom-select
+                size="sm"
+                [fullWidth]="false"
+                [minMenuWidth]="140"
+                [options]="bulkBranchOptions()"
+                [ngModel]="bulkBranchId()"
+                (ngModelChange)="bulkBranchId.set($event)"
+              ></app-custom-select>
+              <button type="button" class="adm-btn adm-btn-primary" style="height: 32px;" [disabled]="bulkBusy() || !bulkBranchId()" (click)="applyBulkBranch()">
                 <i class="bi bi-shop"></i> تعيين الفرع
               </button>
             </div>

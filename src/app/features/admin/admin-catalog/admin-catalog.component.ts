@@ -20,12 +20,13 @@ import {
 } from '../../../core/models/models';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
+import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { compressImage } from '../../../core/utils/image-compressor.util';
 
 @Component({
   selector: 'app-admin-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent],
+  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, CustomSelectComponent],
   templateUrl: './admin-catalog.component.html',
   styleUrl: './admin-catalog.component.scss'
 })
@@ -33,6 +34,11 @@ export class AdminCatalogComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   readonly settingsService = inject(SettingsService);
   private readonly toast = inject(NotificationService);
+
+  readonly categoryFilterOptions = computed<CustomSelectOption[]>(() => [
+    { value: null, label: `كل الأقسام (${this.categories().length})` },
+    ...this.categories().map(c => ({ value: c.id, label: c.nameAr }))
+  ]);
 
   readonly isEnglishEnabled = computed(() => {
     const s = this.settingsService.settings();

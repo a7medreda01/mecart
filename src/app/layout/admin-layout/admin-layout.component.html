@@ -197,6 +197,12 @@
                   <i class="bi bi-key"></i>
                   <span>تغيير كلمة السر</span>
                 </button>
+                @if (canChangePin()) {
+                  <button type="button" class="acct-item" (click)="openPinModal()">
+                    <i class="bi bi-grid-3x3-gap"></i>
+                    <span>تغيير رمز PIN</span>
+                  </button>
+                }
                 <button type="button" class="acct-item danger" (click)="logout()">
                   <i class="bi bi-box-arrow-right"></i>
                   <span>تسجيل الخروج</span>
@@ -307,6 +313,51 @@
               } @else {
                 <i class="bi bi-check2-circle"></i>
                 <span>حفظ كلمة السر</span>
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (showPinModal()) {
+    <div class="pw-modal-backdrop" (click)="closePinModal()">
+      <div class="pw-modal" role="dialog" aria-modal="true" aria-label="تغيير رمز PIN" (click)="$event.stopPropagation()">
+        <div class="pw-modal-head">
+          <h3><i class="bi bi-grid-3x3-gap"></i> تغيير رمز PIN</h3>
+          <button type="button" class="pw-close" (click)="closePinModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <form class="pw-modal-body" (ngSubmit)="submitPinChange()">
+          <div class="pw-field">
+            <label for="pin-new">رمز PIN الجديد (4–6 أرقام)</label>
+            <div class="pw-input-wrap">
+              <input id="pin-new" name="newPin" [type]="showNewPin() ? 'text' : 'password'" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="new-password" [(ngModel)]="pinForm.newPin" placeholder="••••" />
+              <button type="button" class="pw-eye" (click)="showNewPin.set(!showNewPin())" aria-label="إظهار أو إخفاء">
+                <i class="bi" [class.bi-eye]="!showNewPin()" [class.bi-eye-slash]="showNewPin()"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="pw-field">
+            <label for="pin-confirm">تأكيد رمز PIN</label>
+            <div class="pw-input-wrap">
+              <input id="pin-confirm" name="confirmPin" [type]="showNewPin() ? 'text' : 'password'" inputmode="numeric" dir="ltr" maxlength="6" autocomplete="new-password" [(ngModel)]="pinForm.confirmPin" placeholder="••••" />
+            </div>
+          </div>
+
+          @if (pinError()) {
+            <div class="pw-error"><i class="bi bi-exclamation-circle-fill"></i> {{ pinError() }}</div>
+          }
+
+          <div class="pw-modal-foot">
+            <button type="button" class="btn-pw-cancel" [disabled]="pinSaving()" (click)="closePinModal()">إلغاء</button>
+            <button type="submit" class="btn-pw-save" [disabled]="pinSaving()">
+              @if (pinSaving()) {
+                <span>جاري الحفظ...</span>
+              } @else {
+                <i class="bi bi-check2-circle"></i>
+                <span>حفظ رمز PIN</span>
               }
             </button>
           </div>

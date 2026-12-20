@@ -315,19 +315,22 @@ export class PosComponent implements OnInit {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw-notifications.js', { scope: '/' }).catch(() => { /* مش متاح، عادي */ });
     }
-    const onOnline = () => { this.online.set(true); void this.syncQueue(); };
+    const onOnline = () => { this.online.set(true); void this.syncQueue(); void this.refreshOnlineCount(); };
     const onOffline = () => this.online.set(false);
+    const onVisibility = () => {
+      if (!document.hidden && this.view() === 'sell' && !this.realtime.connected()) {
+        void this.refreshOnlineCount();
+      }
+    };
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', onVisibility);
     const timer = setInterval(() => this.tick(), 20_000);
-    const alertTimer = setInterval(() => {
-      if (this.view() === 'sell') void this.refreshOnlineCount();
-    }, 8_000);
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
+      document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
-      clearInterval(alertTimer);
       this.realtime.stop();
     });
     this.online.set(navigator.onLine);
@@ -394,12 +397,22 @@ export class PosComponent implements OnInit {
     void this.refreshOnlineCount();
   }
 
+  private lastOnlinePollAt = 0;
+
   private async tick(): Promise<void> {
     if (this.view() !== 'sell') return;
     this.clockMs.set(Date.now());
     await this.syncQueue();
-    await this.refreshOnlineCount();
-    await this.refreshTables();
+    if (typeof document !== 'undefined' && document.hidden) return;
+    const now = Date.now();
+    // الاعتماد الأساسي على SignalR: لا نستعلم إلا عند الانقطاع أو كل 90 ثانية كاحتياط.
+    if (!this.realtime.connected() || now - this.lastOnlinePollAt >= 90_000) {
+      this.lastOnlinePollAt = now;
+      await this.refreshOnlineCount();
+    }
+    if (!this.realtime.connected()) {
+      await this.refreshTables();
+    }
   }
 
   /** تحديث خفيف لحالة الترابيزات (مشغولة/طلبت الحساب/المدة) من غير ما نلمس السلة. */

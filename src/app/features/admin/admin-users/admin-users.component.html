@@ -1,46 +1,48 @@
 <div class="admin-users-page" dir="rtl">
-  <!-- Top Bar: Title + Tabs + Primary Action -->
-  <div class="users-topbar">
-    <div class="topbar-start">
-      <h1 class="page-heading">
-        <i class="bi" [class.bi-hdd-stack-fill]="!isPlatform" [class.bi-people-fill]="isPlatform"></i>
+  <!-- Top Bar: Unified Admin Header -->
+  <header class="adm-head">
+    <div class="adm-head-start">
+      <h1 class="adm-title">
+        <i class="bi" [class.bi-hdd-stack]="!isPlatform" [class.bi-people]="isPlatform"></i>
         <span>{{ isPlatform ? 'فريق العمل' : 'السيرفر والفريق' }}</span>
       </h1>
 
       @if (!isPlatform) {
-        <div class="workspace-tabs" role="tablist">
+        <nav class="adm-tabs" role="tablist">
           <button
             type="button"
             role="tab"
-            class="ws-tab-btn"
+            class="adm-tab"
             [class.active]="activeTab() === 'server'"
             (click)="activeTab.set('server')"
           >
-            <span class="live-dot-green"></span>
+            <span class="adm-dot is-on"></span>
             <span>السيرفر</span>
           </button>
           <button
             type="button"
             role="tab"
-            class="ws-tab-btn"
+            class="adm-tab"
             [class.active]="activeTab() === 'users'"
             (click)="activeTab.set('users')"
           >
             <i class="bi bi-people"></i>
             <span>الفريق</span>
-            <span class="tab-count">{{ users().length }}</span>
+            <span class="adm-tab-count">{{ users().length }}</span>
           </button>
-        </div>
+        </nav>
       }
     </div>
 
-    @if (isPlatform || activeTab() === 'users') {
-      <button type="button" class="btn-add-user" (click)="openAddModal()">
-        <i class="bi bi-plus-lg"></i>
-        <span>إضافة مستخدم</span>
-      </button>
-    }
-  </div>
+    <div class="adm-actions">
+      @if (isPlatform || activeTab() === 'users') {
+        <button type="button" class="adm-btn adm-btn-primary" (click)="openAddModal()">
+          <i class="bi bi-plus-lg"></i>
+          <span>إضافة مستخدم</span>
+        </button>
+      }
+    </div>
+  </header>
 
   <!-- Tab 1: Server & Subscription -->
   @if (!isPlatform && activeTab() === 'server') {
@@ -764,20 +766,48 @@
 
             @if (editForm.consoleAccess) {
               <div class="atc-body">
-                <div class="row g-2 mb-3">
-                  <div class="col-sm-6">
-                    <label class="field-label">البريد الإلكتروني</label>
-                    <input type="email" dir="ltr" class="form-control field-input" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
+                @if (etu.hasPassword) {
+                  <div class="row g-2 mb-3">
+                    <div class="col-sm-7">
+                      <label class="field-label">البريد الإلكتروني</label>
+                      <input type="email" dir="ltr" class="form-control field-input" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
+                    </div>
+                    <div class="col-sm-5">
+                      <label class="field-label">الدور *</label>
+                      <app-custom-select
+                        [(ngModel)]="editForm.role"
+                        name="editRole"
+                        [options]="modalRoleOptions"
+                      ></app-custom-select>
+                    </div>
                   </div>
-                  <div class="col-sm-6">
-                    <label class="field-label">الدور *</label>
-                    <app-custom-select
-                      [(ngModel)]="editForm.role"
-                      name="editRole"
-                      [options]="modalRoleOptions"
-                    ></app-custom-select>
+                } @else {
+                  <div class="row g-2 mb-3">
+                    <div class="col-sm-5">
+                      <label class="field-label">البريد الإلكتروني</label>
+                      <input type="email" dir="ltr" class="form-control field-input" [(ngModel)]="editForm.email" name="editEmail" placeholder="name@example.com" />
+                    </div>
+                    <div class="col-sm-4">
+                      <label class="field-label">كلمة المرور <span class="opt-tag">اختياري</span></label>
+                      <input
+                        type="password"
+                        class="form-control field-input"
+                        [(ngModel)]="editForm.password"
+                        name="editPassword"
+                        placeholder="اختياري (6+ أحرف)"
+                        autocomplete="new-password"
+                      />
+                    </div>
+                    <div class="col-sm-3">
+                      <label class="field-label">الدور *</label>
+                      <app-custom-select
+                        [(ngModel)]="editForm.role"
+                        name="editRole"
+                        [options]="modalRoleOptions"
+                      ></app-custom-select>
+                    </div>
                   </div>
-                </div>
+                }
 
                 @if (editForm.role === 'Staff') {
                   <div class="perm-builder">

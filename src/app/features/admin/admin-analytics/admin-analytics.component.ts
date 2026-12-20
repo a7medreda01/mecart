@@ -9,11 +9,12 @@ import { SettingsService } from '../../../core/services/settings.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { VisitAnalytics, PeriodTraffic, SalesReport } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
+import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 
 @Component({
   selector: 'app-admin-analytics',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent],
   templateUrl: './admin-analytics.component.html',
   styleUrl: './admin-analytics.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -48,6 +49,11 @@ export class AdminAnalyticsComponent implements OnInit {
   branches = signal<{ id: number; name: string }[]>([]);
   selectedBranch = signal<number | null>(null);
   posUrl = signal<string>('/pos');
+
+  readonly branchOptions = computed<CustomSelectOption[]>(() => [
+    { value: null, label: 'كل الفروع' },
+    ...this.branches().map(b => ({ value: b.id, label: b.name }))
+  ]);
 
   readonly channelRows = computed(() => {
     const raw: any[] = this.posDash()?.byChannel ?? [];

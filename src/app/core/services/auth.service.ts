@@ -250,7 +250,7 @@ export class AuthService {
     }>('admin/users', data);
   }
 
-  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean; pin?: string; permissions?: string[]; branchId?: number | null }) {
+  updateAdminUser(id: number, data: { fullName: string; email?: string; role: string; isActive: boolean; pin?: string; password?: string; permissions?: string[]; branchId?: number | null }) {
     return this.api.put<any>(`admin/users/${id}`, data);
   }
 
