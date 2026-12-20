@@ -16,6 +16,10 @@ export interface PrinterSettings {
   mode: 'browser' | 'agent';
   /** هدف برنامج الطباعة: اسم طابعة ويندوز، أو IP، أو COM */
   target?: string;
+  /** إعداد طابعة المطبخ على هذا الجهاز: inherit = من إعدادات الفرع، same = نفس طابعة الكاشير، agent = طابعة منفصلة */
+  kitchenMode?: 'inherit' | 'same' | 'agent';
+  /** هدف طابعة المطبخ عند اختيار طابعة منفصلة */
+  kitchenTarget?: string;
   width: 80 | 58;
   agentUrl: string;
 }

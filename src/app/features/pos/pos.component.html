@@ -1078,20 +1078,22 @@
           </div>
         </div>
         @if (printerSettings().mode === 'agent') {
-          <div class="group"><h3>البرنامج</h3>
-            <div class="agent-dl">
-              <a class="btn sm primary full" href="/downloads/PrintAgent.zip" download="MeCartPrintAgent.zip">
-                <i class="bi bi-download"></i> تحميل برنامج الطباعة (Windows)
-              </a>
-              <details class="agent-guide">
-                <summary><i class="bi bi-info-circle"></i> طريقة التشغيل والربط (مرة واحدة)</summary>
-                <ol>
-                  <li>فك الضغط وشغّل <strong>MeCartPrintAgent.exe</strong> (لو ظهر تحذير ويندوز اضغط <strong>More info</strong> ثم <strong>Run anyway</strong>).</li>
-                  <li>سيب الشباك الأسود مفتوح، ثم اضغط هنا <strong>«دوّر على البرنامج والطابعات»</strong> واختار الطابعة.</li>
-                  <li><strong>للتشغيل تلقائياً مع الويندوز:</strong> اضغط <code>Win + R</code> واكتب <code>shell:startup</code> وحط اختصار (Shortcut) للبرنامج جوه الفولدر.</li>
-                </ol>
-              </details>
-            </div>
+          <div class="group"><h3>طابعة الكاشير (الفواتير)</h3>
+            @if (!isDesktopApp) {
+              <div class="agent-dl">
+                <a class="btn sm primary full" href="/downloads/PrintAgent.zip" download="MeCartPrintAgent.zip">
+                  <i class="bi bi-download"></i> تحميل برنامج الطباعة (Windows)
+                </a>
+                <details class="agent-guide">
+                  <summary><i class="bi bi-info-circle"></i> طريقة التشغيل والربط (مرة واحدة)</summary>
+                  <ol>
+                    <li>فك الضغط وشغّل <strong>MeCartPrintAgent.exe</strong> (لو ظهر تحذير ويندوز اضغط <strong>More info</strong> ثم <strong>Run anyway</strong>).</li>
+                    <li>سيب الشباك الأسود مفتوح، ثم اضغط هنا <strong>«دوّر على البرنامج والطابعات»</strong> واختار الطابعة.</li>
+                    <li><strong>للتشغيل تلقائياً مع الويندوز:</strong> اضغط <code>Win + R</code> واكتب <code>shell:startup</code> وحط اختصار (Shortcut) للبرنامج جوه الفولدر.</li>
+                  </ol>
+                </details>
+              </div>
+            }
             <button class="btn full" [disabled]="agentChecking()" (click)="findAgent()">{{ agentChecking() ? 'بدوّر…' : 'دوّر على البرنامج والطابعات' }}</button>
             @if (agent(); as a) {
               @if (a.ok) {
@@ -1106,22 +1108,41 @@
                 <p class="error">البرنامج مش شغال على الجهاز ده. شغّله أو استخدم طابعة الجهاز.</p>
               }
             }
-            <label class="field"><span>أو اكتب عنوان الطابعة (IP للواي فاي، أو COM للبلوتوث)</span>
+            <label class="field"><span>أو اكتب عنوان طابعة الكاشير (IP للواي فاي، أو COM، أو اسم الطابعة)</span>
               <input type="text" dir="ltr" placeholder="192.168.1.50 أو COM5" [ngModel]="printerSettings().target" (ngModelChange)="updatePrinter({ target: $event })" />
             </label>
           </div>
         }
         <div class="group">
-          <h3>طابعة المطبخ</h3>
-          <p class="muted small">
-            @if (boot()?.branch?.kitchenPrinterMode === 'agent') { بون التجهيز بيروح لـ {{ boot()?.branch?.kitchenPrinterAddress }} (من إعدادات الفرع). }
-            @else { مفيش طابعة مطبخ منفصلة، بون التجهيز بيطلع من طابعة الجهاز. }
-          </p>
-          @if (boot()?.branch?.kitchenPrinterMode === 'agent') { <button class="btn" (click)="testPrint(boot()!.branch.kitchenPrinterAddress!)">تجربة طابعة المطبخ</button> }
+          <h3>طابعة المطبخ (بون التجهيز)</h3>
+          <div class="chips">
+            <button class="chip" [class.on]="!printerSettings().kitchenMode || printerSettings().kitchenMode === 'inherit'" (click)="updatePrinter({ kitchenMode: 'inherit' })">إعدادات الفرع</button>
+            <button class="chip" [class.on]="printerSettings().kitchenMode === 'same'" (click)="updatePrinter({ kitchenMode: 'same' })">نفس طابعة الكاشير</button>
+            <button class="chip" [class.on]="printerSettings().kitchenMode === 'agent'" (click)="updatePrinter({ kitchenMode: 'agent' })">طابعة منفصلة</button>
+          </div>
+          @if (!printerSettings().kitchenMode || printerSettings().kitchenMode === 'inherit') {
+            <p class="muted small">
+              @if (boot()?.branch?.kitchenPrinterMode === 'agent') { بون التجهيز بيروح لـ {{ boot()?.branch?.kitchenPrinterAddress }} (من إعدادات الفرع). }
+              @else { مفيش طابعة مطبخ منفصلة في إعدادات الفرع، بون التجهيز بيطلع من طابعة الكاشير. }
+            </p>
+          } @else if (printerSettings().kitchenMode === 'same') {
+            <p class="muted small">بون التجهيز هيطلع على نفس طابعة الكاشير.</p>
+          } @else {
+            @if (agent()?.ok && (agent()?.printers?.length || agent()?.ports?.length)) {
+              <div class="chips col">
+                @for (pr of agent()?.printers ?? []; track pr) { <button class="chip" [class.on]="printerSettings().kitchenTarget === pr" (click)="updatePrinter({ kitchenTarget: pr })">{{ pr }}</button> }
+                @for (pt of agent()?.ports ?? []; track pt) { <button class="chip" [class.on]="printerSettings().kitchenTarget === pt" (click)="updatePrinter({ kitchenTarget: pt })">{{ pt }} <small>بلوتوث/سيريال</small></button> }
+              </div>
+            }
+            <label class="field"><span>عنوان طابعة المطبخ (IP للواي فاي، أو COM، أو اسم الطابعة)</span>
+              <input type="text" dir="ltr" placeholder="192.168.1.51 أو COM6" [ngModel]="printerSettings().kitchenTarget" (ngModelChange)="updatePrinter({ kitchenTarget: $event })" />
+            </label>
+          }
+          <button class="btn" (click)="testPrint(resolvedKitchenTarget())"><i class="bi bi-printer"></i> تجربة طابعة المطبخ</button>
         </div>
       </div>
       <div class="sheet-foot two">
-        <button class="btn big" (click)="testPrint()">طباعة تجربة</button>
+        <button class="btn big" (click)="testPrint()">تجربة الكاشير</button>
         <button class="btn primary big" (click)="savePrinter()">حفظ</button>
       </div>
     </div>

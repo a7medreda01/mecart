@@ -1199,10 +1199,22 @@ export class PosComponent implements OnInit {
     if (res.error) this.flash(res.error, 'warn');
   }
 
-  /** هدف طابعة المطبخ: برنامج الطباعة لو الفرع محدد طابعة خارجية، غير كده طابعة الجهاز. */
+  /** هدف طابعة المطبخ: إعداد الجهاز أولاً، وإلا إعداد الفرع من لوحة التحكم. */
   private kitchenTarget(): string {
+    const ps = this.printer.settings;
+    if (ps.kitchenMode === 'agent' && ps.kitchenTarget?.trim()) return ps.kitchenTarget.trim();
+    if (ps.kitchenMode === 'same') return 'device';
     const br = this.boot()?.branch;
     return br?.kitchenPrinterMode === 'agent' && br.kitchenPrinterAddress ? br.kitchenPrinterAddress : 'device';
+  }
+
+  /** هدف طابعة المطبخ الحي داخل نافذة الإعدادات (للتجربة قبل الحفظ/الإغلاق). */
+  resolvedKitchenTarget(): string | undefined {
+    const ps = this.printerSettings();
+    if (ps.kitchenMode === 'agent' && ps.kitchenTarget?.trim()) return ps.kitchenTarget.trim();
+    if (ps.kitchenMode === 'same') return undefined;
+    const br = this.boot()?.branch;
+    return br?.kitchenPrinterMode === 'agent' && br.kitchenPrinterAddress ? br.kitchenPrinterAddress : undefined;
   }
 
   private markTable(tableId: number, orderId: number | null): void {
@@ -1759,6 +1771,9 @@ export class PosComponent implements OnInit {
     this.printerSettings.set(this.printer.settings);
     this.agent.set(null);
     this.panel.set('printer');
+    if (this.printerSettings().mode === 'agent' || this.isDesktopApp) {
+      void this.findAgent();
+    }
   }
 
   updatePrinter(patch: Partial<PrinterSettings>): void {
