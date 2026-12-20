@@ -46,6 +46,30 @@ export interface PosShift {
   openedByName: string;
 }
 
+export interface PosBusinessDay {
+  id: number;
+  businessDate: string;
+  openedAt: string;
+  openedByName: string;
+}
+
+export interface PosBusinessDaySummary {
+  shiftsCount: number;
+  openShiftsCount: number;
+  ordersCount: number;
+  cancelledCount: number;
+  totalSales: number;
+  cashTotal: number;
+  cardTotal: number;
+  onlineTotal: number;
+  deliveryFees: number;
+  driverDues: number;
+  totalCashDiff: number;
+  pendingOrders: number;
+  unsettledDrivers: number;
+  channels: { online: number; delivery: number; takeaway: number; dinein: number };
+}
+
 export interface PosUser { id: number; fullName: string; role: string; isManager: boolean; }
 
 export interface PosBootstrap {
@@ -78,6 +102,7 @@ export interface PosBootstrap {
     deliveryPricingMode: 'Zones' | 'Distance';
   };
   shift?: PosShift | null;
+  businessDay?: PosBusinessDay | null;
   menu: PosMenu;
   zones: PosZone[];
   drivers: PosDriverRef[];
@@ -164,6 +189,7 @@ export interface PosOrder {
   driverId?: number | null;
   driver?: string | null;
   driverPhone?: string | null;
+  outForDeliveryAt?: string | null;
   settled?: boolean;
   cashier?: string | null;
   notes?: string | null;

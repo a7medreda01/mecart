@@ -110,6 +110,11 @@
               <span class="live-timer-chip" [ngClass]="getTimerClass(ord.createdAt, ord.status)" title="الوقت المنقضي على الطلب">
                 <i class="bi bi-stopwatch"></i> {{ getElapsedTime(ord.createdAt) }}
               </span>
+              @if (ord.status === 'OutForDelivery' && ord.outForDeliveryAt) {
+                <span class="live-timer-chip" [ngClass]="getTimerClass(ord.outForDeliveryAt, ord.status)" title="مدة خروج الطلب للتوصيل">
+                  <i class="bi bi-scooter"></i> خرج منذ {{ getElapsedTime(ord.outForDeliveryAt) }}
+                </span>
+              }
               @if (ord.scheduledFor) {
                 <span class="scheduled-banner-chip" title="طلب مجدول لموعد لاحق">
                   <i class="bi bi-alarm-fill text-warning"></i>

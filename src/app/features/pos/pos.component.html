@@ -86,6 +86,16 @@
         <div class="brand-mark"><i class="bi bi-cash-stack"></i></div>
         <h1>فتح وردية</h1>
         <p class="muted">{{ user()?.fullName }} — الترقيم هيبدأ من 1.</p>
+        @if (!businessDay()) {
+          <div class="bday-banner">
+            <span><i class="bi bi-calendar-check"></i> لم يُفتح يوم العمل بعد لهذا الفرع</span>
+            <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="openBusinessDay()">فتح اليوم</button>
+          </div>
+        } @else {
+          <div class="bday-banner open">
+            <span><i class="bi bi-calendar-event"></i> يوم عمل #{{ businessDay()!.id }} ({{ businessDay()!.businessDate }})</span>
+          </div>
+        }
         <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
           <input type="number" inputmode="decimal" min="0" class="big-input" placeholder="0" [ngModel]="openingCash()" (ngModelChange)="openingCash.set(num($event))" (keyup.enter)="openShift()" />
         </label>
@@ -108,7 +118,7 @@
             </a>
           }
         </div>
-        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }</span>
+        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.id }} }</span>
       </div>
       <div class="status">
         <span class="net" [class.off]="!online()">{{ online() ? 'متصل' : 'أوفلاين' }}</span>
@@ -581,6 +591,9 @@
               <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
               @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
               @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              @if (deliveryElapsed(o); as el) {
+                <span class="oc-chip elapsed" [class.warn]="el.level === 'warn'" [class.late]="el.level === 'late'"><i class="bi bi-stopwatch"></i> {{ el.label }}</span>
+              }
               <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'shortTime' }}</span>
               @if (o.offline) { <span class="oc-chip warn"><i class="bi bi-wifi-off"></i> أوفلاين</span> }
             </div>
@@ -653,6 +666,9 @@
               <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
               @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
               @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              @if (deliveryElapsed(o); as el) {
+                <span class="oc-chip elapsed" [class.warn]="el.level === 'warn'" [class.late]="el.level === 'late'"><i class="bi bi-stopwatch"></i> {{ el.label }}</span>
+              }
               <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'short' }}</span>
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()">
@@ -1051,8 +1067,50 @@
         <input type="text" placeholder="ملاحظة (اختياري)" [ngModel]="closeNote()" (ngModelChange)="closeNote.set($event)" />
         @if (closeWarning() && !closeConfirmOpen()) { <p class="error">{{ closeWarning() }}</p> }
       </div>
-      <div class="sheet-foot">
+      <div class="sheet-foot bday-foot">
         <button class="btn primary big full" [disabled]="busy()" (click)="closeShift(false)">إغلاق وطباعة التقرير</button>
+        @if (user()?.isManager && businessDay()) {
+          <button type="button" class="btn ghost full" [disabled]="busy()" (click)="openDayClose()"><i class="bi bi-calendar-x"></i> غلق اليوم (Z-Report)</button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- غلق اليوم (Z-Report) -->
+  @if (panel() === 'day-close') {
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق اليوم">
+      <div class="sheet-head">
+        <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { — يوم #{{ businessDay()!.id }} }</h2>
+        <button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="sheet-body">
+        @if (daySummary(); as ds) {
+          <div class="sum">
+            <div class="row"><span>عدد الورديات</span><span>{{ ds.shiftsCount }}@if (ds.openShiftsCount > 0) { ({{ ds.openShiftsCount }} مفتوحة) }</span></div>
+            <div class="row"><span>عدد الطلبات</span><span>{{ ds.ordersCount }}</span></div>
+            <div class="row"><span>طلبات ملغية</span><span>{{ ds.cancelledCount }}</span></div>
+            <div class="row total"><span>إجمالي المبيعات</span><span>{{ ds.totalSales | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row"><span>كاش</span><span>{{ ds.cashTotal | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row"><span>بطاقة (POS)</span><span>{{ ds.cardTotal | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row"><span>أونلاين</span><span>{{ ds.onlineTotal | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row"><span>رسوم التوصيل</span><span>{{ ds.deliveryFees | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row"><span>مستحقات المناديب</span><span>{{ ds.driverDues | number:'1.0-2' }} {{ currency() }}</span></div>
+            <div class="row" [class.bad]="ds.totalCashDiff !== 0"><span>صافي فرق الدرج</span><span>{{ ds.totalCashDiff | number:'1.0-2' }} {{ currency() }}</span></div>
+          </div>
+          <input type="text" placeholder="ملاحظة إغلاق اليوم (اختياري)" [ngModel]="dayCloseNote()" (ngModelChange)="dayCloseNote.set($event)" />
+        } @else if (!dayCloseWarn()) {
+          <div class="spinner small"></div>
+        }
+        @if (dayCloseWarn()) { <p class="error">{{ dayCloseWarn() }}</p> }
+      </div>
+      <div class="sheet-foot bday-foot">
+        @if (daySummary() && !dayCloseForceNeeded()) {
+          <button type="button" class="btn primary big full" [disabled]="busy()" (click)="closeBusinessDay(false)">تأكيد غلق اليوم</button>
+        }
+        @if (dayCloseForceNeeded() && user()?.isManager) {
+          <button type="button" class="btn danger big full" [disabled]="busy()" (click)="closeBusinessDay(true)">تأكيد الإغلاق رغم التنبيهات</button>
+        }
+        <button type="button" class="btn ghost full" (click)="panel.set(null)">إلغاء</button>
       </div>
     </div>
   }

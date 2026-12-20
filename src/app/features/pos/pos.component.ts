@@ -14,7 +14,7 @@ import {
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
-type Panel = null | 'orders' | 'orders-search' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'order-view' | 'close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
+type Panel = null | 'orders' | 'orders-search' | 'drivers' | 'statement' | 'confirm-settle' | 'driver-logs' | 'order-view' | 'close' | 'day-close' | 'printer' | 'item' | 'cancel' | 'pay' | 'assign' | 'closed';
 type OrdersTab = 'delivery' | 'takeaway' | 'dinein';
 type DeliverySubTab = 'new' | 'preparing' | 'ontheway';
 type OrdersScope = 'shift' | 'active' | 'tables' | 'online';
@@ -188,6 +188,84 @@ export class PosComponent implements OnInit {
   readonly summary = signal<PosShiftSummary | null>(null);
   readonly countedCash = signal<number | null>(null);
   readonly denoms = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
+
+  // ===== يوم العمل (فتح / غلق اليوم) =====
+  readonly businessDay = signal<{ id: number; businessDate: string; openedAt: string; openedByName: string } | null>(null);
+  readonly daySummary = signal<any | null>(null);
+  readonly dayCloseNote = signal('');
+  readonly dayCloseWarn = signal('');
+  readonly dayCloseForceNeeded = signal(false);
+
+  /** حساب مدة خروج طلب الدليفري مع المندوب بشكل حي */
+  deliveryElapsed(o: PosOrder): { label: string; level: 'ok' | 'warn' | 'late' } | null {
+    if (o.ch !== 'delivery' || o.st !== 6 || !o.outForDeliveryAt) return null;
+    const raw = o.outForDeliveryAt.trim();
+    const hasTz = raw.endsWith('Z') || /[+-]\d{2}:?\d{2}$/.test(raw);
+    const outMs = new Date(hasTz ? raw : raw + 'Z').getTime();
+    if (!Number.isFinite(outMs)) return null;
+    const mins = Math.max(0, Math.floor((this.clockMs() - outMs) / 60_000));
+    const level: 'ok' | 'warn' | 'late' = mins >= 45 ? 'late' : mins >= 30 ? 'warn' : 'ok';
+    if (mins < 1) return { label: 'خرج الآن', level };
+    if (mins < 60) return { label: `خرج منذ ${mins} د`, level };
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return { label: m > 0 ? `خرج منذ ${h} س ${m} د` : `خرج منذ ${h} س`, level };
+  }
+
+  async openBusinessDay(): Promise<void> {
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.post<{ id: number; businessDate: string; openedAt: string; openedByName: string }>('business-day/open', {}));
+      this.businessDay.set(res);
+      this.flash('تم فتح يوم العمل بنجاح.', 'ok');
+    } catch (e: any) {
+      this.flash(e?.message || 'تعذر فتح يوم العمل.', 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async openDayClose(): Promise<void> {
+    this.dayCloseWarn.set('');
+    this.dayCloseNote.set('');
+    this.dayCloseForceNeeded.set(false);
+    this.daySummary.set(null);
+    this.panel.set('day-close');
+    try {
+      const res = await firstValueFrom(this.api.get<{ day: { id: number; businessDate: string; openedAt: string; openedByName: string }; summary: any } | null>('business-day'));
+      if (!res?.day) {
+        this.businessDay.set(null);
+        this.dayCloseWarn.set('لا يوجد يوم عمل مفتوح حالياً.');
+        return;
+      }
+      this.businessDay.set(res.day);
+      this.daySummary.set(res.summary);
+    } catch (e: any) {
+      this.dayCloseWarn.set(e?.message || 'تعذر تحميل ملخص اليوم.');
+    }
+  }
+
+  async closeBusinessDay(force = false): Promise<void> {
+    this.busy.set(true);
+    this.dayCloseWarn.set('');
+    try {
+      await firstValueFrom(this.api.post<any>('business-day/close', { note: this.dayCloseNote() || null, force }));
+      this.businessDay.set(null);
+      this.daySummary.set(null);
+      this.dayCloseForceNeeded.set(false);
+      this.panel.set(null);
+      this.flash('تم إغلاق يوم العمل وإصدار التقرير بنجاح.', 'ok');
+    } catch (e: any) {
+      if (e?.code === 'pending') {
+        this.dayCloseWarn.set(e?.message || 'توجد عناصر مفتوحة قبل إغلاق اليوم.');
+        this.dayCloseForceNeeded.set(true);
+      } else {
+        this.dayCloseWarn.set(e?.message || 'تعذر إغلاق يوم العمل.');
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
   readonly denomCounts = signal<Record<string, number | undefined>>({});
   readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
   readonly revealExpected = signal(false);
@@ -430,6 +508,7 @@ export class PosComponent implements OnInit {
       const data = await firstValueFrom(this.api.get<PosBootstrap>('bootstrap'));
       this.online.set(true);
       this.boot.set(data);
+      this.businessDay.set(data.businessDay ?? null);
       await this.store.saveBootstrap(data);
       this.afterBoot();
       this.realtime.start(() => this.onRealtime());
