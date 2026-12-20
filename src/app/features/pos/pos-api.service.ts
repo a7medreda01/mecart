@@ -43,10 +43,23 @@ export class PosApiService {
     try { value ? localStorage.setItem(storeKey('token'), value) : localStorage.removeItem(storeKey('token')); } catch { /* التخزين مقفول */ }
   }
 
+  get joinedShiftId(): number | null {
+    try {
+      const raw = localStorage.getItem(storeKey('shift'));
+      const n = raw ? Number(raw) : NaN;
+      return Number.isFinite(n) && n > 0 ? n : null;
+    } catch { return null; }
+  }
+  set joinedShiftId(value: number | null) {
+    try { value ? localStorage.setItem(storeKey('shift'), String(value)) : localStorage.removeItem(storeKey('shift')); } catch { /* التخزين مقفول */ }
+  }
+
   private headers(bearer?: string | null): HttpHeaders {
     let h = new HttpHeaders();
     const device = this.deviceKey;
     if (device) h = h.set('X-Pos-Device', device);
+    const shift = this.joinedShiftId;
+    if (shift) h = h.set('X-Pos-Shift', String(shift));
     const token = bearer ?? this.token;
     if (token) h = h.set('Authorization', `Bearer ${token}`);
     return h;

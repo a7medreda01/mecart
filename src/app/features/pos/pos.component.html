@@ -96,6 +96,21 @@
             <span><i class="bi bi-calendar-event"></i> يوم عمل #{{ businessDay()!.displayNo ?? businessDay()!.id }} ({{ businessDay()!.businessDate }})</span>
           </div>
         }
+        @if (openBranchShifts().length > 0) {
+          <div class="open-shifts-pick">
+            <div class="osp-title"><i class="bi bi-people"></i> ورديات مفتوحة حالياً في الفرع:</div>
+            @for (os of openBranchShifts(); track os.id) {
+              <div class="osp-row">
+                <div class="osp-info">
+                  <strong>وردية {{ os.displayNo ?? os.id }}</strong>
+                  <span>{{ os.openedByName }} · {{ os.openedAt | date:'shortTime' }}</span>
+                </div>
+                <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="joinShift(os.id)">دخول</button>
+              </div>
+            }
+          </div>
+          <div class="osp-divider"><span>أو افتح وردية جديدة (درج منفصل)</span></div>
+        }
         <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
           <input type="number" inputmode="decimal" min="0" class="big-input" placeholder="0" [ngModel]="openingCash()" (ngModelChange)="openingCash.set(num($event))" (keyup.enter)="openShift()" />
         </label>

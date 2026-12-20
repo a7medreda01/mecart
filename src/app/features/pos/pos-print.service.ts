@@ -127,21 +127,26 @@ export class PosPrintService {
 
   /** إيصال التجهيز للمطبخ بتصميم واضح وسريع القراءة. */
   kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false, currency = ''): ReceiptBlock[] {
+    const itemsList = lines ?? o.lines ?? [];
+    const totalQty = itemsList.reduce((sum, l) => sum + (l.q || 1), 0);
     const blocks: ReceiptBlock[] = [
-      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'إيصال تجهيز للمطبخ'), size: 'm', bold: true, align: 'c', invert: true },
-      { k: 'gap' },
+      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'm', bold: true, align: 'c', invert: true },
       { k: 't', text: `${this.header(o)}  ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
-      { k: 'row', r: this.time(o.at), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
+      { k: 'row', r: o.cashier ? `الكاشير: ${o.cashier}` : '', l: this.time(o.at), size: 's' }
     ];
     if (o.scheduledFor) {
-      blocks.push({ k: 'gap' }, { k: 't', text: `⏰ مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c', invert: true });
+      blocks.push({ k: 't', text: `⏰ مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c', invert: true });
     }
     blocks.push(
       { k: 'hr' },
-      ...this.lineBlocks(lines ?? o.lines ?? [], false, currency, true)
+      ...this.lineBlocks(itemsList, false, currency, true)
     );
     if (o.total > 0) {
-      blocks.push({ k: 'hr' }, { k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' });
+      blocks.push(
+        { k: 'hr' },
+        { k: 'row', r: `عدد الأصناف: ${totalQty}`, l: '', size: 's' },
+        { k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' }
+      );
     }
     if (o.notes) blocks.push({ k: 'gap' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
     return blocks;
@@ -371,7 +376,7 @@ export class PosPrintService {
           const prepHtml = b.prep ? `<div class="ki-prep">▶ ${this.esc(b.prep)}</div>` : '';
           const modsHtml = (b.mods || []).map(m => `<div class="ki-mod">+ ${this.esc(m)}</div>`).join('');
           const noteHtml = b.note ? `<div class="ki-note">★ ملاحظة: ${this.esc(b.note)}</div>` : '';
-          return `<div class="ki"><div class="ki-top"><span class="ki-name">${this.esc(b.title)}</span>${priceHtml}</div><div class="ki-meta"><span class="ki-qty">${this.esc(b.qty)}</span></div>${prepHtml}${modsHtml}${noteHtml}</div>`;
+          return `<div class="ki"><div class="ki-top"><span class="ki-main"><span class="ki-qty">${this.esc(b.qty)}</span><span class="ki-name">${this.esc(b.title)}</span></span>${priceHtml}</div>${prepHtml}${modsHtml}${noteHtml}</div>`;
         }
         case 'tbl': {
           const h = b.headers ?? ['الصنف', 'الكمية', 'السعر', 'الإجمالي'];
@@ -403,15 +408,15 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .rc-tbl .c-it{text-align:right;width:44%}
 .rc-tbl .c-n{text-align:center;white-space:nowrap;direction:ltr}
 .rc-tbl .sub{font-size:10px;color:#333;margin-top:1px}
-.ki{border:1.5px solid #000;border-radius:4px;padding:6px 8px;margin:5px 0;page-break-inside:avoid}
-.ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-.ki-name{font-size:15.5px;font-weight:700;line-height:1.3}
-.ki-price{font-size:14px;font-weight:700;white-space:nowrap;direction:ltr}
-.ki-meta{display:flex;align-items:center;gap:6px;margin-top:4px;margin-bottom:2px}
-.ki-qty{background:#000;color:#fff;border:1.5px solid #000;font-size:12.5px;font-weight:700;padding:1.5px 7px;border-radius:3px;white-space:nowrap}
-.ki-prep{font-size:13.5px;font-weight:700;margin-top:4px;border-right:3px solid #000;padding-right:5px}
-.ki-mod{font-size:12.5px;margin-top:2px;padding-right:6px}
-.ki-note{font-size:13px;font-weight:700;margin-top:3px;padding:2px 5px;border:1px dashed #000}
+.ki{border-bottom:1px dotted #666;padding:6px 2px;margin:0;page-break-inside:avoid}
+.ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ki-main{display:flex;align-items:baseline;gap:7px;min-width:0}
+.ki-name{font-size:15px;font-weight:700;line-height:1.3}
+.ki-price{font-size:13.5px;font-weight:700;white-space:nowrap;direction:ltr}
+.ki-qty{background:#000;color:#fff;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap;direction:ltr;flex-shrink:0}
+.ki-prep{font-size:12.5px;font-weight:700;margin-top:3px;margin-right:34px;border-right:2.5px solid #000;padding-right:5px}
+.ki-mod{font-size:12px;margin-top:2px;margin-right:34px;padding-right:6px}
+.ki-note{font-size:12px;font-weight:700;margin-top:3px;margin-right:34px;padding:2px 5px;border:1px dashed #000}
 hr{border:0;border-top:1px dashed #000;margin:5px 0}
 .gap{height:8px}
 </style></head><body>${body}</body></html>`;
@@ -498,57 +503,63 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
         });
         y += lh * lines.length;
       } else if (b.k === 'kitem') {
-        const fTitle = font('l', true);
+        const fTitle = font('m', true);
         const fPrice = font('m', true);
         const fQty = font('s', true);
-        const fSub = font('m', true);
+        const fSub = font('s', true);
         mctx.font = fPrice.css;
         const priceW = b.price ? mctx.measureText(b.price).width + 14 : 0;
-        mctx.font = fTitle.css;
-        const titleLines = wrap(b.title, inner - priceW - 20);
         mctx.font = fQty.css;
-        const qtyW = mctx.measureText(b.qty).width + 18;
-        const lhT = Math.round(fTitle.px * 1.25);
-        const qtyH = fQty.px + 10;
+        const qtyW = mctx.measureText(b.qty).width + 16;
+        mctx.font = fTitle.css;
+        const titleLines = wrap(b.title, Math.max(120, inner - priceW - qtyW - 18));
+        const lhT = Math.round(fTitle.px * 1.3);
+        const qtyH = fQty.px + 8;
         const lhS = Math.round(fSub.px * 1.3);
         const extraLines: { txt: string; bold: boolean; box?: boolean }[] = [];
         if (b.prep) extraLines.push({ txt: `▶ ${b.prep}`, bold: true });
         for (const m of b.mods || []) extraLines.push({ txt: `+ ${m}`, bold: false });
         if (b.note) extraLines.push({ txt: `★ ملاحظة: ${b.note}`, bold: true, box: true });
-        const boxH = 10 + lhT * titleLines.length + 6 + qtyH + 6 + extraLines.length * (lhS + 4) + 8;
+        const rowH = 8 + Math.max(lhT * titleLines.length, qtyH) + (extraLines.length ? 4 + extraLines.length * (lhS + 3) : 0) + 10;
         const top = y;
         draws.push({
-          y: top, h: boxH, fn: (ctx, at) => {
-            ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-            ctx.strokeRect(pad, at, inner, boxH);
-            // top row: title on right + price on left
+          y: top, h: rowH, fn: (ctx, at) => {
+            // qty badge inline on right
+            const qx = W - pad - qtyW;
+            const qy = at + 7;
+            ctx.fillStyle = '#000';
+            ctx.fillRect(qx, qy, qtyW, qtyH);
+            ctx.fillStyle = '#fff'; ctx.font = fQty.css;
+            ctx.direction = 'ltr'; ctx.textAlign = 'center';
+            ctx.fillText(b.qty, qx + qtyW / 2, qy + fQty.px + 1);
+            // title beside qty badge
             ctx.fillStyle = '#000'; ctx.font = fTitle.css; ctx.direction = 'rtl'; ctx.textAlign = 'right';
-            titleLines.forEach((ln, idx) => ctx.fillText(ln, W - pad - 10, at + 8 + fTitle.px + idx * lhT));
+            titleLines.forEach((ln, idx) => ctx.fillText(ln, qx - 10, at + 8 + fTitle.px + idx * lhT));
+            // price on left
             if (b.price) {
               ctx.font = fPrice.css; ctx.direction = 'ltr'; ctx.textAlign = 'left';
-              ctx.fillText(b.price, pad + 10, at + 8 + fPrice.px + 2);
+              ctx.fillText(b.price, pad, at + 8 + fPrice.px);
             }
-            // second row: qty badge on right
-            const qy = at + 10 + lhT * titleLines.length + 4;
-            ctx.fillStyle = '#000';
-            ctx.fillRect(W - pad - 10 - qtyW, qy, qtyW, qtyH);
-            ctx.fillStyle = '#fff'; ctx.font = fQty.css;
-            ctx.direction = 'rtl'; ctx.textAlign = 'center';
-            ctx.fillText(b.qty, W - pad - 10 - qtyW / 2, qy + fQty.px + 2);
-            // extras
-            let cy = qy + qtyH + 8;
-            ctx.fillStyle = '#000'; ctx.direction = 'rtl'; ctx.textAlign = 'right';
-            for (const ex of extraLines) {
-              ctx.font = font('m', ex.bold).css;
-              if (ex.box) {
-                ctx.setLineDash([4, 3]); ctx.strokeRect(pad + 10, cy, inner - 20, lhS); ctx.setLineDash([]);
+            // extras indented under title
+            if (extraLines.length) {
+              let cy = at + 8 + Math.max(lhT * titleLines.length, qtyH) + 5;
+              ctx.fillStyle = '#000'; ctx.direction = 'rtl'; ctx.textAlign = 'right';
+              for (const ex of extraLines) {
+                ctx.font = font('s', ex.bold).css;
+                if (ex.box) {
+                  ctx.setLineDash([4, 3]); ctx.strokeRect(pad, cy, inner - qtyW - 10, lhS); ctx.setLineDash([]);
+                }
+                ctx.fillText(ex.txt, qx - 10, cy + fSub.px - 2);
+                cy += lhS + 3;
               }
-              ctx.fillText(ex.txt, W - pad - 12, cy + fSub.px - 2);
-              cy += lhS + 4;
             }
+            // clean dotted separator
+            ctx.strokeStyle = '#666'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(pad, at + rowH - 2); ctx.lineTo(W - pad, at + rowH - 2); ctx.stroke();
+            ctx.setLineDash([]);
           }
         });
-        y += boxH + 8;
+        y += rowH;
       } else if (b.k === 'tbl') {
         const fH = font('s', true);
         const fR = font('s', false);

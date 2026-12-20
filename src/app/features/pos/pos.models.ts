@@ -35,6 +35,15 @@ export interface PosZone { id: number; n: string; fee: number; pid?: number | nu
 export interface PosDriverRef { id: number; n: string; ph: string; }
 export interface PosTable { id: number; n: string; s: number; order?: number | null; hall?: string | null; at?: string | null; total?: number | null; bill?: boolean; }
 
+export interface PosOpenBranchShift {
+  id: number;
+  displayNo?: number;
+  openedAt: string;
+  openedByName: string;
+  openingCash: number;
+  deviceId: number;
+}
+
 export interface PosShift {
   id: number;
   displayNo?: number;
@@ -104,6 +113,7 @@ export interface PosBootstrap {
     deliveryPricingMode: 'Zones' | 'Distance';
   };
   shift?: PosShift | null;
+  openBranchShifts?: PosOpenBranchShift[];
   businessDay?: PosBusinessDay | null;
   menu: PosMenu;
   zones: PosZone[];

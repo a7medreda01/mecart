@@ -198,6 +198,7 @@ export class PosComponent implements OnInit {
 
   // ===== يوم العمل (فتح / غلق اليوم) =====
   readonly businessDay = signal<{ id: number; displayNo?: number; businessDate: string; openedAt: string; openedByName: string } | null>(null);
+  readonly openBranchShifts = signal<{ id: number; displayNo?: number; openedAt: string; openedByName: string; openingCash: number; deviceId: number }[]>([]);
   readonly daySummary = signal<any | null>(null);
   readonly dayCloseNote = signal('');
   readonly dayCloseWarn = signal('');
@@ -516,6 +517,10 @@ export class PosComponent implements OnInit {
       this.online.set(true);
       this.boot.set(data);
       this.businessDay.set(data.businessDay ?? null);
+      this.openBranchShifts.set(data.openBranchShifts ?? []);
+      if (!data.shift && this.api.joinedShiftId) {
+        this.api.joinedShiftId = null;
+      }
       await this.store.saveBootstrap(data);
       this.afterBoot();
       this.realtime.start(() => this.onRealtime());
@@ -637,6 +642,7 @@ export class PosComponent implements OnInit {
     this.realtime.stop();
     try { await firstValueFrom(this.api.post('logout', {})); } catch { /* حتى لو مفيش نت */ }
     this.api.token = null;
+    this.api.joinedShiftId = null;
     this.boot.set(null);
     this.clearCart();
     this.panel.set(null);
@@ -651,6 +657,7 @@ export class PosComponent implements OnInit {
     if (cash < 0) { this.flash('المبلغ مش مظبوط.', 'err'); return; }
     this.busy.set(true);
     try {
+      this.api.joinedShiftId = null;
       const shift = await firstValueFrom(this.api.post<any>('shift/open', { openingCash: cash }));
       if (shift?.businessDay) this.businessDay.set(shift.businessDay);
       this.boot.update(b => b ? { ...b, shift, businessDay: shift?.businessDay ?? b.businessDay } : b);
@@ -658,6 +665,24 @@ export class PosComponent implements OnInit {
       this.openingCash.set(null);
       this.view.set('sell');
       this.flash('الوردية اتفتحت. الترقيم بيبدأ من 1.', 'ok');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async joinShift(shiftId: number): Promise<void> {
+    this.busy.set(true);
+    try {
+      const shift = await firstValueFrom(this.api.post<any>('shift/join', { shiftId }));
+      this.api.joinedShiftId = shift.id;
+      if (shift?.businessDay) this.businessDay.set(shift.businessDay);
+      this.boot.update(b => b ? { ...b, shift, businessDay: shift?.businessDay ?? b.businessDay } : b);
+      await this.store.saveBootstrap(this.boot()!);
+      this.openingCash.set(null);
+      this.view.set('sell');
+      this.flash(`تم الدخول إلى وردية ${shift.displayNo ?? shift.id}.`, 'ok');
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
