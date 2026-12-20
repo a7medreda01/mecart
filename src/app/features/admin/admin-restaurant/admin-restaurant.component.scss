@@ -50,7 +50,24 @@ input:focus-visible, select:focus-visible { outline: none; border-color: var(--p
   &::-webkit-scrollbar { height: 4px; } }
 .rtab { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line-2); background: var(--surface); font-weight: 700; color: var(--ink-2); font-size: 14px;
   .bi { font-size: 1.1em; }
-  &.on { background: var(--grad); border: 0; color: #fff; box-shadow: 0 6px 14px rgba(14,143,130,.28); } }
+  &.on { background: var(--grad); border: 0; color: #fff; box-shadow: 0 6px 14px rgba(14,143,130,.28); }
+  &.pos-launch {
+    margin-inline-start: auto;
+    text-decoration: none;
+    background: var(--grad);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(14, 143, 130, 0.25);
+    transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+    &:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(14, 143, 130, 0.32);
+    }
+    .pos-ext { font-size: 12px; opacity: 0.85; }
+  }
+}
 
 .pane { animation: fade .2s ease; &.narrow { max-width: 640px; } }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } }

@@ -28,6 +28,7 @@ export class AdminRestaurantComponent implements OnInit {
 
   readonly tab = signal<Tab>('dashboard');
   readonly busy = signal(false);
+  readonly posUrl = signal<string>('/pos');
   readonly modules = computed(() => this.auth.currentAdmin()?.modules ?? []);
   has(m: string): boolean { return this.modules().includes(m); }
 
@@ -69,7 +70,26 @@ export class AdminRestaurantComponent implements OnInit {
   readonly settlements = signal<any[]>([]);
   readonly modalError = signal('');
 
-  ngOnInit(): void { void this.loadDashboard(); void this.loadBranches(); }
+  ngOnInit(): void { void this.loadDashboard(); void this.loadBranches(); void this.loadPosUrl(); }
+
+  private async loadPosUrl(): Promise<void> {
+    try {
+      const res = await firstValueFrom(
+        this.api.get<{ server?: { subdomain?: string | null; customDomain?: string | null } }>('admin/workspace-status')
+      );
+      const customDomain = (res?.server?.customDomain || '').trim();
+      const subdomain = (res?.server?.subdomain || '').trim();
+      if (customDomain) {
+        const clean = customDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        this.posUrl.set(`https://${clean}/pos`);
+      } else if (subdomain) {
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        this.posUrl.set(isLocal ? `/pos?tenant=${encodeURIComponent(subdomain)}` : `https://${subdomain}.mecart.app/pos`);
+      }
+    } catch {
+      // Keep default '/pos' fallback silently
+    }
+  }
 
   async setTab(t: Tab): Promise<void> {
     this.tab.set(t);

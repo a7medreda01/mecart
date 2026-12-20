@@ -3,6 +3,11 @@
     @for (t of tabs(); track t.key) {
       <button class="rtab" [class.on]="tab() === t.key" (click)="setTab(t.key)"><i class="bi" [ngClass]="t.icon"></i><span>{{ t.label }}</span></button>
     }
+    <a class="rtab pos-launch" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
+      <i class="bi bi-display"></i>
+      <span>دخول شاشة البيع (POS)</span>
+      <i class="bi bi-box-arrow-up-left pos-ext"></i>
+    </a>
   </nav>
 
   <!-- ===================== لوحة المالك ===================== -->
