@@ -596,7 +596,22 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
           });
           y += rowH;
         }
-      } else {
+      } else if (b.k === 'qr') {
+        const label = b.label || 'فاتورة إلكترونية متوافقة مع الزكاة والضريبة';
+        const f = font('s', false);
+        const lh = Math.round(f.px * 1.4);
+        const totalH = lh + 12;
+        draws.push({
+          y, h: totalH, fn: (ctx, at) => {
+            ctx.font = f.css;
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#000';
+            ctx.fillText(label, W / 2, at + f.px + 4);
+          }
+        });
+        y += totalH;
+      } else if (b.k === 't') {
         const f = font(b.size, b.bold);
         mctx.font = f.css;
         const lines = wrap(b.text, inner);
