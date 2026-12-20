@@ -475,7 +475,21 @@
             <span class="modal-subtitle text-muted small d-block">{{ languageService.text('تفاصيل الطلب', 'Order Details') }}</span>
             <h3 class="modal-title mb-0" dir="ltr">#{{ selectedOrder()!.orderNumber }}</h3>
           </div>
-          <button class="btn-close-modal" (click)="closeOrderDetails()" type="button" [attr.aria-label]="languageService.text('إغلاق', 'Close')">✕</button>
+          <div class="modal-header-actions">
+            @if (selectedOrder()!.publicTrackingToken) {
+              <button
+                class="btn-refresh-order"
+                type="button"
+                [disabled]="isRefreshingOrder()"
+                (click)="refreshSelectedOrder(false)"
+                [attr.aria-label]="languageService.text('تحديث حالة الطلب', 'Refresh order status')"
+                [title]="languageService.text('تحديث', 'Refresh')"
+              >
+                <i class="bi bi-arrow-clockwise" [class.order-spin]="isRefreshingOrder()"></i>
+              </button>
+            }
+            <button class="btn-close-modal" (click)="closeOrderDetails()" type="button" [attr.aria-label]="languageService.text('إغلاق', 'Close')">✕</button>
+          </div>
         </div>
 
         <div class="modal-body py-3">

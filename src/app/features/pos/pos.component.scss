@@ -180,7 +180,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
   &.err { background: var(--danger-soft); color: var(--danger); &::before { content: "\F623"; } } }
 .tb {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 12px; border-radius: 9px;
-  border: 1px solid #e2e8f0; background: #fff; font-weight: 700; font-size: 13px; position: relative; color: #334155;
+  border: 1px solid #e2e8f0; background: #fff; font-weight: 700; font-size: 13px; position: relative; color: #334155; text-decoration: none;
   transition: background-color .14s, border-color .14s, color .14s;
   .bi { font-size: 14px; }
   &:hover { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }

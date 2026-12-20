@@ -118,8 +118,11 @@
       <nav class="actions">
         <button class="tb" (click)="openOrders('delivery')"><i class="bi bi-receipt"></i><span>الطلبات</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
         @if (b.modules.drivers && b.channels.includes('delivery') && user()?.role !== 'Waiter') { <button class="tb" (click)="openDrivers()"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
-        <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة"><i class="bi bi-printer"></i></button>
-        @if (user()?.isManager) { <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>تقفيل</span></button> }
+        <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة" title="الطابعة"><i class="bi bi-printer"></i></button>
+        @if (user()?.isManager) {
+          <a class="tb icon-only" href="/admin" aria-label="لوحة التحكم" title="لوحة التحكم"><i class="bi bi-gear"></i></a>
+          <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>تقفيل</span></button>
+        }
         <button class="tb danger-ghost" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>خروج</span></button>
       </nav>
     </header>

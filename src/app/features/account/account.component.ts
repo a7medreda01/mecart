@@ -107,6 +107,8 @@ export class AccountComponent implements OnInit, OnDestroy {
   customerOrders = signal<Order[]>([]);
   isLoadingOrders = signal<boolean>(false);
   selectedOrder = signal<Order | null>(null);
+  isRefreshingOrder = signal<boolean>(false);
+  private orderRefreshTimer?: any;
 
   // OTP Login Flow
   phoneNumber: string = '';
@@ -158,6 +160,7 @@ export class AccountComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.guestRequests?.unsubscribe();
+    this.stopOrderAutoRefresh();
     if (this.resendTimer) clearInterval(this.resendTimer);
     if (this.resolveTimer) clearTimeout(this.resolveTimer);
   }
@@ -330,12 +333,62 @@ export class AccountComponent implements OnInit, OnDestroy {
       : { label: this.languageService.text('دفع عند الاستلام', 'Cash on Delivery'), icon: 'bi-cash-stack', cssClass: 'cod' };
   }
 
+  private startOrderAutoRefresh() {
+    this.stopOrderAutoRefresh();
+    if (typeof window === 'undefined') return;
+    this.orderRefreshTimer = setInterval(() => {
+      const ord = this.selectedOrder();
+      if (!ord || !ord.publicTrackingToken) {
+        this.stopOrderAutoRefresh();
+        return;
+      }
+      if (ord.status === 'Completed' || ord.status === 'Cancelled' || ord.status === 'Rejected') {
+        this.stopOrderAutoRefresh();
+        return;
+      }
+      if (typeof document !== 'undefined' && document.hidden) return;
+      this.refreshSelectedOrder(true);
+    }, 15_000);
+  }
+
+  private stopOrderAutoRefresh() {
+    if (this.orderRefreshTimer) {
+      clearInterval(this.orderRefreshTimer);
+      this.orderRefreshTimer = undefined;
+    }
+  }
+
+  refreshSelectedOrder(silent = false) {
+    const ord = this.selectedOrder();
+    if (!ord?.publicTrackingToken || this.isRefreshingOrder()) return;
+    this.isRefreshingOrder.set(true);
+    this.orderService.getOrderByTrackingToken(ord.publicTrackingToken).subscribe({
+      next: (fresh) => {
+        this.isRefreshingOrder.set(false);
+        if (fresh) {
+          this.selectedOrder.set(fresh);
+          this.guestOrderList.update(list => list.map(o => o.id === fresh.id ? fresh : o));
+          this.customerOrders.update(list => list.map(o => o.id === fresh.id ? fresh : o));
+          if (fresh.status === 'Completed' || fresh.status === 'Cancelled' || fresh.status === 'Rejected') {
+            this.stopOrderAutoRefresh();
+          }
+        }
+      },
+      error: () => {
+        this.isRefreshingOrder.set(false);
+        if (!silent) this.toast.error(this.languageService.text('تعذر تحديث حالة الطلب.', 'Could not refresh order status.'));
+      }
+    });
+  }
+
   closeOrderDetails() {
+    this.stopOrderAutoRefresh();
     this.selectedOrder.set(null);
   }
 
   openOrderDetails(order: Order) {
     this.selectedOrder.set(order);
+    this.startOrderAutoRefresh();
   }
 
   handleRouteTracking() {
@@ -370,8 +423,19 @@ export class AccountComponent implements OnInit, OnDestroy {
         this.isLoadingOrders.set(false);
         if (order) {
           this.selectedOrder.set(order);
-          this.router.navigate(['/account'],{queryParams:{track:null,token:null,order:null,orderId:null,orderNumber:null},queryParamsHandling:'merge',replaceUrl:true});
-          if(!this.authService.currentCustomer()){this.guestOrders.remember(token);this.loadGuestOrders();}
+          this.startOrderAutoRefresh();
+          const hasRouteToken = !!this.route.snapshot.paramMap.get('token');
+          if (!hasRouteToken) {
+            this.router.navigate([], {
+              queryParams: { track: null, token: null, order: null, orderId: null, orderNumber: null },
+              queryParamsHandling: 'merge',
+              replaceUrl: true
+            });
+          }
+          if (!this.authService.currentCustomer()) {
+            this.guestOrders.remember(token);
+            this.loadGuestOrders();
+          }
           if (order.customerPhone && !this.phoneNumber) {
             this.phoneNumber = order.customerPhone;
           }
@@ -391,6 +455,7 @@ export class AccountComponent implements OnInit, OnDestroy {
         this.isLoadingOrders.set(false);
         if (order) {
           this.selectedOrder.set(order);
+          this.startOrderAutoRefresh();
         }
       },
       error: () => {
