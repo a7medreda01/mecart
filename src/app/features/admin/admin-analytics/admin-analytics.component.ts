@@ -71,14 +71,47 @@ export class AdminAnalyticsComponent implements OnInit {
     }).sort((a, b) => b.total - a.total);
   });
 
-  readonly maxHourTotal = computed(() => {
-    const list: any[] = this.posDash()?.byHour ?? [];
-    return Math.max(1, ...list.map(x => Number(x.total || 0)));
+  readonly channelTotal = computed(() =>
+    this.channelRows().reduce((s, r) => s + Number(r.total || 0), 0)
+  );
+
+  readonly channelTotalCount = computed(() =>
+    this.channelRows().reduce((s, r) => s + Number(r.count || 0), 0)
+  );
+
+  readonly channelDonutGradient = computed<string>(() => {
+    const rows = this.channelRows();
+    const total = this.channelTotal();
+    if (!rows.length || total <= 0) return 'conic-gradient(#e2e8f0 0deg 360deg)';
+    let acc = 0;
+    const stops: string[] = [];
+    rows.forEach((r, idx) => {
+      const share = (r.total / total) * 100;
+      const start = acc;
+      const end = idx === rows.length - 1 ? 100 : acc + share;
+      const gap = rows.length > 1 ? 0.6 : 0;
+      stops.push(`${r.color} ${start.toFixed(2)}% ${Math.max(start, end - gap).toFixed(2)}%`);
+      if (gap > 0) stops.push(`#ffffff ${Math.max(start, end - gap).toFixed(2)}% ${end.toFixed(2)}%`);
+      acc = end;
+    });
+    return `conic-gradient(${stops.join(', ')})`;
   });
 
   readonly maxTopItemTotal = computed(() => {
     const list: any[] = this.posDash()?.topItems ?? [];
     return Math.max(1, ...list.map(x => Number(x.total || 0)));
+  });
+
+  readonly maxSoldRevenue = computed<number>(() => {
+    const list = this.salesReport()?.topSellingProducts;
+    if (!list || list.length === 0) return 1;
+    return Math.max(...list.map(p => Number(p.totalRevenue || 0)), 1);
+  });
+
+  readonly totalSoldRevenue = computed<number>(() => {
+    const list = this.salesReport()?.topSellingProducts;
+    if (!list || list.length === 0) return 1;
+    return Math.max(1, list.reduce((s, p) => s + Number(p.totalRevenue || 0), 0));
   });
 
   maxSoldQuantity = computed<number>(() => {

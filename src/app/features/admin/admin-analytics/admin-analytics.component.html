@@ -160,61 +160,73 @@
           }
         </div>
 
-        <!-- Sales by Channel -->
+        <!-- Sales by Channel (Donut Chart + Breakdown) -->
         <div class="pbi-card">
           <div class="pbi-card-head">
-            <h3><i class="bi bi-diagram-3"></i> المبيعات حسب القناة</h3>
+            <h3><i class="bi bi-pie-chart"></i> المبيعات حسب القناة</h3>
+            @if (channelRows().length) {
+              <span class="adm-count-pill">{{ channelTotalCount() }} طلب</span>
+            }
           </div>
           @if (channelRows().length === 0) {
             <p class="pbi-empty">لا توجد مبيعات في هذه الفترة.</p>
           } @else {
-            <div class="pbi-bars">
-              @for (c of channelRows(); track c.channel) {
-                <div class="pbi-bar-item">
-                  <div class="pbi-bar-top">
-                    <span class="pbi-bar-lbl"><i class="bi" [ngClass]="c.icon" [style.color]="c.color"></i> {{ c.label }}</span>
-                    <span class="pbi-bar-val"><strong>{{ c.total | number:'1.0-0' }}</strong> <small>({{ c.count }} • {{ c.pct }}%)</small></span>
+            <div class="ch-donut-layout">
+              <div class="ch-donut-wrap">
+                <div class="ch-donut" [style.background]="channelDonutGradient()">
+                  <div class="ch-donut-hole">
+                    <span class="ch-hole-val">{{ channelTotal() | number:'1.0-0' }}</span>
+                    <span class="ch-hole-lbl">{{ currencySymbol }}</span>
                   </div>
-                  <div class="pbi-track"><div class="pbi-fill" [style.width.%]="c.pct" [style.background]="c.color"></div></div>
                 </div>
-              }
+              </div>
+
+              <div class="ch-legend">
+                @for (c of channelRows(); track c.channel) {
+                  <div class="ch-row">
+                    <div class="ch-row-top">
+                      <span class="ch-name">
+                        <span class="ch-dot" [style.background]="c.color"></span>
+                        <i class="bi" [ngClass]="c.icon" [style.color]="c.color"></i>
+                        <span>{{ c.label }}</span>
+                      </span>
+                      <span class="ch-vals">
+                        <strong>{{ c.total | number:'1.0-0' }}</strong>
+                        <span class="ch-pct" [style.color]="c.color">{{ c.pct }}%</span>
+                      </span>
+                    </div>
+                    <div class="ch-track">
+                      <div class="ch-fill" [style.width.%]="c.pct" [style.background]="c.color"></div>
+                    </div>
+                    <div class="ch-meta">{{ c.count }} طلب</div>
+                  </div>
+                }
+              </div>
             </div>
           }
         </div>
 
-        <!-- Hourly Sales Trend -->
-        @if (pd.byHour?.length) {
-          <div class="pbi-card pbi-span-2">
-            <div class="pbi-card-head">
-              <h3><i class="bi bi-clock-history"></i> توزيع المبيعات حسب الساعة</h3>
-            </div>
-            <div class="pbi-hour-bars">
-              @for (h of pd.byHour; track h.hour) {
-                <div class="pbi-hour-col" [title]="h.hour + ':00 — ' + h.total + ' ' + currencySymbol + ' (' + h.count + ' طلب)'">
-                  <div class="pbi-hour-track">
-                    <div class="pbi-hour-fill" [style.height.%]="getBarHeightPercent(h.total, maxHourTotal())"></div>
-                  </div>
-                  <span>{{ h.hour }}</span>
-                </div>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Top Items -->
+        <!-- Top Items (Compact Overview Card) -->
         @if (pd.topItems?.length) {
           <div class="pbi-card">
             <div class="pbi-card-head">
-              <h3><i class="bi bi-trophy"></i> الأصناف الأكثر مبيعاً</h3>
+              <h3><i class="bi bi-trophy"></i> الأكثر مبيعاً</h3>
+              <span class="adm-count-pill">{{ pd.topItems.length }} أصناف</span>
             </div>
-            <div class="pbi-bars">
-              @for (it of pd.topItems.slice(0, 6); track it.name) {
-                <div class="pbi-bar-item">
-                  <div class="pbi-bar-top">
-                    <span class="pbi-bar-lbl">{{ it.name }}</span>
-                    <span class="pbi-bar-val"><strong>{{ it.total | number:'1.0-0' }}</strong> <small>({{ it.qty }})</small></span>
+            <div class="top-rank-list compact">
+              @for (it of pd.topItems.slice(0, 6); track it.name; let idx = $index) {
+                <div class="top-rank-row">
+                  <span class="tr-badge" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span>
+                  <div class="tr-main">
+                    <div class="tr-head">
+                      <span class="tr-name">{{ it.name }}</span>
+                      <span class="tr-rev">{{ it.total | number:'1.0-0' }} <small>{{ currencySymbol }}</small></span>
+                    </div>
+                    <div class="tr-bar-track">
+                      <div class="tr-bar-fill" [style.width.%]="getBarHeightPercent(it.total, maxTopItemTotal())"></div>
+                    </div>
                   </div>
-                  <div class="pbi-track"><div class="pbi-fill" [style.width.%]="getBarHeightPercent(it.total, maxTopItemTotal())" style="background:#0e8f82"></div></div>
+                  <span class="tr-qty">{{ it.qty }}</span>
                 </div>
               }
             </div>
@@ -472,42 +484,40 @@
     </section>
     }
 
-    <!-- Top Selling Products Section (Merged from Reports) -->
+    <!-- Top Selling Products Section (Redesigned Ranked Bar List) -->
     @if ((activeTab() === 'overview' || activeTab() === 'sales') && salesReport(); as sr) {
-      <section class="sub-analytics-card glass-panel mb-3">
-        <div class="card-head-row mb-3">
-          <h2 class="card-title"><i class="bi bi-trophy-fill text-warning me-2"></i> الأصناف الأكثر مبيعاً</h2>
-          <span class="badge bg-warning-subtle text-warning-emphasis">{{ sr.topSellingProducts.length }} أصناف</span>
+      <section class="pbi-card top-products-card mb-3">
+        <div class="pbi-card-head">
+          <h3><i class="bi bi-trophy"></i> الأصناف الأكثر مبيعاً</h3>
+          <span class="adm-count-pill">{{ sr.topSellingProducts.length }} أصناف</span>
         </div>
         @if (sr.topSellingProducts.length > 0) {
-          <div class="bi-table-wrap">
-            <table class="bi-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>الصنف</th>
-                  <th>الكمية</th>
-                  <th>نسبة المبيعات</th>
-                  <th>الإيرادات</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (prod of sr.topSellingProducts; track prod.productId; let idx = $index) {
-                  <tr>
-                    <td><span class="bi-rank" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span></td>
-                    <td><strong>{{ prod.productNameAr }}</strong></td>
-                    <td>{{ prod.quantitySold }}</td>
-                    <td class="bi-prog-cell">
-                      <div class="bi-prog-track"><div class="bi-prog-fill" [style.width.%]="(prod.quantitySold / maxSoldQuantity()) * 100"></div></div>
-                    </td>
-                    <td><strong class="text-emerald">{{ prod.totalRevenue | number:'1.0-2' }} {{ currencySymbol }}</strong></td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+          <div class="top-rank-list">
+            @for (prod of sr.topSellingProducts; track prod.productId; let idx = $index) {
+              <div class="top-rank-row">
+                <span class="tr-badge" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span>
+                <div class="tr-main">
+                  <div class="tr-head">
+                    <span class="tr-name">{{ prod.productNameAr }}</span>
+                    <div class="tr-stats">
+                      <span class="tr-qty">{{ prod.quantitySold }} <small>طلب</small></span>
+                      <span class="tr-share">{{ (prod.totalRevenue / totalSoldRevenue()) * 100 | number:'1.0-0' }}%</span>
+                      <strong class="tr-rev">{{ prod.totalRevenue | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+                    </div>
+                  </div>
+                  <div class="tr-bar-track">
+                    <div
+                      class="tr-bar-fill"
+                      [class.gold]="idx === 0"
+                      [style.width.%]="(prod.totalRevenue / maxSoldRevenue()) * 100"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            }
           </div>
         } @else {
-          <p class="text-muted text-center py-3 mb-0">لا توجد مبيعات مسجلة حتى الآن.</p>
+          <p class="pbi-empty">لا توجد مبيعات مسجلة في هذه الفترة.</p>
         }
       </section>
     }
