@@ -8,8 +8,10 @@ import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
   | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
+  | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string }
+  | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
-  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; qty: string; price: string; total: string; sub?: string[] }[] }
+  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] }
   | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
   | { k: 'gap' };
@@ -61,13 +63,49 @@ export class PosPrintService {
 
   private money(v: number | null | undefined, currency: string): string {
     const n = Math.round((v ?? 0) * 100) / 100;
-    return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
+    const formatted = n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return currency ? `${formatted} ${currency}` : formatted;
   }
 
   private time(iso: string, tz?: string): string {
     try {
       return parseUtcDate(iso).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hour12: true, timeZone: tz || getActiveStoreTimeZone() });
     } catch { return ''; }
+  }
+
+  private dateOnly(iso: string, tz?: string): string {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        timeZone: tz || getActiveStoreTimeZone()
+      }).formatToParts(parseUtcDate(iso));
+      const d = parts.find(p => p.type === 'day')?.value ?? '';
+      const m = parts.find(p => p.type === 'month')?.value ?? '';
+      const y = parts.find(p => p.type === 'year')?.value ?? '';
+      return d && m && y ? `${d}-${m}-${y}` : '';
+    } catch { return ''; }
+  }
+
+  private timeOnly(iso: string, tz?: string): string {
+    try {
+      return parseUtcDate(iso).toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: tz || getActiveStoreTimeZone()
+      });
+    } catch { return ''; }
+  }
+
+  private orderNoBox(o: PosOrder): string {
+    if (o.src === 'online') {
+      const n = o.no || (o.seq ? String(o.seq) : '');
+      if (!n) return '';
+      return n.toUpperCase().startsWith('D-') ? n : `D-${n}`;
+    }
+    return o.seq ? String(o.seq) : (o.no || '');
   }
 
   private orderNo(o: PosOrder): string {
@@ -84,71 +122,56 @@ export class PosPrintService {
     return o.ch === 'dinein' && o.table ? `${ch} - طاولة ${o.table}` : o.src === 'online' ? `${ch} - ${CHANNEL_LABELS[o.ch]}` : ch;
   }
 
-  private lineBlocks(lines: PosOrderLine[], withPrices: boolean, currency: string, big: boolean): ReceiptBlock[] {
-    const out: ReceiptBlock[] = [];
-    if (withPrices) {
-      out.push({
-        k: 'tbl',
-        headers: ['الصنف', 'الكمية', 'السعر', 'الإجمالي'],
-        rows: lines.map(l => {
-          const qty = l.w ? `${l.q > 1 ? l.q + '× ' : ''}${(l.w / 1000).toLocaleString('en-US')} كجم` : `${l.q}`;
-          const sub: string[] = [];
-          if (l.prep) sub.push(`• ${l.prep}`);
-          for (const m of l.mods || []) sub.push(`+ ${m}`);
-          if (l.note) sub.push(`ملاحظة: ${l.note}`);
-          return {
-            item: l.n,
-            qty,
-            price: l.p ? l.p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-',
-            total: l.t.toLocaleString('en-US', { maximumFractionDigits: 2 }),
-            sub
-          };
-        })
-      });
-      return out;
-    }
-    const currLabel = currency || '';
-    for (const l of lines) {
-      const qty = l.w != null
-        ? `${l.q > 1 ? l.q + ' عدد · ' : ''}${l.w.toLocaleString('en-US')} جم`
-        : `${l.q}×`;
-      out.push({
-        k: 'kitem',
-        title: l.n,
+  private buildTableRows(lines: PosOrderLine[]): { item: string; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] {
+    return lines.map(l => {
+      const isWeighted = l.w != null && l.w > 0;
+      const qty = isWeighted
+        ? Number((l.w! / 1000).toFixed(3)).toLocaleString('en-US', { maximumFractionDigits: 3 })
+        : `${l.q}`;
+      const qtyUnit = isWeighted ? 'كجم' : undefined;
+      const sub: string[] = [];
+      if (isWeighted && l.q > 1) sub.push(`العدد: ${l.q}`);
+      if (l.prep) sub.push(`• ${l.prep}`);
+      for (const m of l.mods || []) sub.push(`+ ${m}`);
+      if (l.note) sub.push(`ملاحظة: ${l.note}`);
+      return {
+        item: l.n,
         qty,
-        price: `${l.t.toLocaleString('en-US', { maximumFractionDigits: 2 })}${currLabel ? ' ' + currLabel : ''}`,
-        prep: l.prep,
-        mods: l.mods || [],
-        note: l.note
-      });
-    }
-    return out;
+        qtyUnit,
+        price: l.p ? l.p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-',
+        total: l.t.toLocaleString('en-US', { maximumFractionDigits: 2 }),
+        sub
+      };
+    });
   }
 
-  /** إيصال التجهيز للمطبخ بتصميم واضح وسريع القراءة. */
+  /** إيصال التجهيز للمطبخ بجدول مربعات منظّم وصفوف ناعمة وهادئة. */
   kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false, currency = ''): ReceiptBlock[] {
     const itemsList = lines ?? o.lines ?? [];
-    const totalQty = itemsList.reduce((sum, l) => sum + (l.q || 1), 0);
     const blocks: ReceiptBlock[] = [
-      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'm', bold: true, align: 'c', invert: true },
-      { k: 't', text: `${this.header(o)}  ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
-      { k: 'row', r: o.cashier ? `الكاشير: ${o.cashier}` : '', l: this.time(o.at), size: 's' }
+      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'l', bold: true, align: 'c' },
+      { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' },
+      { k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at) }
     ];
+    if (o.cashier || (o.ch === 'delivery' && o.zone)) {
+      blocks.push({ k: 'row', r: o.cashier ? `الكاشير: ${o.cashier}` : '', l: o.ch === 'delivery' && o.zone ? o.zone : '', size: 's' });
+    }
+    if (o.ch === 'delivery' && o.cust) {
+      blocks.push({ k: 't', text: `العميل: ${o.cust}`, size: 'm', bold: true, align: 'r' });
+    }
     if (o.scheduledFor) {
-      blocks.push({ k: 't', text: `⏰ مجدول: ${this.time(o.scheduledFor)}`, size: 'm', bold: true, align: 'c', invert: true });
+      blocks.push({ k: 'box', rows: [{ label: 'موعد الجدولة', value: this.time(o.scheduledFor), bold: true }] });
     }
     blocks.push(
-      { k: 'hr' },
-      ...this.lineBlocks(itemsList, false, currency, true)
+      { k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(itemsList) },
+      { k: 'row', r: 'عدد الأصناف', l: String(itemsList.length), size: 's' }
     );
     if (o.total > 0) {
-      blocks.push(
-        { k: 'hr' },
-        { k: 'row', r: `عدد الأصناف: ${totalQty}`, l: '', size: 's' },
-        { k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' }
-      );
+      blocks.push({ k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' });
     }
-    if (o.notes) blocks.push({ k: 'gap' }, { k: 't', text: `★ ملاحظات الطلب: ${o.notes}`, size: 'm', bold: true, align: 'r', invert: true });
+    if (o.notes) {
+      blocks.push({ k: 'box', rows: [{ label: 'ملاحظات الطلب', value: o.notes, bold: true }] });
+    }
     return blocks;
   }
 
@@ -167,18 +190,24 @@ export class PosPrintService {
     }
     blocks.push(
       { k: 'hr' },
-      { k: 't', text: `${isVat ? 'فاتورة ضريبية مبسطة' : title} ${this.orderNo(o)}`, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: isVat ? 'فاتورة ضريبية مبسطة' : title, size: 'm', bold: true, align: 'c' },
       { k: 't', text: this.header(o), size: 's', bold: true, align: 'c' },
-      { k: 'row', r: this.time(o.at, tz), l: o.cashier ? `الكاشير: ${o.cashier}` : '', size: 's' }
+      { k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at, tz), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at, tz) }
     );
-    if (o.ch === 'delivery') {
-      blocks.push({ k: 'hr' }, { k: 't', text: `العميل: ${o.cust}`, size: 'm', bold: true, align: 'r' });
-      if (o.phone) blocks.push({ k: 't', text: `الجوال: ${o.phone}`, size: 'm', bold: true, align: 'r' });
-      if (o.zone) blocks.push({ k: 't', text: `المنطقة: ${o.zone}`, size: 's', align: 'r' });
-      if (o.addr) blocks.push({ k: 't', text: `العنوان: ${o.addr}`, size: 'm', align: 'r' });
-      if (o.driver) blocks.push({ k: 't', text: `مندوب التوصيل: ${o.driver}`, size: 's', align: 'r' });
+    if (o.cashier) {
+      blocks.push({ k: 'row', r: `الكاشير: ${o.cashier}`, l: '', size: 's' });
     }
-    blocks.push({ k: 'hr' }, ...this.lineBlocks(o.lines ?? [], true, c, false), { k: 'hr' });
+    if (o.ch === 'delivery') {
+      const infoRows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] = [
+        { label: 'العميل', value: o.cust, bold: true }
+      ];
+      if (o.phone) infoRows.push({ label: 'الجوال', value: o.phone, bold: true, ltr: true });
+      if (o.zone) infoRows.push({ label: 'المنطقة', value: o.zone });
+      if (o.addr) infoRows.push({ label: 'العنوان', value: o.addr });
+      if (o.driver) infoRows.push({ label: 'مندوب التوصيل', value: o.driver });
+      blocks.push({ k: 'box', rows: infoRows });
+    }
+    blocks.push({ k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(o.lines ?? []) });
     blocks.push({ k: 'row', r: 'الإجمالي الفرعي', l: this.money(o.sub, c) });
     if (o.disc) blocks.push({ k: 'row', r: 'الخصم', l: '- ' + this.money(o.disc, c) });
     if (o.fee) blocks.push({ k: 'row', r: 'رسوم التوصيل', l: this.money(o.fee, c) });
@@ -194,6 +223,7 @@ export class PosPrintService {
       });
     }
     blocks.push(
+      { k: 'hr' },
       { k: 'row', r: 'الإجمالي المطلوب', l: this.money(o.total, c), bold: true, size: 'l' }
     );
     // الدفع المقسّم
@@ -203,7 +233,7 @@ export class PosPrintService {
     } else {
       blocks.push({ k: 't', text: o.pay === 'online' ? 'مدفوع إلكترونياً' : o.paid ? (o.pay === 'card' ? 'الدفع: بطاقة' : 'الدفع: نقداً') : o.ch === 'dinein' ? 'لم يتم السداد بعد' : o.pay === 'card' ? 'بطاقة عند الاستلام' : 'نقداً عند الاستلام', size: 's', align: 'c' });
     }
-    if (o.notes) blocks.push({ k: 't', text: `ملاحظات: ${o.notes}`, size: 's', align: 'r' });
+    if (o.notes) blocks.push({ k: 'box', rows: [{ label: 'ملاحظات', value: o.notes }] });
     if (isVat && boot.store.vatNumber) {
       const tlv = buildZatcaTlvBase64({
         sellerName: boot.store.name,
@@ -371,6 +401,16 @@ export class PosPrintService {
         case 'gap': return '<div class="gap"></div>';
         case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${zatcaQrImageUrl(b.data, 130)}" alt="ZATCA QR" style="width:120px;height:120px;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
+        case 'meta3':
+          return `<div class="meta3">` +
+            `<div class="mc"><span class="ml">${this.esc(b.numLabel)}</span><span class="meta-num">${this.esc(b.numValue)}</span></div>` +
+            `<div class="mc"><span class="ml">${this.esc(b.timeLabel)}</span><span class="mv">${this.esc(b.timeValue)}</span></div>` +
+            `<div class="mc"><span class="ml">${this.esc(b.dateLabel)}</span><span class="mv">${this.esc(b.dateValue)}</span></div>` +
+            `</div>`;
+        case 'box':
+          return `<div class="rc-box">${b.rows.map(r =>
+            `<div class="bx-row${r.bold ? ' b' : ''}"><span>${this.esc(r.label)}: </span><span${r.ltr ? ' dir="ltr" class="bx-ltr"' : ''}>${this.esc(r.value)}</span></div>`
+          ).join('')}</div>`;
         case 'kitem': {
           const priceHtml = b.price ? `<span class="ki-price">${this.esc(b.price)}</span>` : '';
           const prepHtml = b.prep ? `<div class="ki-prep">▶ ${this.esc(b.prep)}</div>` : '';
@@ -379,11 +419,16 @@ export class PosPrintService {
           return `<div class="ki"><div class="ki-top"><span class="ki-main"><span class="ki-qty">${this.esc(b.qty)}</span><span class="ki-name">${this.esc(b.title)}</span></span>${priceHtml}</div>${prepHtml}${modsHtml}${noteHtml}</div>`;
         }
         case 'tbl': {
-          const h = b.headers ?? ['الصنف', 'الكمية', 'السعر', 'الإجمالي'];
+          const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
           const rowsHtml = b.rows.map(r =>
-            `<tr><td class="c-it"><strong>${this.esc(r.item)}</strong>${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td><td class="c-n">${this.esc(r.qty)}</td><td class="c-n">${this.esc(r.price)}</td><td class="c-n b">${this.esc(r.total)}</td></tr>`
+            `<tr>` +
+            `<td class="c-it"><strong>${this.esc(r.item)}</strong>${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td>` +
+            `<td class="c-q"><span class="q-val">${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
+            `<td class="c-p">${this.esc(r.price)}</td>` +
+            `<td class="c-t b">${this.esc(r.total)}</td>` +
+            `</tr>`
           ).join('');
-          return `<table class="rc-tbl"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-n">${this.esc(h[1])}</th><th class="c-n">${this.esc(h[2])}</th><th class="c-n">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+          return `<table class="rc-tbl"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
         }
         default: return `<div class="t z-${b.size ?? 'm'} a-${b.align ?? 'r'}${b.bold ? ' b' : ''}${b.invert ? ' inv' : ''}">${this.esc(b.text)}</div>`;
       }
@@ -402,12 +447,26 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .b{font-weight:700}
 .row{display:flex;justify-content:space-between;gap:6px;line-height:1.45}
 .amt{white-space:nowrap;direction:ltr}
-.rc-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin:2px 0}
-.rc-tbl th{border-bottom:1.5px solid #000;padding:3px 2px;font-weight:700;font-size:11px}
-.rc-tbl td{border-bottom:1px dotted #999;padding:4px 2px;vertical-align:top}
-.rc-tbl .c-it{text-align:right;width:44%}
-.rc-tbl .c-n{text-align:center;white-space:nowrap;direction:ltr}
-.rc-tbl .sub{font-size:10px;color:#333;margin-top:1px}
+.meta3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:4px 0 6px;align-items:center}
+.meta3 .mc{display:flex;flex-direction:column;align-items:center;gap:2px}
+.meta3 .ml{font-size:10.5px;color:#444;font-weight:700}
+.meta3 .mv{font-size:12px;font-weight:700;direction:ltr;white-space:nowrap}
+.meta-num{border:1px solid #222;border-radius:4px;padding:2px 10px;font-size:14px;font-weight:700;display:inline-block;direction:ltr;white-space:nowrap;line-height:1.25}
+.rc-box{border:1px solid #777;border-radius:5px;padding:5px 7px;margin:4px 0;font-size:11.5px;line-height:1.45}
+.rc-box .bx-row{margin:1px 0;overflow-wrap:anywhere}
+.rc-box .bx-ltr{display:inline-block;unicode-bidi:isolate}
+.rc-tbl{width:100%;border-collapse:collapse;border:1px solid #555;font-size:11.5px;margin:5px 0;table-layout:fixed}
+.rc-tbl th{border:1px solid #555;border-bottom:1.5px solid #222;background:#f6f6f6;padding:5px 4px;font-weight:700;font-size:11px;text-align:center}
+.rc-tbl th.c-it{text-align:right}
+.rc-tbl td{border-inline:1px solid #999;border-bottom:1px dotted #999;padding:6px 4px;vertical-align:middle}
+.rc-tbl tbody tr:last-child td{border-bottom:1px solid #555}
+.rc-tbl .c-it{text-align:right;width:47%;vertical-align:top;overflow-wrap:anywhere}
+.rc-tbl .c-q{text-align:center;width:17%;direction:ltr}
+.rc-tbl .c-p{text-align:center;width:16%;direction:ltr}
+.rc-tbl .c-t{text-align:center;width:20%;direction:ltr}
+.rc-tbl .q-val{font-weight:700;display:block;line-height:1.25}
+.rc-tbl .q-unit{display:block;font-size:9.5px;color:#444;direction:rtl;font-weight:400;line-height:1.2}
+.rc-tbl .sub{font-size:10.5px;color:#333;margin-top:2px;line-height:1.35}
 .ki{border-bottom:1px dotted #666;padding:6px 2px;margin:0;page-break-inside:avoid}
 .ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ki-main{display:flex;align-items:baseline;gap:7px;min-width:0}
@@ -417,7 +476,7 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .ki-prep{font-size:12.5px;font-weight:700;margin-top:3px;margin-right:34px;border-right:2.5px solid #000;padding-right:5px}
 .ki-mod{font-size:12px;margin-top:2px;margin-right:34px;padding-right:6px}
 .ki-note{font-size:12px;font-weight:700;margin-top:3px;margin-right:34px;padding:2px 5px;border:1px dashed #000}
-hr{border:0;border-top:1px dashed #000;margin:5px 0}
+hr{border:0;border-top:1px dotted #777;margin:5px 0}
 .gap{height:8px}
 </style></head><body>${body}</body></html>`;
   }
@@ -451,13 +510,16 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
 
   /** يرسم الإيصال صورة أبيض وأسود (1 بت) بعرض الطابعة. المتصفح بيتكفل بالحروف العربي. */
   toRaster(blocks: ReceiptBlock[], width: 80 | 58): { width: number; height: number; data: string } {
-    const W = width === 58 ? 384 : 576;
+    const is58 = width === 58;
+    const W = is58 ? 384 : 576;
     const pad = 8;
     const inner = W - pad * 2;
+    const snap = (v: number) => Math.floor(v) + 0.5;
     const font = (size: string | undefined, bold?: boolean) => {
       const px = size === 'xl' ? 56 : size === 'l' ? 32 : size === 's' ? 20 : 25;
       return { css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px };
     };
+    const pxFont = (px: number, bold?: boolean) => ({ css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px });
 
     const measureCanvas = document.createElement('canvas');
     const mctx = measureCanvas.getContext('2d')!;
@@ -466,25 +528,168 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
     let y = pad;
 
     const wrap = (text: string, maxW: number): string[] => {
-      const words = text.split(/\s+/);
+      const limit = Math.max(24, maxW);
+      const words = text.split(/\s+/).filter(Boolean);
       const out: string[] = [];
       let cur = '';
+      const pushBroken = (token: string) => {
+        let chunk = '';
+        for (const ch of token) {
+          const next = chunk + ch;
+          if (mctx.measureText(next).width <= limit || !chunk) chunk = next;
+          else { out.push(chunk); chunk = ch; }
+        }
+        if (chunk) cur = chunk;
+      };
       for (const w of words) {
         const next = cur ? cur + ' ' + w : w;
-        if (mctx.measureText(next).width <= maxW || !cur) cur = next;
-        else { out.push(cur); cur = w; }
+        if (mctx.measureText(next).width <= limit) {
+          cur = next;
+        } else if (!cur) {
+          pushBroken(w);
+        } else {
+          out.push(cur);
+          cur = '';
+          if (mctx.measureText(w).width <= limit) cur = w;
+          else pushBroken(w);
+        }
       }
       if (cur) out.push(cur);
-      return out;
+      return out.length ? out : [''];
     };
 
     for (const b of blocks) {
       if (b.k === 'hr') {
         const yy = y + 6;
-        draws.push({ y: yy, h: 2, fn: (ctx, at) => { ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(pad, at); ctx.lineTo(W - pad, at); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); } });
-        y += 14;
+        draws.push({
+          y: yy, h: 2, fn: (ctx, at) => {
+            ctx.strokeStyle = '#000';
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pad, snap(at));
+            ctx.lineTo(W - pad, snap(at));
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        });
+        y += 13;
       } else if (b.k === 'gap') {
-        y += 14;
+        y += 12;
+      } else if (b.k === 'meta3') {
+        const fLbl = pxFont(is58 ? 14 : 18, true);
+        const fVal = pxFont(is58 ? 16 : 21, true);
+        const fNum = pxFont(is58 ? 19 : 25, true);
+        const colW = inner / 3;
+        const cNumX = pad + colW * 2.5;
+        const cTimeX = pad + colW * 1.5;
+        const cDateX = pad + colW * 0.5;
+        mctx.font = fNum.css;
+        const numBoxW = Math.min(colW - 10, Math.max(is58 ? 58 : 78, mctx.measureText(b.numValue).width + (is58 ? 20 : 28)));
+        const numBoxH = is58 ? 30 : 38;
+        const lblH = Math.round(fLbl.px * 1.35);
+        const totalH = lblH + numBoxH + 12;
+        const top = y + 4;
+        draws.push({
+          y: top, h: totalH, fn: (ctx, at) => {
+            const lblY = at + Math.round(lblH / 2);
+            const valCenterY = at + lblH + 4 + Math.round(numBoxH / 2);
+            ctx.fillStyle = '#000';
+            ctx.strokeStyle = '#000';
+            ctx.textBaseline = 'middle';
+
+            ctx.font = fLbl.css;
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'center';
+            ctx.fillText(b.numLabel, cNumX, lblY);
+            ctx.fillText(b.timeLabel, cTimeX, lblY);
+            ctx.fillText(b.dateLabel, cDateX, lblY);
+
+            const bx = snap(cNumX - numBoxW / 2);
+            const by = snap(at + lblH + 4);
+            ctx.lineWidth = 1;
+            ctx.strokeRect(bx, by, Math.round(numBoxW), numBoxH);
+
+            ctx.direction = 'ltr';
+            ctx.textAlign = 'center';
+            ctx.font = fNum.css;
+            ctx.fillText(b.numValue, cNumX, valCenterY + 1);
+            ctx.font = fVal.css;
+            ctx.fillText(b.timeValue, cTimeX, valCenterY);
+            ctx.fillText(b.dateValue, cDateX, valCenterY);
+
+            ctx.textBaseline = 'alphabetic';
+          }
+        });
+        y += totalH + 6;
+      } else if (b.k === 'box') {
+        const fB = pxFont(is58 ? 16 : 20, false);
+        const fBB = pxFont(is58 ? 16 : 20, true);
+        const boxPadX = is58 ? 8 : 12;
+        const boxPadY = is58 ? 7 : 9;
+        const lh = Math.round(fB.px * 1.4);
+        const innerBoxW = inner - boxPadX * 2;
+        type BoxItem = { lines: string[]; bold: boolean; ltr?: boolean; labelPrefix?: string; value?: string };
+        const rendered: BoxItem[] = [];
+        let contentH = 0;
+        for (const r of b.rows) {
+          mctx.font = r.bold ? fBB.css : fB.css;
+          if (r.ltr) {
+            const prefix = `${r.label}: `;
+            const pw = mctx.measureText(prefix).width;
+            if (pw + mctx.measureText(r.value).width <= innerBoxW) {
+              rendered.push({ lines: [], bold: !!r.bold, ltr: true, labelPrefix: prefix, value: r.value });
+              contentH += lh;
+            } else {
+              rendered.push({ lines: [prefix.trim()], bold: !!r.bold });
+              rendered.push({ lines: [r.value], bold: !!r.bold, ltr: true });
+              contentH += lh * 2;
+            }
+          } else {
+            const lines = wrap(`${r.label}: ${r.value}`, innerBoxW);
+            rendered.push({ lines, bold: !!r.bold });
+            contentH += lines.length * lh;
+          }
+        }
+        const totalH = boxPadY * 2 + contentH;
+        const top = y + 4;
+        draws.push({
+          y: top, h: totalH, fn: (ctx, at) => {
+            ctx.strokeStyle = '#000';
+            ctx.fillStyle = '#000';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(snap(pad), snap(at), Math.round(inner), Math.round(totalH));
+            let cy = at + boxPadY;
+            for (const item of rendered) {
+              ctx.font = item.bold ? fBB.css : fB.css;
+              if (item.ltr && item.labelPrefix && item.value) {
+                ctx.direction = 'rtl';
+                ctx.textAlign = 'right';
+                ctx.fillText(item.labelPrefix, W - pad - boxPadX, cy + fB.px);
+                const pw = ctx.measureText(item.labelPrefix).width;
+                ctx.direction = 'ltr';
+                ctx.textAlign = 'right';
+                ctx.fillText(item.value, W - pad - boxPadX - pw, cy + fB.px);
+                cy += lh;
+              } else if (item.ltr) {
+                ctx.direction = 'ltr';
+                ctx.textAlign = 'right';
+                for (const ln of item.lines) {
+                  ctx.fillText(ln, W - pad - boxPadX, cy + fB.px);
+                  cy += lh;
+                }
+              } else {
+                ctx.direction = 'rtl';
+                ctx.textAlign = 'right';
+                for (const ln of item.lines) {
+                  ctx.fillText(ln, W - pad - boxPadX, cy + fB.px);
+                  cy += lh;
+                }
+              }
+            }
+          }
+        });
+        y += totalH + 8;
       } else if (b.k === 'row') {
         const f = font(b.size, b.bold);
         mctx.font = f.css;
@@ -524,23 +729,19 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
         const top = y;
         draws.push({
           y: top, h: rowH, fn: (ctx, at) => {
-            // qty badge inline on right
             const qx = W - pad - qtyW;
             const qy = at + 7;
             ctx.fillStyle = '#000';
             ctx.fillRect(qx, qy, qtyW, qtyH);
             ctx.fillStyle = '#fff'; ctx.font = fQty.css;
-            ctx.direction = 'ltr'; ctx.textAlign = 'center';
+            ctx.direction = 'rtl'; ctx.textAlign = 'center';
             ctx.fillText(b.qty, qx + qtyW / 2, qy + fQty.px + 1);
-            // title beside qty badge
             ctx.fillStyle = '#000'; ctx.font = fTitle.css; ctx.direction = 'rtl'; ctx.textAlign = 'right';
             titleLines.forEach((ln, idx) => ctx.fillText(ln, qx - 10, at + 8 + fTitle.px + idx * lhT));
-            // price on left
             if (b.price) {
               ctx.font = fPrice.css; ctx.direction = 'ltr'; ctx.textAlign = 'left';
               ctx.fillText(b.price, pad, at + 8 + fPrice.px);
             }
-            // extras indented under title
             if (extraLines.length) {
               let cy = at + 8 + Math.max(lhT * titleLines.length, qtyH) + 5;
               ctx.fillStyle = '#000'; ctx.direction = 'rtl'; ctx.textAlign = 'right';
@@ -553,60 +754,158 @@ hr{border:0;border-top:1px dashed #000;margin:5px 0}
                 cy += lhS + 3;
               }
             }
-            // clean dotted separator
-            ctx.strokeStyle = '#666'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(pad, at + rowH - 2); ctx.lineTo(W - pad, at + rowH - 2); ctx.stroke();
+            ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(pad, snap(at + rowH - 2)); ctx.lineTo(W - pad, snap(at + rowH - 2)); ctx.stroke();
             ctx.setLineDash([]);
           }
         });
         y += rowH;
       } else if (b.k === 'tbl') {
-        const fH = font('s', true);
-        const fR = font('s', false);
-        const lh = Math.round(fR.px * 1.4);
-        const h = b.headers ?? ['الصنف', 'الكمية', 'السعر', 'الإجمالي'];
-        const top = y;
-        const xItem = W - pad;
-        const xQty = Math.round(W * 0.48);
-        const xPrice = Math.round(W * 0.28);
-        const xTotal = pad;
+        const fH = pxFont(is58 ? 14 : 19, true);
+        const fItem = pxFont(is58 ? 15 : 21, true);
+        const fSub = pxFont(is58 ? 13 : 18, false);
+        const fQty = pxFont(is58 ? 15 : 20, true);
+        const fUnit = pxFont(is58 ? 11 : 15, false);
+        const fPrice = pxFont(is58 ? 14 : 19, false);
+        const fTotal = pxFont(is58 ? 14 : 20, true);
+
+        const cellPadX = is58 ? 4 : 8;
+        const cellPadY = is58 ? 7 : 10;
+        const lhItem = Math.round(fItem.px * 1.32);
+        const lhSub = Math.round(fSub.px * 1.32);
+        const lhQty = Math.round(fQty.px * 1.2);
+        const lhUnit = Math.round(fUnit.px * 1.2);
+
+        const wItem = Math.round(inner * 0.47);
+        const wQty = Math.round(inner * 0.17);
+        const wPrice = Math.round(inner * 0.16);
+        const wTotal = inner - wItem - wQty - wPrice;
+
+        // الحدود من اليسار لليمين: الإجمالي | السعر | الكمية | الصنف
+        const x0 = pad;
+        const x1 = x0 + wTotal;
+        const x2 = x1 + wPrice;
+        const x3 = x2 + wQty;
+        const x4 = W - pad;
+
+        const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
+        const headerH = is58 ? 30 : 38;
+
+        const prepared = b.rows.map(r => {
+          mctx.font = fItem.css;
+          const itemLines = wrap(r.item, wItem - cellPadX * 2);
+          mctx.font = fSub.css;
+          const subLines: string[] = [];
+          for (const s of r.sub || []) {
+            for (const sl of wrap(s, wItem - cellPadX * 2)) subLines.push(sl);
+          }
+          const textH = itemLines.length * lhItem + (subLines.length ? 3 + subLines.length * lhSub : 0);
+          const qtyH = lhQty + (r.qtyUnit ? lhUnit : 0);
+          const rowH = cellPadY * 2 + Math.max(textH, qtyH);
+          return { r, itemLines, subLines, textH, rowH };
+        });
+
+        const totalTableH = headerH + prepared.reduce((sum, p) => sum + p.rowH, 0);
+        const top = y + 4;
         draws.push({
-          y: top, h: lh + 6, fn: (ctx, at) => {
+          y: top, h: totalTableH, fn: (ctx, at) => {
+            ctx.fillStyle = '#000';
+            ctx.strokeStyle = '#000';
+
+            // صف العناوين
+            ctx.textBaseline = 'middle';
+            const hcY = at + Math.round(headerH / 2);
             ctx.font = fH.css;
-            ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.fillText(h[0], xItem, at + fH.px);
-            ctx.textAlign = 'center'; ctx.fillText(h[1], xQty, at + fH.px);
-            ctx.fillText(h[2], xPrice, at + fH.px);
-            ctx.textAlign = 'left'; ctx.fillText(h[3], xTotal, at + fH.px);
-            ctx.beginPath(); ctx.moveTo(pad, at + lh + 2); ctx.lineTo(W - pad, at + lh + 2); ctx.lineWidth = 2; ctx.stroke();
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'right';
+            ctx.fillText(h[0], x4 - cellPadX, hcY);
+            ctx.textAlign = 'center';
+            ctx.fillText(h[1], (x2 + x3) / 2, hcY);
+            ctx.fillText(h[2], (x1 + x2) / 2, hcY);
+            ctx.fillText(h[3], (x0 + x1) / 2, hcY);
+
+            // خط فاصل أسفل العناوين (أوضح قليلاً)
+            ctx.setLineDash([]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x0, snap(at + headerH));
+            ctx.lineTo(x4, snap(at + headerH));
+            ctx.stroke();
+
+            // صفوف البيانات
+            let cy = at + headerH;
+            prepared.forEach((p, idx) => {
+              const r = p.r;
+              // الصنف والتفاصيل (محاذاة لليمين مع هامش هادئ)
+              ctx.textBaseline = 'alphabetic';
+              ctx.direction = 'rtl';
+              ctx.textAlign = 'right';
+              let ty = cy + Math.max(cellPadY, Math.round((p.rowH - p.textH) / 2));
+              ctx.font = fItem.css;
+              for (const ln of p.itemLines) {
+                ctx.fillText(ln, x4 - cellPadX, ty + fItem.px - 2);
+                ty += lhItem;
+              }
+              if (p.subLines.length) {
+                ty += 3;
+                ctx.font = fSub.css;
+                for (const sl of p.subLines) {
+                  ctx.fillText(sl, x4 - cellPadX, ty + fSub.px - 2);
+                  ty += lhSub;
+                }
+              }
+
+              // الكمية / السعر / الإجمالي في المنتصف عمودياً وأفقياً
+              ctx.textBaseline = 'middle';
+              ctx.textAlign = 'center';
+              const midY = cy + p.rowH / 2;
+              if (r.qtyUnit) {
+                ctx.direction = 'ltr';
+                ctx.font = fQty.css;
+                ctx.fillText(r.qty, (x2 + x3) / 2, midY - Math.round(lhUnit * 0.42));
+                ctx.direction = 'rtl';
+                ctx.font = fUnit.css;
+                ctx.fillText(r.qtyUnit, (x2 + x3) / 2, midY + Math.round(lhQty * 0.42));
+              } else {
+                ctx.direction = 'ltr';
+                ctx.font = fQty.css;
+                ctx.fillText(r.qty, (x2 + x3) / 2, midY);
+              }
+
+              ctx.direction = 'ltr';
+              ctx.font = fPrice.css;
+              ctx.fillText(r.price, (x1 + x2) / 2, midY);
+
+              ctx.font = fTotal.css;
+              ctx.fillText(r.total, (x0 + x1) / 2, midY);
+
+              cy += p.rowH;
+              // فواصل صفوف ناعمة ومنقّطة بين الصفوف
+              if (idx < prepared.length - 1) {
+                ctx.lineWidth = 1;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(x0, snap(cy));
+                ctx.lineTo(x4, snap(cy));
+                ctx.stroke();
+                ctx.setLineDash([]);
+              }
+            });
+
+            // الإطار الخارجي والفواصل الرأسية (رفيعة ومرتّبة)
+            ctx.setLineDash([]);
+            ctx.lineWidth = 1;
+            ctx.strokeRect(snap(x0), snap(at), Math.round(x4 - x0), Math.round(totalTableH));
+            for (const xv of [x1, x2, x3]) {
+              ctx.beginPath();
+              ctx.moveTo(snap(xv), snap(at));
+              ctx.lineTo(snap(xv), snap(at + totalTableH));
+              ctx.stroke();
+            }
+            ctx.textBaseline = 'alphabetic';
           }
         });
-        y += lh + 8;
-        for (const r of b.rows) {
-          mctx.font = fH.css;
-          const itemLines = wrap(r.item, Math.round(W * 0.42));
-          const subLines = r.sub || [];
-          const rowH = Math.max(1, itemLines.length) * lh + subLines.length * (lh - 4) + 4;
-          const ry = y;
-          draws.push({
-            y: ry, h: rowH, fn: (ctx, at) => {
-              ctx.font = fH.css;
-              ctx.direction = 'rtl'; ctx.textAlign = 'right';
-              itemLines.forEach((ln, idx) => ctx.fillText(ln, xItem, at + fR.px + idx * lh));
-              ctx.font = fR.css;
-              ctx.direction = 'ltr'; ctx.textAlign = 'center';
-              ctx.fillText(r.qty, xQty, at + fR.px);
-              ctx.fillText(r.price, xPrice, at + fR.px);
-              ctx.font = fH.css;
-              ctx.textAlign = 'left';
-              ctx.fillText(r.total, xTotal, at + fR.px);
-              if (subLines.length) {
-                ctx.font = fR.css; ctx.direction = 'rtl'; ctx.textAlign = 'right';
-                subLines.forEach((sl, sIdx) => ctx.fillText(sl, xItem, at + fR.px + itemLines.length * lh + sIdx * (lh - 4)));
-              }
-            }
-          });
-          y += rowH;
-        }
+        y += totalTableH + 8;
       } else if (b.k === 'qr') {
         const label = b.label || 'فاتورة إلكترونية متوافقة مع الزكاة والضريبة';
         const f = font('s', false);
