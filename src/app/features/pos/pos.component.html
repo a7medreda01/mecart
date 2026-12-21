@@ -614,6 +614,9 @@
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()">
               @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
+              @if (o.ch === 'takeaway' && o.src === 'online' && !o.isHold && (o.st === 4 || o.st === 5)) {
+                <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
+              }
               @if (o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5 || o.st === 6) && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
                 <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
@@ -687,6 +690,9 @@
               <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'short' }}</span>
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()">
+              @if (o.ch === 'takeaway' && o.src === 'online' && !o.isHold && (o.st === 4 || o.st === 5)) {
+                <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
+              }
               @if (o.st !== 7 && o.st !== 8 && o.st !== 9 && !o.settled) {
                 <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
               }
@@ -807,8 +813,8 @@
         </div>
       </div>
       <div class="sheet-body">
-        @for (d of drivers(); track d.id) {
-          <div class="driver-card">
+        @for (d of sortedDrivers(); track d.id) {
+          <div class="driver-card" [class.is-out]="d.outNow > 0">
             <div class="dc-info">
               <div class="dc-av"><i class="bi bi-bicycle"></i></div>
               <div class="dc-text">
@@ -817,6 +823,12 @@
                   <span class="dc-ph" dir="ltr">{{ d.ph }}</span>
                 </div>
                 <div class="muted small">{{ d.orders }} أوردر @if (d.outNow) { <span class="out-pill">{{ d.outNow }} بره</span> } · عمولة {{ d.commission | number:'1.0-2' }}</div>
+                @if (driverOutInfo(d); as out) {
+                  <div class="dc-out-row">
+                    <span class="dc-out-time"><i class="bi bi-clock"></i> خرج {{ out.time }}</span>
+                    <span class="oc-chip elapsed" [class.warn]="out.level === 'warn'" [class.late]="out.level === 'late'"><i class="bi bi-stopwatch"></i> {{ out.elapsed }}</span>
+                  </div>
+                }
               </div>
             </div>
             <div class="dc-right">
@@ -885,6 +897,10 @@
         </label>
       }
       @if (settleError()) { <p class="error">{{ settleError() }}</p> }
+      <label class="print-opt">
+        <input type="checkbox" [ngModel]="printSettleDetailed()" (ngModelChange)="printSettleDetailed.set($event)" />
+        <span><i class="bi bi-list-ul"></i> طباعة كشف التسوية مفصّل بالطلبات</span>
+      </label>
       <div class="two">
         <button class="btn primary big" [disabled]="busy()" (click)="confirmSettle()"><i class="bi bi-check2-circle"></i> تأكيد التسوية وطباعة</button>
         <button class="btn big" (click)="panel.set('statement')">رجوع</button>
@@ -1091,6 +1107,10 @@
         @if (closeWarning() && !closeConfirmOpen()) { <p class="error">{{ closeWarning() }}</p> }
       </div>
       <div class="sheet-foot bday-foot">
+        <label class="print-opt">
+          <input type="checkbox" [ngModel]="printShiftDetailed()" (ngModelChange)="printShiftDetailed.set($event)" />
+          <span><i class="bi bi-list-ul"></i> طباعة التقرير مفصّل بالطلبات</span>
+        </label>
         <button class="btn primary big full" [disabled]="busy()" (click)="closeShift(false)">إغلاق وطباعة التقرير</button>
         @if (user()?.isManager && businessDay()) {
           <button type="button" class="btn ghost full" [disabled]="busy()" (click)="openDayClose()"><i class="bi bi-calendar-x"></i> غلق اليوم (Z-Report)</button>
@@ -1127,6 +1147,12 @@
         @if (dayCloseWarn()) { <p class="error">{{ dayCloseWarn() }}</p> }
       </div>
       <div class="sheet-foot bday-foot">
+        @if (daySummary()) {
+          <label class="print-opt">
+            <input type="checkbox" [ngModel]="printDayDetailed()" (ngModelChange)="printDayDetailed.set($event)" />
+            <span><i class="bi bi-list-ul"></i> طباعة تقرير اليوم مفصّل بالطلبات</span>
+          </label>
+        }
         @if (daySummary() && !dayCloseForceNeeded()) {
           <button type="button" class="btn primary big full" [disabled]="busy()" (click)="closeBusinessDay(false)">تأكيد غلق اليوم</button>
         }
@@ -1176,6 +1202,10 @@
         <div class="row"><span>المفروض</span><span>{{ r.shift.expectedCash | number:'1.0-2' }}</span></div>
         <div class="row"><span>اللي اتعد</span><span>{{ r.shift.countedCash | number:'1.0-2' }}</span></div>
         <div class="row total"><span>الفرق</span><span>{{ r.shift.cashDifference | number:'1.0-2' }}</span></div>
+      </div>
+      <div class="two">
+        <button type="button" class="btn" (click)="reprintClosedShift(false)"><i class="bi bi-printer"></i> إعادة طباعة الملخص</button>
+        <button type="button" class="btn" (click)="reprintClosedShift(true)"><i class="bi bi-list-ul"></i> طباعة مفصّل بالطلبات</button>
       </div>
       <div class="two">
         <button class="btn primary big" (click)="afterClosed()">وردية جديدة</button>

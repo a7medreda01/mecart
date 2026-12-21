@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { PosApiService } from './pos-api.service';
 import { PosDateInputComponent } from '../../shared/components/pos-date-input/pos-date-input.component';
-import { parseUtcDate } from '../../shared/utils/date-utils';
+import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
 import { PosRealtimeService } from './pos-realtime.service';
 import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
@@ -157,6 +157,19 @@ export class PosComponent implements OnInit {
 
   // ===== الطيارين =====
   readonly drivers = signal<PosDriverRow[]>([]);
+  readonly sortedDrivers = computed(() => {
+    const list = [...this.drivers()];
+    return list.sort((a, b) => {
+      const outDiff = (b.outNow > 0 ? 1 : 0) - (a.outNow > 0 ? 1 : 0);
+      if (outDiff !== 0) return outDiff;
+      if (a.outNow > 0 && b.outNow > 0) {
+        const at = a.outSince ? parseUtcDate(a.outSince).getTime() : Number.MAX_SAFE_INTEGER;
+        const bt = b.outSince ? parseUtcDate(b.outSince).getTime() : Number.MAX_SAFE_INTEGER;
+        if (at !== bt) return at - bt;
+      }
+      return a.n.localeCompare(b.n, 'ar');
+    });
+  });
   readonly statement = signal<any | null>(null);
   readonly statementOutCount = computed(() => (this.statement()?.orders ?? []).filter((r: any) => r.status === 6).length);
   readonly showDriverMenu = signal(false);
@@ -204,6 +217,37 @@ export class PosComponent implements OnInit {
   readonly dayCloseWarn = signal('');
   readonly dayCloseForceNeeded = signal(false);
 
+  /** حساب موعد خروج الطيار ومدة خروجه بشكل حي */
+  driverOutInfo(d: PosDriverRow): { time: string; elapsed: string; level: 'ok' | 'warn' | 'late' } | null {
+    if (!d.outNow || !d.outSince) return null;
+    const outDate = parseUtcDate(d.outSince);
+    const outMs = outDate.getTime();
+    if (!Number.isFinite(outMs)) return null;
+    const tz = this.boot()?.store?.timeZone || getActiveStoreTimeZone();
+    let time = '';
+    try {
+      time = outDate.toLocaleTimeString('ar-EG-u-nu-latn', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: tz
+      });
+    } catch {
+      time = outDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    }
+    const mins = Math.max(0, Math.floor((this.clockMs() - outMs) / 60_000));
+    const level: 'ok' | 'warn' | 'late' = mins >= 45 ? 'late' : mins >= 30 ? 'warn' : 'ok';
+    let elapsed: string;
+    if (mins < 1) elapsed = 'منذ أقل من دقيقة';
+    else if (mins < 60) elapsed = `منذ ${mins} د`;
+    else {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      elapsed = m > 0 ? `منذ ${h} س ${m} د` : `منذ ${h} س`;
+    }
+    return { time, elapsed, level };
+  }
+
   /** حساب مدة خروج طلب الدليفري مع المندوب بشكل حي */
   deliveryElapsed(o: PosOrder): { label: string; level: 'ok' | 'warn' | 'late' } | null {
     if (o.ch !== 'delivery' || o.st !== 6 || !o.outForDeliveryAt) return null;
@@ -226,8 +270,8 @@ export class PosComponent implements OnInit {
       const res = await firstValueFrom(this.api.post<{ id: number; businessDate: string; openedAt: string; openedByName: string }>('business-day/open', {}));
       this.businessDay.set(res);
       this.flash('تم فتح يوم العمل بنجاح.', 'ok');
-    } catch (e: any) {
-      this.flash(e?.message || 'تعذر فتح يوم العمل.', 'err');
+    } catch (e) {
+      this.flash(PosApiService.error(e).message || 'تعذر فتح يوم العمل.', 'err');
     } finally {
       this.busy.set(false);
     }
@@ -248,8 +292,8 @@ export class PosComponent implements OnInit {
       }
       this.businessDay.set(res.day);
       this.daySummary.set(res.summary);
-    } catch (e: any) {
-      this.dayCloseWarn.set(e?.message || 'تعذر تحميل ملخص اليوم.');
+    } catch (e) {
+      this.dayCloseWarn.set(PosApiService.error(e).message || 'تعذر تحميل ملخص اليوم.');
     }
   }
 
@@ -257,23 +301,32 @@ export class PosComponent implements OnInit {
     this.busy.set(true);
     this.dayCloseWarn.set('');
     try {
-      await firstValueFrom(this.api.post<any>('business-day/close', { note: this.dayCloseNote() || null, force }));
+      const res = await firstValueFrom(this.api.post<any>('business-day/close', { note: this.dayCloseNote() || null, force }));
+      const b = this.boot();
+      if (b && res?.day && res?.summary) {
+        const detailed = this.printDayDetailed() ? (res.orders ?? []) : undefined;
+        await this.printer.print([{ blocks: this.printer.businessDayReport(res.day, res.summary, b, detailed) }]);
+      }
       this.businessDay.set(null);
       this.daySummary.set(null);
       this.dayCloseForceNeeded.set(false);
       this.panel.set(null);
       this.flash('تم إغلاق يوم العمل وإصدار التقرير بنجاح.', 'ok');
-    } catch (e: any) {
-      if (e?.code === 'pending') {
-        this.dayCloseWarn.set(e?.message || 'توجد عناصر مفتوحة قبل إغلاق اليوم.');
+    } catch (e) {
+      const err = PosApiService.error(e);
+      if (err.code === 'pending') {
+        this.dayCloseWarn.set(err.message || 'توجد عناصر مفتوحة قبل إغلاق اليوم.');
         this.dayCloseForceNeeded.set(true);
       } else {
-        this.dayCloseWarn.set(e?.message || 'تعذر إغلاق يوم العمل.');
+        this.dayCloseWarn.set(err.message || 'تعذر إغلاق يوم العمل.');
       }
     } finally {
       this.busy.set(false);
     }
   }
+  readonly printShiftDetailed = signal(false);
+  readonly printDayDetailed = signal(false);
+  readonly printSettleDetailed = signal(false);
   readonly denomCounts = signal<Record<string, number | undefined>>({});
   readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
   readonly revealExpected = signal(false);
@@ -723,7 +776,7 @@ export class PosComponent implements OnInit {
         blocks: this.printer.shiftReport(res.summary, b, {
           openedAt: res.shift.openedAt, closedAt: res.shift.closedAt, openedBy: res.shift.openedByName,
           counted: res.shift.countedCash, diff: res.shift.cashDifference
-        })
+        }, this.printShiftDetailed() ? (res.orders ?? []) : undefined)
       }]);
       this.boot.update(x => x ? { ...x, shift: null } : x);
       await this.store.saveBootstrap(this.boot()!);
@@ -748,6 +801,19 @@ export class PosComponent implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  async reprintClosedShift(detailed: boolean): Promise<void> {
+    const r = this.closedResult();
+    const b = this.boot();
+    if (!r || !b) return;
+    const res = await this.printer.print([{
+      blocks: this.printer.shiftReport(r.summary, b, {
+        openedAt: r.shift.openedAt, closedAt: r.shift.closedAt, openedBy: r.shift.openedByName,
+        counted: r.shift.countedCash, diff: r.shift.cashDifference
+      }, detailed ? (r.orders ?? []) : undefined)
+    }]);
+    if (res.error) this.flash(res.error, 'warn');
   }
 
   afterClosed(): void {
@@ -1618,6 +1684,7 @@ export class PosComponent implements OnInit {
 
   private replaceOrder(o: PosOrder): void {
     this.orders.update(list => list.map(x => x.id === o.id ? { ...x, ...o } : x));
+    this.searchOrders.update(list => list.map(x => x.id === o.id ? { ...x, ...o } : x));
   }
 
   private async full(o: PosOrder): Promise<PosOrder> {
@@ -1637,6 +1704,7 @@ export class PosComponent implements OnInit {
   }
 
   async orderAction(o: PosOrder, action: 'accept' | 'ready' | 'complete'): Promise<void> {
+    this.busy.set(true);
     try {
       const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/status`, { action }));
       this.replaceOrder(res);
@@ -1644,9 +1712,13 @@ export class PosComponent implements OnInit {
         this.onlineCount.update(n => Math.max(0, n - 1));
         const full = await this.full(res);
         await this.printer.print([{ blocks: this.printer.kitchenTicket(full), target: this.kitchenTarget() }]);
+      } else if (action === 'complete') {
+        this.flash('تم تسليم الطلب بنجاح.', 'ok');
       }
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
+    } finally {
+      this.busy.set(false);
     }
   }
 
@@ -1887,7 +1959,7 @@ export class PosComponent implements OnInit {
         managerId: isManager ? null : this.settleManager(),
         managerPin: isManager ? null : this.settlePin()
       }));
-      await this.printer.print([{ blocks: this.printer.settlementSlip(res, this.boot()!) }]);
+      await this.printer.print([{ blocks: this.printer.settlementSlip(res, this.boot()!, this.printSettleDetailed() ? (st.orders ?? []) : undefined) }]);
       this.flash('التسوية اتعملت. صفحة الطيار بقت فاضية.', 'ok');
       await this.openDrivers();
     } catch (e) {

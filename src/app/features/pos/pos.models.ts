@@ -274,7 +274,7 @@ export interface PosShiftSummary {
 
 export interface PosDriverRow {
   id: number; n: string; ph: string;
-  orders: number; outNow: number; cash: number; commission: number; net: number;
+  orders: number; outNow: number; outSince?: string | null; cash: number; commission: number; net: number;
 }
 
 export interface PosStaff { id: number; fullName: string; role: string; }

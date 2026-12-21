@@ -4,6 +4,22 @@ import { posStorageKey } from './pos-api.service';
 import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
 import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../shared/utils/zatca-qr';
 
+export interface ReportOrderRow {
+  id: number;
+  seq?: number | null;
+  no: string;
+  ch: 'takeaway' | 'delivery' | 'dinein';
+  src: 'pos' | 'online';
+  st: number;
+  cancelled?: boolean;
+  pay: 'cash' | 'card' | 'online' | 'split';
+  cust?: string | null;
+  table?: string | null;
+  driver?: string | null;
+  total: number;
+  at: string;
+}
+
 /** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
@@ -250,7 +266,36 @@ export class PosPrintService {
     return blocks;
   }
 
-  shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }): ReceiptBlock[] {
+  private detailedOrdersTable(orders: ReportOrderRow[], tz?: string): ReceiptBlock[] {
+    const rows = orders.map(o => {
+      const lbl = o.src === 'online'
+        ? (o.no.toUpperCase().startsWith('D-') ? o.no : `D-${o.no}`)
+        : (o.seq ? `#${o.seq}` : o.no);
+      const extra = o.ch === 'dinein' && o.table ? `طاولة ${o.table}` : (o.cust || '');
+      const item = extra ? `${lbl} · ${extra}` : lbl;
+      const sub: string[] = [];
+      const tm = this.timeOnly(o.at, tz);
+      if (tm) sub.push(tm);
+      if (o.driver) sub.push(`طيار: ${o.driver}`);
+      if (o.cancelled) sub.push('★ ملغي');
+      const chLbl = o.src === 'online' ? 'أونلاين' : CHANNEL_LABELS[o.ch];
+      const payLbl = o.pay === 'split' ? 'مقسّم' : o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش';
+      return {
+        item,
+        qty: chLbl,
+        price: payLbl,
+        total: o.total.toLocaleString('en-US', { maximumFractionDigits: 2 }),
+        sub
+      };
+    });
+    return [
+      { k: 'gap' },
+      { k: 't', text: `تفاصيل الطلبات (${orders.length})`, size: 'm', bold: true, align: 'c' },
+      { k: 'tbl', headers: ['الطلب', 'النوع', 'الدفع', 'الإجمالي'], rows }
+    ];
+  }
+
+  shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }, detailedOrders?: ReportOrderRow[]): ReceiptBlock[] {
     const c = boot.store.currency || 'ر.س';
     const tz = boot.store.timeZone;
     const b: ReceiptBlock[] = [
@@ -281,12 +326,64 @@ export class PosPrintService {
       b.push({ k: 'row', r: 'الفرق', l: this.money(extra.diff ?? 0, c), bold: true });
     }
     if (s.cancelledCount) b.push({ k: 'hr' }, { k: 'row', r: `ملغاة (${s.cancelledCount})`, l: this.money(s.cancelledAmount, c), size: 's' });
+    if (detailedOrders?.length) b.push(...this.detailedOrdersTable(detailedOrders, tz));
     return b;
   }
 
-  settlementSlip(st: { driverName: string; ordersCount: number; cashCollected: number; commission: number; netToDrawer: number; settledAt: string; settledByName: string }, boot: PosBootstrap): ReceiptBlock[] {
+  businessDayReport(
+    day: { id: number; displayNo?: number; businessDate?: string; openedAt: string; closedAt?: string; openedByName?: string; closedByName?: string },
+    s: any,
+    boot: PosBootstrap,
+    detailedOrders?: ReportOrderRow[]
+  ): ReceiptBlock[] {
     const c = boot.store.currency || 'ر.س';
-    return [
+    const tz = boot.store.timeZone;
+    const b: ReceiptBlock[] = [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: `تقرير غلق اليوم #${day.displayNo ?? day.id} - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
+      { k: 'row', r: 'من', l: this.time(day.openedAt, tz), size: 's' }
+    ];
+    if (day.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(day.closedAt, tz), size: 's' });
+    if (day.closedByName || day.openedByName) {
+      b.push({ k: 't', text: `بواسطة: ${day.closedByName || day.openedByName}`, size: 's', align: 'c' });
+    }
+    b.push(
+      { k: 'hr' },
+      { k: 'row', r: 'عدد الورديات', l: String(s.shiftsCount ?? 0) },
+      { k: 'row', r: 'عدد الطلبات', l: String(s.ordersCount ?? 0) },
+      { k: 'row', r: 'طلبات ملغية', l: String(s.cancelledCount ?? 0) }
+    );
+    if (s.channels) {
+      b.push(
+        { k: 'hr' },
+        { k: 'row', r: 'توصيل', l: this.money(s.channels.delivery, c) },
+        { k: 'row', r: 'تيكاواي', l: this.money(s.channels.takeaway, c) },
+        { k: 'row', r: 'صالة', l: this.money(s.channels.dinein, c) },
+        { k: 'row', r: 'أونلاين', l: this.money(s.channels.online, c) }
+      );
+    }
+    b.push(
+      { k: 'hr' },
+      { k: 'row', r: 'كاش', l: this.money(s.cashTotal, c) },
+      { k: 'row', r: 'بطاقة', l: this.money(s.cardTotal, c) },
+      { k: 'row', r: 'أونلاين', l: this.money(s.onlineTotal, c) },
+      { k: 'row', r: 'رسوم التوصيل', l: this.money(s.deliveryFees, c) },
+      { k: 'row', r: 'مستحقات المناديب', l: this.money(s.driverDues, c) },
+      { k: 'row', r: 'صافي فرق الدرج', l: this.money(s.totalCashDiff, c) },
+      { k: 'hr' },
+      { k: 'row', r: 'إجمالي المبيعات', l: this.money(s.totalSales, c), bold: true, size: 'l' }
+    );
+    if (detailedOrders?.length) b.push(...this.detailedOrdersTable(detailedOrders, tz));
+    return b;
+  }
+
+  settlementSlip(
+    st: { driverName: string; ordersCount: number; cashCollected: number; commission: number; netToDrawer: number; settledAt: string; settledByName: string },
+    boot: PosBootstrap,
+    detailedOrders?: { seq?: number | null; orderNumber?: string; customer?: string; zone?: string; cash?: boolean; total: number; commission: number }[]
+  ): ReceiptBlock[] {
+    const c = boot.store.currency || 'ر.س';
+    const b: ReceiptBlock[] = [
       { k: 't', text: 'تسوية مندوب توصيل', size: 'l', bold: true, align: 'c' },
       { k: 't', text: st.driverName, size: 'l', bold: true, align: 'c' },
       { k: 't', text: this.time(st.settledAt, boot.store.timeZone), size: 's', align: 'c' },
@@ -294,11 +391,31 @@ export class PosPrintService {
       { k: 'row', r: 'عدد الطلبات', l: String(st.ordersCount) },
       { k: 'row', r: 'المبلغ المحصّل', l: this.money(st.cashCollected, c) },
       { k: 'row', r: 'العمولة', l: this.money(st.commission, c) },
-      { k: 'row', r: 'الصافي المسلّم للدرج', l: this.money(st.netToDrawer, c), bold: true, size: 'l' },
+      { k: 'row', r: 'الصافي المسلّم للدرج', l: this.money(st.netToDrawer, c), bold: true, size: 'l' }
+    ];
+    if (detailedOrders?.length) {
+      b.push(
+        { k: 'gap' },
+        { k: 't', text: `تفاصيل الطلبات (${detailedOrders.length})`, size: 'm', bold: true, align: 'c' },
+        {
+          k: 'tbl',
+          headers: ['الطلب / العميل', 'الدفع', 'الإجمالي', 'العمولة'],
+          rows: detailedOrders.map(r => ({
+            item: `${r.seq ?? r.orderNumber ?? ''}${r.customer ? ' · ' + r.customer : ''}`,
+            qty: r.cash ? 'كاش' : 'أونلاين',
+            price: (r.total ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 }),
+            total: (r.commission ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 }),
+            sub: r.zone ? [r.zone] : []
+          }))
+        }
+      );
+    }
+    b.push(
       { k: 'gap' },
       { k: 't', text: `الكاشير: ${st.settledByName}`, size: 's', align: 'c' },
       { k: 't', text: 'توقيع المندوب: ................', size: 's', align: 'c' }
-    ];
+    );
+    return b;
   }
 
   /** بون طولي لسجل طلبات الطيارين. */
