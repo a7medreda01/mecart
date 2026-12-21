@@ -27,7 +27,7 @@ export type ReceiptBlock =
   | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string }
   | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
-  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] }
+  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] }
   | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
   | { k: 'gap' };
@@ -62,6 +62,15 @@ export interface AgentStatus {
  */
 @Injectable({ providedIn: 'root' })
 export class PosPrintService {
+  private readonly piecesByProduct = new Map<number, boolean>();
+
+  syncMenu(products: { id: number; bc?: boolean }[]): void {
+    this.piecesByProduct.clear();
+    for (const p of products || []) {
+      this.piecesByProduct.set(p.id, !!p.bc);
+    }
+  }
+
   get settings(): PrinterSettings {
     try {
       const raw = localStorage.getItem(posStorageKey('printer'));
@@ -138,20 +147,53 @@ export class PosPrintService {
     return o.ch === 'dinein' && o.table ? `${ch} - طاولة ${o.table}` : o.src === 'online' ? `${ch} - ${CHANNEL_LABELS[o.ch]}` : ch;
   }
 
-  private buildTableRows(lines: PosOrderLine[]): { item: string; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] {
+  private parsePrepSplits(prep?: string | null): { count: string; name: string }[] | null {
+    if (!prep || !prep.includes('+')) return null;
+    const parts = prep.split(/\s*\+\s*/).map(p => p.trim()).filter(Boolean);
+    if (parts.length < 2) return null;
+    const out: { count: string; name: string }[] = [];
+    for (const part of parts) {
+      const m = part.match(/^(\d+)\s+(.+)$/);
+      if (!m) return null;
+      out.push({ count: m[1], name: m[2].trim() });
+    }
+    return out;
+  }
+
+  private buildTableRows(lines: PosOrderLine[], menuProducts?: { id: number; bc?: boolean }[]): { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] {
+    let menuLookup: Map<number, boolean> | undefined;
+    if (menuProducts?.length) {
+      menuLookup = new Map<number, boolean>();
+      for (const p of menuProducts) menuLookup.set(p.id, !!p.bc);
+    }
     return lines.map(l => {
       const isWeighted = l.w != null && l.w > 0;
       const qty = isWeighted
         ? Number((l.w! / 1000).toFixed(3)).toLocaleString('en-US', { maximumFractionDigits: 3 })
         : `${l.q}`;
       const qtyUnit = isWeighted ? 'كجم' : undefined;
+      const allowPieces = l.bc === true || (l.pid != null && (menuLookup?.get(l.pid) ?? this.piecesByProduct.get(l.pid)) === true);
+      const isCounted = isWeighted && (l.q > 1 || allowPieces);
+      const splits = this.parsePrepSplits(l.prep);
+      let item = l.n;
+      let itemLines: string[] | undefined;
       const sub: string[] = [];
-      if (isWeighted && l.q > 1) sub.push(`العدد: ${l.q}`);
-      if (l.prep) sub.push(`• ${l.prep}`);
+
+      if (splits) {
+        itemLines = splits.map(s => `${s.count}\u200F x ${l.n} ${s.name}`);
+        item = itemLines[0];
+      } else if (isCounted) {
+        itemLines = [l.prep ? `${l.q}\u200F x ${l.n} ${l.prep}` : `${l.q}\u200F x ${l.n}`];
+        item = itemLines[0];
+      } else {
+        if (l.prep) sub.push(`• ${l.prep}`);
+      }
+
       for (const m of l.mods || []) sub.push(`+ ${m}`);
       if (l.note) sub.push(`ملاحظة: ${l.note}`);
       return {
-        item: l.n,
+        item,
+        itemLines,
         qty,
         qtyUnit,
         price: l.p ? l.p.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '-',
@@ -164,20 +206,39 @@ export class PosPrintService {
   /** إيصال التجهيز للمطبخ بجدول مربعات منظّم وصفوف ناعمة وهادئة. */
   kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false, currency = ''): ReceiptBlock[] {
     const itemsList = lines ?? o.lines ?? [];
-    const blocks: ReceiptBlock[] = [
-      { k: 't', text: modified ? '★ طلب معدّل ★' : (title ?? 'بون تجهيز للمطبخ'), size: 'l', bold: true, align: 'c' },
-      { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' },
-      { k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at) }
-    ];
-    if (o.cashier || (o.ch === 'delivery' && o.zone)) {
-      blocks.push({ k: 'row', r: o.cashier ? `الكاشير: ${o.cashier}` : '', l: o.ch === 'delivery' && o.zone ? o.zone : '', size: 's' });
+    const blocks: ReceiptBlock[] = [];
+    if (modified) {
+      blocks.push(
+        { k: 't', text: '★ طلب معدّل ★', size: 'l', bold: true, align: 'c' },
+        { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' }
+      );
+    } else if (title) {
+      blocks.push(
+        { k: 't', text: title, size: 'l', bold: true, align: 'c' },
+        { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' }
+      );
+    } else {
+      blocks.push({ k: 't', text: `تجهيز ${this.header(o)}`, size: 'l', bold: true, align: 'c' });
     }
-    if (o.ch === 'delivery' && o.cust) {
-      blocks.push({ k: 't', text: `العميل: ${o.cust}`, size: 'm', bold: true, align: 'r' });
+    blocks.push({ k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at) });
+
+    const infoRows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] = [];
+    if ((o.ch === 'delivery' || o.src === 'online') && o.cust) {
+      infoRows.push({ label: 'العميل', value: o.cust, bold: true });
+    }
+    if (o.ch === 'delivery' && o.zone) {
+      infoRows.push({ label: 'المنطقة', value: o.zone });
+    }
+    if (o.cashier) {
+      infoRows.push({ label: 'الكاشير', value: o.cashier });
     }
     if (o.scheduledFor) {
-      blocks.push({ k: 'box', rows: [{ label: 'موعد الجدولة', value: this.time(o.scheduledFor), bold: true }] });
+      infoRows.push({ label: 'موعد الجدولة', value: this.time(o.scheduledFor), bold: true });
     }
+    if (infoRows.length) {
+      blocks.push({ k: 'box', rows: infoRows });
+    }
+
     blocks.push(
       { k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(itemsList) },
       { k: 'row', r: 'عدد الأصناف', l: String(itemsList.length), size: 's' }
@@ -223,7 +284,7 @@ export class PosPrintService {
       if (o.driver) infoRows.push({ label: 'مندوب التوصيل', value: o.driver });
       blocks.push({ k: 'box', rows: infoRows });
     }
-    blocks.push({ k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(o.lines ?? []) });
+    blocks.push({ k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(o.lines ?? [], boot.menu?.products) });
     blocks.push({ k: 'row', r: 'الإجمالي الفرعي', l: this.money(o.sub, c) });
     if (o.disc) blocks.push({ k: 'row', r: 'الخصم', l: '- ' + this.money(o.disc, c) });
     if (o.fee) blocks.push({ k: 'row', r: 'رسوم التوصيل', l: this.money(o.fee, c) });
@@ -537,14 +598,17 @@ export class PosPrintService {
         }
         case 'tbl': {
           const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
-          const rowsHtml = b.rows.map(r =>
-            `<tr>` +
-            `<td class="c-it"><strong>${this.esc(r.item)}</strong>${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td>` +
-            `<td class="c-q"><span class="q-val">${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
-            `<td class="c-p">${this.esc(r.price)}</td>` +
-            `<td class="c-t b">${this.esc(r.total)}</td>` +
-            `</tr>`
-          ).join('');
+          const rowsHtml = b.rows.map(r => {
+            const itemHtml = r.itemLines?.length
+              ? r.itemLines.map(ln => `<div class="it-split">${this.esc(ln)}</div>`).join('')
+              : `<strong>${this.esc(r.item)}</strong>`;
+            return `<tr>` +
+              `<td class="c-it">${itemHtml}${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td>` +
+              `<td class="c-q"><span class="q-val">${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
+              `<td class="c-p">${this.esc(r.price)}</td>` +
+              `<td class="c-t b">${this.esc(r.total)}</td>` +
+              `</tr>`;
+          }).join('');
           return `<table class="rc-tbl"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
         }
         default: return `<div class="t z-${b.size ?? 'm'} a-${b.align ?? 'r'}${b.bold ? ' b' : ''}${b.invert ? ' inv' : ''}">${this.esc(b.text)}</div>`;
@@ -584,6 +648,8 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .rc-tbl .q-val{font-weight:700;display:block;line-height:1.25}
 .rc-tbl .q-unit{display:block;font-size:9.5px;color:#444;direction:rtl;font-weight:400;line-height:1.2}
 .rc-tbl .sub{font-size:10.5px;color:#333;margin-top:2px;line-height:1.35}
+.rc-tbl .it-split{font-size:13px;font-weight:800;line-height:1.4}
+.rc-tbl .it-split+.it-split{border-top:1px dotted #ccc;margin-top:3px;padding-top:3px}
 .ki{border-bottom:1px dotted #666;padding:6px 2px;margin:0;page-break-inside:avoid}
 .ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ki-main{display:flex;align-items:baseline;gap:7px;min-width:0}
@@ -880,6 +946,7 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
       } else if (b.k === 'tbl') {
         const fH = pxFont(is58 ? 14 : 19, true);
         const fItem = pxFont(is58 ? 15 : 21, true);
+        const fSplit = pxFont(is58 ? 17 : 23, true);
         const fSub = pxFont(is58 ? 13 : 18, false);
         const fQty = pxFont(is58 ? 15 : 20, true);
         const fUnit = pxFont(is58 ? 11 : 15, false);
@@ -889,9 +956,11 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
         const cellPadX = is58 ? 4 : 8;
         const cellPadY = is58 ? 7 : 10;
         const lhItem = Math.round(fItem.px * 1.32);
+        const lhSplit = Math.round(fSplit.px * 1.32);
         const lhSub = Math.round(fSub.px * 1.32);
         const lhQty = Math.round(fQty.px * 1.2);
         const lhUnit = Math.round(fUnit.px * 1.2);
+        const splitGap = is58 ? 6 : 8;
 
         const wItem = Math.round(inner * 0.47);
         const wQty = Math.round(inner * 0.17);
@@ -909,17 +978,30 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
         const headerH = is58 ? 30 : 38;
 
         const prepared = b.rows.map(r => {
-          mctx.font = fItem.css;
-          const itemLines = wrap(r.item, wItem - cellPadX * 2);
+          const isSplit = !!r.itemLines?.length;
+          let splitGroups: string[][] = [];
+          let itemLines: string[] = [];
+          let mainTextH = 0;
+
+          if (isSplit) {
+            mctx.font = fSplit.css;
+            splitGroups = r.itemLines!.map(txt => wrap(txt, wItem - cellPadX * 2));
+            mainTextH = splitGroups.reduce((sum, g) => sum + g.length * lhSplit, 0) + Math.max(0, splitGroups.length - 1) * splitGap;
+          } else {
+            mctx.font = fItem.css;
+            itemLines = wrap(r.item, wItem - cellPadX * 2);
+            mainTextH = itemLines.length * lhItem;
+          }
+
           mctx.font = fSub.css;
           const subLines: string[] = [];
           for (const s of r.sub || []) {
             for (const sl of wrap(s, wItem - cellPadX * 2)) subLines.push(sl);
           }
-          const textH = itemLines.length * lhItem + (subLines.length ? 3 + subLines.length * lhSub : 0);
+          const textH = mainTextH + (subLines.length ? 3 + subLines.length * lhSub : 0);
           const qtyH = lhQty + (r.qtyUnit ? lhUnit : 0);
           const rowH = cellPadY * 2 + Math.max(textH, qtyH);
-          return { r, itemLines, subLines, textH, rowH };
+          return { r, isSplit, splitGroups, itemLines, subLines, textH, rowH };
         });
 
         const totalTableH = headerH + prepared.reduce((sum, p) => sum + p.rowH, 0);
@@ -958,11 +1040,34 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
               ctx.direction = 'rtl';
               ctx.textAlign = 'right';
               let ty = cy + Math.max(cellPadY, Math.round((p.rowH - p.textH) / 2));
-              ctx.font = fItem.css;
-              for (const ln of p.itemLines) {
-                ctx.fillText(ln, x4 - cellPadX, ty + fItem.px - 2);
-                ty += lhItem;
+
+              if (p.isSplit) {
+                ctx.font = fSplit.css;
+                p.splitGroups.forEach((grp, gIdx) => {
+                  for (const ln of grp) {
+                    ctx.fillText(ln, x4 - cellPadX, ty + fSplit.px - 2);
+                    ty += lhSplit;
+                  }
+                  if (gIdx < p.splitGroups.length - 1) {
+                    const divY = ty + Math.round(splitGap / 2);
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([2, 3]);
+                    ctx.beginPath();
+                    ctx.moveTo(x3 + cellPadX, snap(divY));
+                    ctx.lineTo(x4 - cellPadX, snap(divY));
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ty += splitGap;
+                  }
+                });
+              } else {
+                ctx.font = fItem.css;
+                for (const ln of p.itemLines) {
+                  ctx.fillText(ln, x4 - cellPadX, ty + fItem.px - 2);
+                  ty += lhItem;
+                }
               }
+
               if (p.subLines.length) {
                 ty += 3;
                 ctx.font = fSub.css;

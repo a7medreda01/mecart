@@ -595,9 +595,16 @@ export class PosComponent implements OnInit {
 
   private afterBoot(): void {
     const b = this.boot()!;
+    this.printer.syncMenu(b.menu?.products ?? []);
     if (!b.channels.includes(this.channel())) this.channel.set(b.channels[0] ?? 'takeaway');
     if (b.user.role === 'Waiter') this.channel.set('dinein');
     this.view.set(b.shift || b.user.role === 'Waiter' ? 'sell' : 'shift');
+  }
+
+  isCountedWeighted(l: PosOrderLine): boolean {
+    if (!(l.w != null && l.w > 0)) return false;
+    if (l.q > 1 || l.bc === true) return true;
+    return l.pid != null && !!this.boot()?.menu?.products?.find(p => p.id === l.pid)?.bc;
   }
 
   // ===================== تسجيل الجهاز =====================
@@ -1207,7 +1214,7 @@ export class PosComponent implements OnInit {
 
   private localLines(): PosOrderLine[] {
     return this.cart().map(l => ({
-      n: l.name, q: l.qty, w: l.grams ?? null, p: l.unit, t: l.total, prep: l.prepName ?? null, mods: l.mods.map(m => m.n), note: l.note ?? null
+      n: l.name, q: l.qty, w: l.grams ?? null, bc: l.allowPieces, p: l.unit, t: l.total, prep: l.prepName ?? null, mods: l.mods.map(m => m.n), note: l.note ?? null
     }));
   }
 

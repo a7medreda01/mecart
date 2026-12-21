@@ -164,6 +164,7 @@ export interface PosOrderLine {
   n: string;
   q: number;
   w?: number | null;
+  bc?: boolean;
   p: number;
   t: number;
   prep?: string | null;

@@ -327,8 +327,7 @@
                 <button type="button" class="l-rm" (click)="removeLine(l)" aria-label="إزالة الصنف" title="إزالة الصنف"><i class="bi bi-x"></i></button>
                 <div class="l-main">
                   <div class="l-name-row">
-                    <span class="l-name">{{ l.name }}</span>
-                    @if (l.grams != null && l.allowPieces) { <span class="wt-qty">{{ l.qty }} عدد</span> }
+                    <span class="l-name">@if (l.grams != null && l.allowPieces) { <span class="wt-x">{{ l.qty }}&#8207; x</span> }{{ l.name }}</span>
                   </div>
                   @if (l.prepName) { <span class="l-sub">{{ l.prepName }}</span> }
                   @for (m of l.mods; track m.id) { <span class="l-sub">+ {{ m.n }}</span> }
@@ -994,12 +993,12 @@
             @for (l of vo.lines ?? []; track $index) {
               <tr>
                 <td>
-                  <strong>{{ l.n }}</strong>
+                  <strong>@if (isCountedWeighted(l)) { {{ l.q }}&#8207; x }{{ l.n }}</strong>
                   @if (l.prep) { <div class="muted small">• {{ l.prep }}</div> }
                   @for (m of l.mods; track $index) { <div class="muted small">+ {{ m }}</div> }
                   @if (l.note) { <div class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</div> }
                 </td>
-                <td>{{ l.w ? ((l.q > 1 ? l.q + '× ' : '') + (l.w / 1000) + ' كجم') : (l.q + '×') }}</td>
+                <td>{{ l.w ? ((l.w / 1000) + ' كجم') : (l.q + '×') }}</td>
                 <td><strong>{{ l.t | number:'1.0-2' }}</strong></td>
               </tr>
             }
