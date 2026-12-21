@@ -713,19 +713,27 @@
 
   <!-- اختيار الطيار -->
   @if (panel() === 'assign' && (selectedOrder() || isBatchAssign())) {
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="اختار الطيار">
-      <h2>{{ isBatchAssign() ? ('خروج ' + selectedOrderIds().length + ' طلب مع مين؟') : (selectedOrder()!.driverId ? ('تغيير طيار طلب ' + seqLabel(selectedOrder()!)) : ('طلب ' + seqLabel(selectedOrder()!) + ' يخرج مع مين؟')) }}</h2>
-      @if (assignError()) { <p class="error">{{ assignError() }}</p> }
-      @if (assignLoading()) { <div class="spinner small"></div> }
-      @else {
-        <div class="chips col">
-          @for (d of assignDrivers(); track d.id) {
-            <button class="chip big" [disabled]="busy()" (click)="assignDriver(d.id)">{{ d.n }} <small dir="ltr">{{ d.ph }}</small></button>
-          } @empty { <p class="muted">كل الطيارين بره دلوقتي — سجّل عودة طيار الأول.</p> }
-        </div>
-      }
-      <p class="muted small">الفاتورة هتطبع وقت الخروج.</p>
-      <button class="btn full" (click)="panel.set('orders')">رجوع</button>
+    <div class="dialog-backdrop" (click)="panel.set('orders')"></div>
+    <div class="dialog assign-dialog" role="dialog" aria-modal="true" aria-label="اختار الطيار">
+      <div class="assign-head">
+        <h2>{{ isBatchAssign() ? ('خروج ' + selectedOrderIds().length + ' طلب مع مين؟') : (selectedOrder()!.driverId ? ('تغيير طيار طلب ' + seqLabel(selectedOrder()!)) : ('طلب ' + seqLabel(selectedOrder()!) + ' يخرج مع مين؟')) }}</h2>
+        <button class="x" (click)="panel.set('orders')" aria-label="رجوع">✕</button>
+      </div>
+      <div class="assign-body">
+        @if (assignError()) { <p class="error">{{ assignError() }}</p> }
+        @if (assignLoading()) { <div class="spinner small"></div> }
+        @else {
+          <div class="chips col">
+            @for (d of assignDrivers(); track d.id) {
+              <button class="chip big" [disabled]="busy()" (click)="assignDriver(d.id)">{{ d.n }} <small dir="ltr">{{ d.ph }}</small></button>
+            } @empty { <p class="muted">كل الطيارين بره دلوقتي — سجّل عودة طيار الأول.</p> }
+          </div>
+        }
+      </div>
+      <div class="assign-foot">
+        <p class="muted small">الفاتورة هتطبع وقت الخروج.</p>
+        <button class="btn full" (click)="panel.set('orders')">رجوع</button>
+      </div>
     </div>
   }
 
