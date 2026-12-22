@@ -79,6 +79,22 @@ export class AdminAnalyticsComponent implements OnInit {
     this.channelRows().reduce((s, r) => s + Number(r.count || 0), 0)
   );
 
+  readonly websiteOrdersCount = computed<number>(() => {
+    const rows: any[] = this.posDash()?.byChannel ?? [];
+    return Number(rows.find(r => r.channel === 'online')?.count || 0);
+  });
+
+  readonly callCenterOrdersCount = computed<number>(() =>
+    Math.max(0, Number(this.posDash()?.orders || 0) - this.websiteOrdersCount())
+  );
+
+  readonly nonPosAvgTicket = computed<number>(() => {
+    const sr = this.salesReport();
+    if (!sr) return 0;
+    const ok = Math.max(0, (sr.totalOrders || 0) - (sr.cancelledOrdersCount || 0));
+    return ok > 0 ? Math.round((sr.totalFinalRevenue || 0) / ok) : 0;
+  });
+
   readonly channelDonutGradient = computed<string>(() => {
     const rows = this.channelRows();
     const total = this.channelTotal();

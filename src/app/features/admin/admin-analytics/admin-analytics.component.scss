@@ -921,6 +921,48 @@
 .bi-kpi-strip.pbi-5 {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+.bi-kpi-strip.pbi-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bi-orders-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.bos-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  b { font-weight: 900; }
+  &.bos-call { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+  &.bos-web { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+}
+.other-details-card {
+  .other-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .bi-kpi {
+    box-shadow: none;
+    background: #f8fafc;
+  }
+}
+@media (max-width: 1024px) {
+  .bi-kpi-strip.pbi-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .other-details-card .other-details-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .bi-kpi-strip.pbi-3 { grid-template-columns: 1fr; }
+}
 .bi-kpi.bi-purple .bi-kpi-ico { background: #ede9fe; color: #7c3aed; }
 .pbi-grid {
   display: grid;

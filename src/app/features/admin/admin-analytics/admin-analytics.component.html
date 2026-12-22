@@ -63,7 +63,7 @@
     <!-- Unified Executive KPIs Strip (Visible in overview & sales) -->
     @if (activeTab() === 'overview' || activeTab() === 'sales') {
       @if (hasPos() && posDash(); as pd) {
-        <section class="bi-kpi-strip pbi-5" aria-label="ملخص الأداء">
+        <section class="bi-kpi-strip pbi-3" aria-label="ملخص الأداء">
           <div class="bi-kpi bi-emerald">
             <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
             <div class="bi-kpi-body">
@@ -76,20 +76,10 @@
             <div class="bi-kpi-body">
               <span>عدد الطلبات</span>
               <strong>{{ pd.orders }} <small>طلب</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-purple">
-            <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
-            <div class="bi-kpi-body">
-              <span>متوسط الفاتورة</span>
-              <strong>{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-cyan">
-            <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
-            <div class="bi-kpi-body">
-              <span>رسوم التوصيل</span>
-              <strong>{{ pd.deliveryFees | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+              <div class="bi-orders-split">
+                <span class="bos-pill bos-call"><i class="bi bi-headset"></i> كول سنتر: <b>{{ callCenterOrdersCount() }}</b></span>
+                <span class="bos-pill bos-web"><i class="bi bi-globe"></i> ويبسايت: <b>{{ websiteOrdersCount() }}</b></span>
+              </div>
             </div>
           </div>
           <div class="bi-kpi bi-rose">
@@ -101,7 +91,7 @@
           </div>
         </section>
       } @else if (salesReport(); as sr) {
-        <section class="bi-kpi-strip" aria-label="ملخص المبيعات">
+        <section class="bi-kpi-strip pbi-3" aria-label="ملخص المبيعات">
           <div class="bi-kpi bi-emerald">
             <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
             <div class="bi-kpi-body">
@@ -114,13 +104,6 @@
             <div class="bi-kpi-body">
               <span>الطلبات الناجحة</span>
               <strong>{{ sr.totalOrders - sr.cancelledOrdersCount }} <small>طلب</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-cyan">
-            <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
-            <div class="bi-kpi-body">
-              <span>رسوم التوصيل</span>
-              <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
             </div>
           </div>
           <div class="bi-kpi bi-rose">
@@ -520,6 +503,55 @@
           <p class="pbi-empty">لا توجد مبيعات مسجلة في هذه الفترة.</p>
         }
       </section>
+    }
+
+    <!-- تفاصيل أخرى (متوسط الفاتورة + رسوم التوصيل) -->
+    @if (activeTab() === 'overview' || activeTab() === 'sales') {
+      @if (hasPos() && posDash(); as pd) {
+        <section class="pbi-card other-details-card" aria-label="تفاصيل أخرى">
+          <div class="pbi-card-head">
+            <h3><i class="bi bi-sliders2"></i> تفاصيل أخرى</h3>
+          </div>
+          <div class="other-details-grid">
+            <div class="bi-kpi bi-purple">
+              <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
+              <div class="bi-kpi-body">
+                <span>متوسط الفاتورة</span>
+                <strong>{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+              </div>
+            </div>
+            <div class="bi-kpi bi-cyan">
+              <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
+              <div class="bi-kpi-body">
+                <span>رسوم التوصيل</span>
+                <strong>{{ pd.deliveryFees | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      } @else if (salesReport(); as sr) {
+        <section class="pbi-card other-details-card" aria-label="تفاصيل أخرى">
+          <div class="pbi-card-head">
+            <h3><i class="bi bi-sliders2"></i> تفاصيل أخرى</h3>
+          </div>
+          <div class="other-details-grid">
+            <div class="bi-kpi bi-purple">
+              <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
+              <div class="bi-kpi-body">
+                <span>متوسط الفاتورة</span>
+                <strong>{{ nonPosAvgTicket() | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+              </div>
+            </div>
+            <div class="bi-kpi bi-cyan">
+              <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
+              <div class="bi-kpi-body">
+                <span>رسوم التوصيل</span>
+                <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
     }
   }
 </div>
