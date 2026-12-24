@@ -582,7 +582,7 @@
         }
         @if (ordersLoading()) { <div class="spinner small"></div> }
         @for (o of orders(); track trackById($index, o)) {
-          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="startEditOrder(o)">
+          <div class="order-card" [class]="'order-card ' + (canEdit(o) ? 'clickable ' : '') + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="startEditOrder(o)">
             <div class="oc-head">
               <div class="oc-title">
                 @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
@@ -626,9 +626,11 @@
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
                 @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)"><i class="bi bi-cash-coin"></i> الحساب</button> }
               }
-              <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
+              @if (canEdit(o)) {
+                <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
+              }
               <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
-              @if (o.st < 6) {
+              @if (canPrintKitchen(o)) {
                 <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
               }
               @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }
@@ -668,7 +670,7 @@
 
         @if (searchOrdersLoading()) { <div class="spinner small"></div> }
         @for (o of searchOrders(); track trackById($index, o)) {
-          <div class="order-card clickable" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
+          <div class="order-card" [class]="'order-card ' + (canEdit(o) ? 'clickable ' : '') + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
             <div class="oc-head">
               <div class="oc-title">
                 <span class="oc-seq">{{ seqLabel(o) }}</span>
@@ -699,11 +701,11 @@
               @if (o.ch === 'takeaway' && o.src === 'online' && !o.isHold && (o.st === 4 || o.st === 5)) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
               }
-              @if (o.st !== 7 && o.st !== 8 && o.st !== 9 && !o.settled) {
+              @if (canEdit(o)) {
                 <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
               }
               <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
-              @if (o.st < 6) {
+              @if (canPrintKitchen(o)) {
                 <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
               }
               @if (canCancel(o)) { <button class="btn sm danger oc-cancel" (click)="openCancel(o)"><i class="bi bi-x-circle"></i> إلغاء</button> }

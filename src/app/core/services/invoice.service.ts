@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { SettingsService } from './settings.service';
 import { Order, OrderLine } from '../models/models';
 import { formatEgyptDateTime } from '../../shared/utils/date-utils';
+import { INVOICE_CREDIT, printReceiptHtml } from '../../shared/utils/receipt-print.util';
 
 export interface InvoiceSharePayload {
   order: Order;
@@ -159,8 +160,7 @@ export class InvoiceService {
         <title>فاتورة طلب #${orderNumber} - ${storeName}</title>
         <style>
           @page {
-            size: 80mm auto;
-            margin: 2mm 0;
+            margin: 0;
           }
           * {
             box-sizing: border-box;
@@ -173,10 +173,9 @@ export class InvoiceService {
             color: #000000;
             background: #ffffff;
             direction: rtl;
-            width: 78mm;
-            max-width: 78mm;
+            width: 72mm;
             margin: 0 auto;
-            padding: 4mm 3mm;
+            padding: 1mm 3mm 2mm;
             line-height: 1.35;
           }
           .receipt-header {
@@ -213,7 +212,7 @@ export class InvoiceService {
           }
           .receipt-meta-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: auto auto;
             gap: 2px 8px;
             font-size: 10.5px;
             padding-bottom: 6px;
@@ -222,6 +221,7 @@ export class InvoiceService {
           }
           .meta-item {
             display: flex;
+            gap: 4px;
             justify-content: space-between;
           }
           .meta-lbl {
@@ -229,6 +229,7 @@ export class InvoiceService {
           }
           .meta-val {
             font-weight: 700;
+            white-space: nowrap;
           }
           .customer-box {
             padding: 4px 0;
@@ -314,12 +315,6 @@ export class InvoiceService {
             font-weight: bold;
             font-size: 12px;
           }
-          @media print {
-            body {
-              width: 100%;
-              padding: 0;
-            }
-          }
         </style>
       </head>
       <body>
@@ -382,47 +377,14 @@ export class InvoiceService {
           <div class="barcode-mock">*MC-${orderNumber}*</div>
           <div>شكراً لتعاملكم واختياركم لنا ❤️</div>
           <div style="font-size: 9px; color: #666; margin-top: 2px;">تم إصدار الفاتورة إلكترونياً عبر MeCart</div>
+          <div dir="ltr" style="margin-top: 14px; font-size: 8px; white-space: nowrap; color: #000;">${this.escHtml(INVOICE_CREDIT)}</div>
         </div>
 
-        <script>
-          window.onload = function() {
-            window.focus();
-            window.print();
-          };
-        </script>
       </body>
       </html>
     `;
 
-    // Create hidden iframe to trigger print cleanly
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(htmlContent);
-      doc.close();
-
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch (e) {
-          console.error('Print iframe error:', e);
-        }
-        setTimeout(() => {
-          iframe.remove();
-        }, 3000);
-      }, 400);
-    }
+    printReceiptHtml(htmlContent, 80, 'body');
   }
 
   /**
@@ -597,7 +559,7 @@ export class InvoiceService {
     const customerAddress = order.deliveryAddress || order.deliveryZoneName || (order.orderType === 'Pickup' ? 'استلام من الفرع' : 'غير محدد');
 
     // Dynamic height calculation
-    const baseHeight = 520;
+    const baseHeight = 556;
     const itemHeight = 44;
     const itemsHeight = order.orderLines.length * itemHeight;
     const notesHeight = order.notes ? 60 : 0;
@@ -826,6 +788,11 @@ export class InvoiceService {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px "Cairo", "Segoe UI", Tahoma, sans-serif';
     ctx.fillText('فاتورة رسمية صادرة إلكترونياً من متجر MeCart المعتمد', width / 2, y);
+
+    y += 32;
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px "Cairo", "Segoe UI", Tahoma, sans-serif';
+    ctx.fillText(INVOICE_CREDIT, width / 2, y);
 
     return canvas;
   }

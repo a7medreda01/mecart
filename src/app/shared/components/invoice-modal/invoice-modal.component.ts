@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, inject, signal, OnChanges, Simp
 import { CommonModule } from '@angular/common';
 import { Order } from '../../../core/models/models';
 import { InvoiceService } from '../../../core/services/invoice.service';
+import { INVOICE_CREDIT } from '../../utils/receipt-print.util';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StoreDialogDirective } from '../../directives/store-dialog.directive';
 
@@ -14,6 +15,7 @@ import { StoreDialogDirective } from '../../directives/store-dialog.directive';
 })
 export class InvoiceModalComponent implements OnChanges {
   readonly invoiceService = inject(InvoiceService);
+  readonly credit = INVOICE_CREDIT;
   private readonly toast = inject(NotificationService);
 
   @Input() order: Order | null = null;

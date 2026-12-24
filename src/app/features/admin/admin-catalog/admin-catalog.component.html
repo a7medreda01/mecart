@@ -110,10 +110,18 @@
             </tr>
           </thead>
           <tbody>
-            @for (prod of filteredProducts(); track prod.id) {
-              <tr>
+            @for (prod of filteredProducts(); track prod.id; let i = $index) {
+              <tr [class.is-moving]="movingProductId() === prod.id">
                 <td>
                   <div class="prod-cell-with-img">
+                    <div class="reorder-btns" [title]="productSearch().trim() ? 'امسح البحث عشان تغيّر الترتيب' : ''">
+                      <button type="button" [disabled]="!canMoveProduct(i, 'up')" (click)="moveProduct(prod, i, 'up')" title="تحريك لأعلى" [attr.aria-label]="'تحريك ' + prod.nameAr + ' لأعلى'">
+                        <i class="bi bi-chevron-up"></i>
+                      </button>
+                      <button type="button" [disabled]="!canMoveProduct(i, 'down')" (click)="moveProduct(prod, i, 'down')" title="تحريك لأسفل" [attr.aria-label]="'تحريك ' + prod.nameAr + ' لأسفل'">
+                        <i class="bi bi-chevron-down"></i>
+                      </button>
+                    </div>
                     @if (prod.imageUrl) {
                       <img [src]="prod.imageUrl | imageUrl:'product'" [alt]="prod.nameAr" class="prod-table-thumb" />
                     } @else {

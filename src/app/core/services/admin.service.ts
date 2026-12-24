@@ -80,6 +80,11 @@ export class AdminService {
     return this.api.put<Product>(`admin/catalog/products/${id}`, dto);
   }
 
+  /** تحريك صنف خطوة. بيرجّع مكانه الجديد (من صفر) في نفس القايمة المعروضة. */
+  moveProduct(id: number, direction: 'up' | 'down', categoryId?: number | null) {
+    return this.api.post<number>(`admin/catalog/products/${id}/move`, { direction, categoryId: categoryId || null });
+  }
+
   toggleProductAvailability(id: number, isAvailable: boolean) {
     return this.api.patch<boolean>(`admin/catalog/products/${id}/availability`, isAvailable);
   }

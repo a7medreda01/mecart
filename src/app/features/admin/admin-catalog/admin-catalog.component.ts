@@ -448,6 +448,33 @@ export class AdminCatalogComponent implements OnInit {
     });
   }
 
+  /** رقم الصنف اللي بيتحرك دلوقتي (عشان ضغطتين ورا بعض مايتلخبطوش) */
+  readonly movingProductId = signal<number | null>(null);
+
+  /** الترتيب بيتغير على القايمة الكاملة أو القسم، مش على نتايج البحث. */
+  canMoveProduct(index: number, direction: 'up' | 'down'): boolean {
+    if (this.movingProductId() !== null || this.isLoadingProducts() || this.productSearch().trim()) return false;
+    const position = (this.pageIndex() - 1) * this.pageSize() + index;
+    return direction === 'up' ? position > 0 : position < this.totalProductsCount() - 1;
+  }
+
+  moveProduct(prod: Product, index: number, direction: 'up' | 'down') {
+    if (!this.canMoveProduct(index, direction)) return;
+    this.movingProductId.set(prod.id);
+    this.adminService.moveProduct(prod.id, direction, this.categoryFilter()).subscribe({
+      next: position => {
+        this.movingProductId.set(null);
+        // لو الصنف عدّى لصفحة تانية نروح معاه
+        this.loadProducts(Math.floor(position / this.pageSize()) + 1);
+      },
+      error: () => {
+        this.movingProductId.set(null);
+        this.toast.error('تعذر تغيير ترتيب الصنف، حاول مرة أخرى.');
+        this.loadProducts(this.pageIndex());
+      }
+    });
+  }
+
   onProductSearchChange(val: string) {
     this.productSearch.set(val);
     if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);

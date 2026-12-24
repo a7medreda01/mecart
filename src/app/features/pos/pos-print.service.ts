@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { CHANNEL_LABELS, PosBootstrap, PosOrder, PosOrderLine, PosShiftSummary } from './pos.models';
 import { posStorageKey } from './pos-api.service';
 import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
+import { INVOICE_CREDIT, printReceiptHtml, RECEIPT_SIDE_MARGIN_MM } from '../../shared/utils/receipt-print.util';
 import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../shared/utils/zatca-qr';
 
 export interface ReportOrderRow {
@@ -22,7 +23,7 @@ export interface ReportOrderRow {
 
 /** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
 export type ReceiptBlock =
-  | { k: 't'; text: string; size?: 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
+  | { k: 't'; text: string; size?: 'xs' | 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
   | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
   | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string }
   | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] }
@@ -324,6 +325,8 @@ export class PosPrintService {
       }
     }
     if (boot.settings.receiptFooter) blocks.push({ k: 'gap' }, { k: 't', text: boot.settings.receiptFooter, size: 's', align: 'c' });
+    // سطر فاضي وبعده توقيع الشركة بخط صغير جداً
+    blocks.push({ k: 'gap' }, { k: 'gap' }, { k: 't', text: INVOICE_CREDIT, size: 'xs', align: 'c' });
     return blocks;
   }
 
@@ -549,26 +552,7 @@ export class PosPrintService {
   }
 
   private browserPrint(pages: ReceiptBlock[][], width: 80 | 58): void {
-    if (typeof document === 'undefined') return;
-    const html = this.toHtml(pages, width);
-    const frame = document.createElement('iframe');
-    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px;top:0';
-    frame.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(frame);
-    const doc = frame.contentDocument!;
-    doc.open();
-    doc.write(html);
-    doc.close();
-    const go = () => {
-      try {
-        frame.contentWindow?.focus();
-        frame.contentWindow?.print();
-      } finally {
-        setTimeout(() => frame.remove(), 60_000);
-      }
-    };
-    // نستنى الخط يتحمل
-    setTimeout(go, 150);
+    printReceiptHtml(this.toHtml(pages, width), width);
   }
 
   private esc(t: string): string {
@@ -619,15 +603,15 @@ export class PosPrintService {
       }
     }).join('')}</section>`).join('');
     return `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال</title><style>
-@page{size:${width}mm auto;margin:0}
+@page{margin:0}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-.rc{width:${paper}mm;margin:0 auto;padding:2.5mm 0 6mm}
+.rc{width:${paper}mm;margin:0 auto;padding:1mm ${RECEIPT_SIDE_MARGIN_MM[width]}mm 2mm}
 .br{break-after:page;page-break-after:always}
 .t{line-height:1.35;overflow-wrap:anywhere}
 .inv{background:#000;color:#fff;border:1.5px solid #000;padding:4px 8px;border-radius:4px;letter-spacing:0.3px}
 .a-c{text-align:center}.a-r{text-align:right}.a-l{text-align:left}
-.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
+.z-xs{font-size:${width === 58 ? 6 : 8}px}.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
 .row.z-m{font-size:13.5px}.row.z-l{font-size:17px}
 .b{font-weight:700}
 .row{display:flex;justify-content:space-between;gap:6px;line-height:1.45}
@@ -665,6 +649,12 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .ki-note{font-size:12px;font-weight:700;margin-top:3px;margin-right:34px;padding:2px 5px;border:1px dashed #000}
 hr{border:0;border-top:1px dotted #777;margin:5px 0}
 .gap{height:8px}
+${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-content:space-between}
+.meta3 .ml{font-size:9px}.meta3 .mv{font-size:9.5px}.meta-num{font-size:12px;padding:1px 7px}
+.rc-box{font-size:10.5px;padding:4px 5px}
+.rc-tbl{font-size:10px}.rc-tbl th{font-size:8.5px;padding:4px 1px}.rc-tbl td{padding:4px 2px}.rc-tbl th.c-it{padding-inline-start:3px}
+.rc-tbl .sub{font-size:9px}.rc-tbl .q-unit{font-size:8px}.rc-tbl .it-split{font-size:11px}
+.z-l{font-size:16px}.row.z-l{font-size:13px}.row.z-m{font-size:12px}` : ''}
 </style></head><body>${body}</body></html>`;
   }
 
@@ -699,11 +689,12 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
   toRaster(blocks: ReceiptBlock[], width: 80 | 58): { width: number; height: number; data: string } {
     const is58 = width === 58;
     const W = is58 ? 384 : 576;
-    const pad = 8;
+    // هامش جانبي (8 نقط = 1 مم)؛ فوق وتحت أقل حاجة لأن الطابعة بتسيب مسافة القص لوحدها
+    const pad = RECEIPT_SIDE_MARGIN_MM[width] * 8;
     const inner = W - pad * 2;
     const snap = (v: number) => Math.floor(v) + 0.5;
     const font = (size: string | undefined, bold?: boolean) => {
-      const px = size === 'xl' ? 58 : size === 'l' ? 34 : size === 's' ? 22 : 27;
+      const px = size === 'xl' ? 58 : size === 'l' ? 34 : size === 's' ? 22 : size === 'xs' ? (is58 ? 12 : 16) : 27;
       return { css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px };
     };
     const pxFont = (px: number, bold?: boolean) => ({ css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px });
@@ -712,7 +703,7 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
     const mctx = measureCanvas.getContext('2d')!;
     type Draw = { y: number; h: number; fn: (ctx: CanvasRenderingContext2D, y: number) => void };
     const draws: Draw[] = [];
-    let y = pad;
+    let y = 4;
 
     const wrap = (text: string, maxW: number): string[] => {
       const limit = Math.max(24, maxW);
@@ -1174,7 +1165,7 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
         y += totalH;
       }
     }
-    const H = Math.ceil(y + pad + 40);
+    const H = Math.ceil(y + 8);
 
     const canvas = document.createElement('canvas');
     canvas.width = W;

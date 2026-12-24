@@ -1397,7 +1397,7 @@ export class PosComponent implements OnInit {
 
   /** فتح طلب قائم (مسودة/أونلاين/في التجهيز/ترابيزة) في السلة للتعديل وإعادة الإرسال للمطبخ. */
   async startEditOrder(o: PosOrder): Promise<void> {
-    if (o.pending || o.st === 7 || o.st === 8 || o.st === 9 || o.settled) return;
+    if (!this.canEdit(o)) return;
     try {
       const full = await this.full(o);
       this.tabOrder.set(null);
@@ -2392,6 +2392,10 @@ export class PosComponent implements OnInit {
     this.panel.set(p === 'cancel' ? this.cancelReturnPanel() : p === 'order-view' ? 'driver-logs' : (p === 'assign' || p === 'pay' || p === 'orders-search') ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
   }
 
+  /** التعديل لحد ما الأوردر يخرج من المحل: جديد أو في التجهيز بس. */
+  canEdit(o: PosOrder): boolean { return !o.pending && o.st < 6 && !o.settled; }
+  /** البون للي في المطبخ بس؛ الطلب الجديد بونه بيطلع مع "إرسال للمطبخ". */
+  canPrintKitchen(o: PosOrder): boolean { return !o.isHold && (o.st === 4 || o.st === 5); }
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }
   trackById(_: number, x: { id: number }) { return x.id; }
   trackKey(_: number, x: { key: string }) { return x.key; }
