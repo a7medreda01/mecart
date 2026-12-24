@@ -248,6 +248,22 @@ export class PosComponent implements OnInit {
     return { time, elapsed, level };
   }
 
+  /** حساب مدة وجود الطلب في التجهيز بشكل حي */
+  preparingElapsed(o: PosOrder): { label: string; level: 'ok' | 'warn' | 'late' } | null {
+    if (o.isHold || (o.st !== 4 && o.st !== 5)) return null;
+    const src = o.confirmedAt || o.at;
+    if (!src) return null;
+    const startMs = parseUtcDate(src).getTime();
+    if (!Number.isFinite(startMs)) return null;
+    const mins = Math.max(0, Math.floor((this.clockMs() - startMs) / 60_000));
+    const level: 'ok' | 'warn' | 'late' = mins >= 35 ? 'late' : mins >= 20 ? 'warn' : 'ok';
+    if (mins < 1) return { label: 'في التجهيز الآن', level };
+    if (mins < 60) return { label: `تجهيز منذ ${mins} د`, level };
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return { label: m > 0 ? `تجهيز منذ ${h} س ${m} د` : `تجهيز منذ ${h} س`, level };
+  }
+
   /** حساب مدة خروج طلب الدليفري مع المندوب بشكل حي */
   deliveryElapsed(o: PosOrder): { label: string; level: 'ok' | 'warn' | 'late' } | null {
     if (o.ch !== 'delivery' || o.st !== 6 || !o.outForDeliveryAt) return null;
@@ -327,6 +343,9 @@ export class PosComponent implements OnInit {
   readonly printShiftDetailed = signal(false);
   readonly printDayDetailed = signal(false);
   readonly printSettleDetailed = signal(false);
+  readonly closeDayWithShift = signal(false);
+  readonly branchOpenShiftsCount = signal(1);
+  readonly canCloseDayWithShift = computed(() => !!this.user()?.isManager && !!this.businessDay() && this.branchOpenShiftsCount() <= 1);
   readonly denomCounts = signal<Record<string, number | undefined>>({});
   readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
   readonly revealExpected = signal(false);
@@ -697,6 +716,20 @@ export class PosComponent implements OnInit {
     }
   }
 
+  async switchUser(): Promise<void> {
+    if (this.pendingCount() > 0 && !confirm(`فيه ${this.pendingCount()} طلب لسه ماتبعتش للسيرفر. هيتبعتوا لما المستخدم التاني يدخل. تكمل؟`)) return;
+    this.realtime.stop();
+    const currentShiftId = this.shift()?.id ?? this.api.joinedShiftId;
+    try { await firstValueFrom(this.api.post('logout', {})); } catch { /* حتى لو مفيش نت */ }
+    this.api.token = null;
+    this.api.joinedShiftId = currentShiftId ?? null;
+    this.boot.set(null);
+    this.clearCart();
+    this.panel.set(null);
+    this.pickedStaff.set(null);
+    await this.loadStaff();
+  }
+
   async logout(): Promise<void> {
     if (this.pendingCount() > 0 && !confirm(`فيه ${this.pendingCount()} طلب لسه ماتبعتش للسيرفر. هيتبعتوا لما الكاشير التاني يدخل. تكمل؟`)) return;
     this.realtime.stop();
@@ -758,13 +791,14 @@ export class PosComponent implements OnInit {
     this.closeConfirmItems.set([]);
     this.countedCash.set(null);
     this.closeNote.set('');
-    this.denomCounts.set({});
-    this.revealExpected.set(false);
-    this.countMode.set('ask');
+    this.closeDayWithShift.set(false);
+    this.branchOpenShiftsCount.set(1);
     await this.syncQueue();
     try {
-      const res = await firstValueFrom(this.api.get<{ summary: PosShiftSummary }>('shift'));
+      const res = await firstValueFrom(this.api.get<{ summary: PosShiftSummary; openShiftsCount?: number }>('shift'));
       this.summary.set(res?.summary ?? null);
+      this.branchOpenShiftsCount.set(res?.openShiftsCount ?? 1);
+      if (res?.summary) this.countedCash.set(res.summary.expectedCash ?? 0);
     } catch (e) {
       this.closeWarning.set(PosApiService.error(e).message);
     }
@@ -772,21 +806,45 @@ export class PosComponent implements OnInit {
 
   async closeShift(force = false): Promise<void> {
     if (this.pendingCount() > 0) { this.closeWarning.set('توجد طلبات لم تُرسل بعد. يرجى انتظار عودة الاتصال لضمان دقة الحسابات.'); return; }
-    if (this.countedCash() == null || this.countedCash()! < 0) { this.closeWarning.set('يرجى إدخال مبلغ الكاش المعدود في الدرج.'); return; }
+    const cashVal = this.countedCash() ?? this.summary()?.expectedCash ?? 0;
+    if (cashVal < 0) { this.closeWarning.set('يرجى إدخال مبلغ الكاش المعدود في الدرج.'); return; }
     if (force) this.closeConfirmOpen.set(false);
+    const shouldCloseDay = this.closeDayWithShift() && this.canCloseDayWithShift();
     this.busy.set(true);
     try {
-      const res = await firstValueFrom(this.api.post<any>('shift/close', { countedCash: this.countedCash(), note: this.closeNote(), force }));
+      const res = await firstValueFrom(this.api.post<any>('shift/close', {
+        countedCash: cashVal,
+        note: this.closeNote(),
+        force,
+        closeBusinessDay: shouldCloseDay
+      }));
       this.closedResult.set(res);
       const b = this.boot()!;
-      await this.printer.print([{
+      const jobs: { blocks: ReceiptBlock[] }[] = [{
         blocks: this.printer.shiftReport(res.summary, b, {
           openedAt: res.shift.openedAt, closedAt: res.shift.closedAt, openedBy: res.shift.openedByName,
           counted: res.shift.countedCash, diff: res.shift.cashDifference
         }, this.printShiftDetailed() ? (res.orders ?? []) : undefined)
-      }]);
-      this.boot.update(x => x ? { ...x, shift: null } : x);
+      }];
+      if (res.businessDayClosed?.day && res.businessDayClosed?.summary) {
+        jobs.push({
+          blocks: this.printer.businessDayReport(
+            res.businessDayClosed.day,
+            res.businessDayClosed.summary,
+            b,
+            this.printShiftDetailed() ? (res.businessDayClosed.orders ?? []) : undefined
+          )
+        });
+        this.businessDay.set(null);
+        this.daySummary.set(null);
+      }
+      await this.printer.print(jobs);
+      if ((res.openShiftsCount ?? 0) === 0) {
+        this.openBranchShifts.set([]);
+      }
+      this.boot.update(x => x ? { ...x, shift: null, businessDay: res.businessDayClosed ? null : x.businessDay } : x);
       await this.store.saveBootstrap(this.boot()!);
+      this.closeDayWithShift.set(false);
       this.panel.set('closed');
     } catch (e) {
       const err = PosApiService.error(e);
@@ -808,6 +866,21 @@ export class PosComponent implements OnInit {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  async reprintClosedDay(detailed: boolean): Promise<void> {
+    const r = this.closedResult();
+    const b = this.boot();
+    if (!r?.businessDayClosed || !b) return;
+    const res = await this.printer.print([{
+      blocks: this.printer.businessDayReport(
+        r.businessDayClosed.day,
+        r.businessDayClosed.summary,
+        b,
+        detailed ? (r.businessDayClosed.orders ?? []) : undefined
+      )
+    }]);
+    if (res.error) this.flash(res.error, 'warn');
   }
 
   async reprintClosedShift(detailed: boolean): Promise<void> {
@@ -1570,8 +1643,13 @@ export class PosComponent implements OnInit {
     this.panel.set('orders');
     this.clearOrderSelection();
     if (target === 'delivery' || target === 'takeaway' || target === 'dinein') {
-      this.ordersTab.set(target);
-      if (target === 'delivery') this.deliverySubTab.set('new');
+      const allowed = this.boot()?.channels ?? [];
+      if (target === 'takeaway' && !allowed.includes('takeaway')) {
+        this.ordersTab.set((allowed[0] ?? 'delivery') as OrdersTab);
+      } else {
+        this.ordersTab.set(target);
+      }
+      if (this.ordersTab() === 'delivery') this.deliverySubTab.set('new');
     } else if (target === 'online') {
       this.ordersTab.set('delivery');
       this.deliverySubTab.set('new');

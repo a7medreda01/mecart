@@ -368,8 +368,12 @@ export class PosPrintService {
     if (extra.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(extra.closedAt, tz), size: 's' });
     b.push(
       { k: 'hr' },
-      { k: 'row', r: 'عدد الطلبات', l: String(s.ordersCount) },
-      { k: 'row', r: 'استلام', l: this.money(s.takeawaySales, c) },
+      { k: 'row', r: 'عدد الطلبات', l: String(s.ordersCount) }
+    );
+    if (boot.channels.includes('takeaway') || s.takeawaySales > 0) {
+      b.push({ k: 'row', r: 'استلام', l: this.money(s.takeawaySales, c) });
+    }
+    b.push(
       { k: 'row', r: 'توصيل', l: this.money(s.deliverySales, c) },
       { k: 'row', r: 'صالة', l: this.money(s.dineInSales, c) },
       { k: 'row', r: 'أونلاين', l: this.money(s.onlineSales, c) },
@@ -623,21 +627,21 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .t{line-height:1.35;overflow-wrap:anywhere}
 .inv{background:#000;color:#fff;border:1.5px solid #000;padding:4px 8px;border-radius:4px;letter-spacing:0.3px}
 .a-c{text-align:center}.a-r{text-align:right}.a-l{text-align:left}
-.z-s{font-size:11px}.z-m{font-size:13px}.z-l{font-size:17px}.z-xl{font-size:28px}
-.row.z-m{font-size:12.5px}.row.z-l{font-size:16px}
+.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
+.row.z-m{font-size:13.5px}.row.z-l{font-size:17px}
 .b{font-weight:700}
 .row{display:flex;justify-content:space-between;gap:6px;line-height:1.45}
 .amt{white-space:nowrap;direction:ltr}
 .meta3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin:4px 0 6px;align-items:center}
 .meta3 .mc{display:flex;flex-direction:column;align-items:center;gap:2px}
-.meta3 .ml{font-size:10.5px;color:#444;font-weight:700}
-.meta3 .mv{font-size:12px;font-weight:700;direction:ltr;white-space:nowrap}
-.meta-num{border:1px solid #222;border-radius:4px;padding:2px 10px;font-size:14px;font-weight:700;display:inline-block;direction:ltr;white-space:nowrap;line-height:1.25}
-.rc-box{border:1px solid #777;border-radius:5px;padding:5px 7px;margin:4px 0;font-size:11.5px;line-height:1.45}
+.meta3 .ml{font-size:11.5px;color:#444;font-weight:700}
+.meta3 .mv{font-size:13px;font-weight:700;direction:ltr;white-space:nowrap}
+.meta-num{border:1px solid #222;border-radius:4px;padding:2px 10px;font-size:15.5px;font-weight:700;display:inline-block;direction:ltr;white-space:nowrap;line-height:1.25}
+.rc-box{border:1px solid #777;border-radius:5px;padding:5px 7px;margin:4px 0;font-size:12.5px;line-height:1.45}
 .rc-box .bx-row{margin:1px 0;overflow-wrap:anywhere}
 .rc-box .bx-ltr{display:inline-block;unicode-bidi:isolate}
-.rc-tbl{width:100%;border-collapse:collapse;border:1px solid #555;font-size:11.5px;margin:5px 0;table-layout:fixed}
-.rc-tbl th{border:1px solid #555;border-bottom:1.5px solid #222;background:#f6f6f6;padding:5px 4px;font-weight:700;font-size:11px;text-align:center}
+.rc-tbl{width:100%;border-collapse:collapse;border:1px solid #555;font-size:12.5px;margin:5px 0;table-layout:fixed}
+.rc-tbl th{border:1px solid #555;border-bottom:1.5px solid #222;background:#f6f6f6;padding:5px 4px;font-weight:700;font-size:12px;text-align:center}
 .rc-tbl th.c-it{text-align:right}
 .rc-tbl td{border-inline:1px solid #999;border-bottom:1px dotted #999;padding:6px 4px;vertical-align:middle}
 .rc-tbl tbody tr:last-child td{border-bottom:1px solid #555}
@@ -646,9 +650,9 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .rc-tbl .c-p{text-align:center;width:16%;direction:ltr}
 .rc-tbl .c-t{text-align:center;width:20%;direction:ltr}
 .rc-tbl .q-val{font-weight:700;display:block;line-height:1.25}
-.rc-tbl .q-unit{display:block;font-size:9.5px;color:#444;direction:rtl;font-weight:400;line-height:1.2}
-.rc-tbl .sub{font-size:10.5px;color:#333;margin-top:2px;line-height:1.35}
-.rc-tbl .it-split{font-size:13px;font-weight:800;line-height:1.4}
+.rc-tbl .q-unit{display:block;font-size:10.5px;color:#444;direction:rtl;font-weight:400;line-height:1.2}
+.rc-tbl .sub{font-size:11.5px;color:#333;margin-top:2px;line-height:1.35}
+.rc-tbl .it-split{font-size:14.5px;font-weight:800;line-height:1.4}
 .rc-tbl .it-split+.it-split{border-top:1px dotted #ccc;margin-top:3px;padding-top:3px}
 .ki{border-bottom:1px dotted #666;padding:6px 2px;margin:0;page-break-inside:avoid}
 .ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -699,7 +703,7 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
     const inner = W - pad * 2;
     const snap = (v: number) => Math.floor(v) + 0.5;
     const font = (size: string | undefined, bold?: boolean) => {
-      const px = size === 'xl' ? 56 : size === 'l' ? 32 : size === 's' ? 20 : 25;
+      const px = size === 'xl' ? 58 : size === 'l' ? 34 : size === 's' ? 22 : 27;
       return { css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px };
     };
     const pxFont = (px: number, bold?: boolean) => ({ css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px });
@@ -760,9 +764,9 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
       } else if (b.k === 'gap') {
         y += 12;
       } else if (b.k === 'meta3') {
-        const fLbl = pxFont(is58 ? 14 : 18, true);
-        const fVal = pxFont(is58 ? 16 : 21, true);
-        const fNum = pxFont(is58 ? 19 : 25, true);
+        const fLbl = pxFont(is58 ? 15 : 20, true);
+        const fVal = pxFont(is58 ? 17 : 23, true);
+        const fNum = pxFont(is58 ? 21 : 27, true);
         const colW = inner / 3;
         const cNumX = pad + colW * 2.5;
         const cTimeX = pad + colW * 1.5;
@@ -806,8 +810,8 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
         });
         y += totalH + 6;
       } else if (b.k === 'box') {
-        const fB = pxFont(is58 ? 16 : 20, false);
-        const fBB = pxFont(is58 ? 16 : 20, true);
+        const fB = pxFont(is58 ? 17 : 22, false);
+        const fBB = pxFont(is58 ? 17 : 22, true);
         const boxPadX = is58 ? 8 : 12;
         const boxPadY = is58 ? 7 : 9;
         const lh = Math.round(fB.px * 1.4);
@@ -944,16 +948,16 @@ hr{border:0;border-top:1px dotted #777;margin:5px 0}
         });
         y += rowH;
       } else if (b.k === 'tbl') {
-        const fH = pxFont(is58 ? 14 : 19, true);
-        const fItem = pxFont(is58 ? 15 : 21, true);
-        const fSplit = pxFont(is58 ? 17 : 23, true);
-        const fSub = pxFont(is58 ? 13 : 18, false);
-        const fQty = pxFont(is58 ? 15 : 20, true);
-        const fUnit = pxFont(is58 ? 11 : 15, false);
-        const fPrice = pxFont(is58 ? 14 : 19, false);
-        const fTotal = pxFont(is58 ? 14 : 20, true);
+        const fH = pxFont(is58 ? 15 : 21, true);
+        const fItem = pxFont(is58 ? 17 : 23, true);
+        const fSplit = pxFont(is58 ? 19 : 25, true);
+        const fSub = pxFont(is58 ? 14 : 20, false);
+        const fQty = pxFont(is58 ? 16 : 22, true);
+        const fUnit = pxFont(is58 ? 12 : 16, false);
+        const fPrice = pxFont(is58 ? 15 : 21, false);
+        const fTotal = pxFont(is58 ? 16 : 22, true);
 
-        const cellPadX = is58 ? 4 : 8;
+        const cellPadX = is58 ? 4 : 7;
         const cellPadY = is58 ? 7 : 10;
         const lhItem = Math.round(fItem.px * 1.32);
         const lhSplit = Math.round(fSplit.px * 1.32);

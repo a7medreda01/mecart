@@ -202,6 +202,7 @@ export interface PosOrder {
   driverId?: number | null;
   driver?: string | null;
   driverPhone?: string | null;
+  confirmedAt?: string | null;
   outForDeliveryAt?: string | null;
   settled?: boolean;
   cashier?: string | null;

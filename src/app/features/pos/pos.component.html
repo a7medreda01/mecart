@@ -146,8 +146,9 @@
         <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة" title="الطابعة"><i class="bi bi-printer"></i></button>
         @if (user()?.isManager) {
           <a class="tb icon-only" href="/admin" aria-label="لوحة التحكم" title="لوحة التحكم"><i class="bi bi-gear"></i></a>
-          <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>تقفيل</span></button>
+          <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>غلق الوردية</span></button>
         }
+        <button class="tb" (click)="switchUser()" title="تبديل المستخدم"><i class="bi bi-arrow-left-right"></i><span>تبديل المستخدم</span></button>
         <button class="tb danger-ghost" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>خروج</span></button>
       </nav>
     </header>
@@ -528,7 +529,7 @@
       <div class="sheet-head">
         <div class="switch small">
           <button [class.on]="ordersTab() === 'delivery'" (click)="setOrdersTab('delivery')"><i class="bi bi-truck"></i> توصيل @if (deliveryCounts().new) { <span class="badge-inline">{{ deliveryCounts().new }}</span> }</button>
-          <button [class.on]="ordersTab() === 'takeaway'" (click)="setOrdersTab('takeaway')"><i class="bi bi-bag"></i> تيكاواي</button>
+          @if (boot()?.channels?.includes('takeaway')) { <button [class.on]="ordersTab() === 'takeaway'" (click)="setOrdersTab('takeaway')"><i class="bi bi-bag"></i> تيكاواي</button> }
           @if (boot()?.channels?.includes('dinein')) { <button [class.on]="ordersTab() === 'dinein'" (click)="setOrdersTab('dinein')"><i class="bi bi-cup-hot"></i> صالة</button> }
         </div>
         <button class="btn sm icon-only-sm" (click)="openOrdersSearch()" title="بحث في كل الطلبات" aria-label="بحث في كل الطلبات"><i class="bi bi-search"></i></button>
@@ -605,6 +606,9 @@
               <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
               @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
               @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              @if (preparingElapsed(o); as prep) {
+                <span class="oc-chip elapsed prep" [class.warn]="prep.level === 'warn'" [class.late]="prep.level === 'late'"><i class="bi bi-hourglass-split"></i> {{ prep.label }}</span>
+              }
               @if (deliveryElapsed(o); as el) {
                 <span class="oc-chip elapsed" [class.warn]="el.level === 'warn'" [class.late]="el.level === 'late'"><i class="bi bi-stopwatch"></i> {{ el.label }}</span>
               }
@@ -683,6 +687,9 @@
               <span class="oc-chip"><i class="bi" [class.bi-cash]="o.pay === 'cash'" [class.bi-credit-card]="o.pay === 'card'" [class.bi-globe]="o.pay === 'online'"></i> {{ o.pay === 'card' ? 'فيزا' : o.pay === 'online' ? 'أونلاين' : 'كاش' }}{{ o.paid ? ' (مدفوع)' : '' }}</span>
               @if (o.zone) { <span class="oc-chip"><i class="bi bi-geo-alt"></i> {{ o.zone }}</span> }
               @if (o.driver) { <span class="oc-chip driver"><i class="bi bi-truck"></i> {{ o.driver }}</span> }
+              @if (preparingElapsed(o); as prep) {
+                <span class="oc-chip elapsed prep" [class.warn]="prep.level === 'warn'" [class.late]="prep.level === 'late'"><i class="bi bi-hourglass-split"></i> {{ prep.label }}</span>
+              }
               @if (deliveryElapsed(o); as el) {
                 <span class="oc-chip elapsed" [class.warn]="el.level === 'warn'" [class.late]="el.level === 'late'"><i class="bi bi-stopwatch"></i> {{ el.label }}</span>
               }
@@ -1018,10 +1025,10 @@
     </div>
   }
 
-  <!-- إغلاق الوردية -->
+  <!-- غلق الوردية -->
   @if (panel() === 'close') {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="إغلاق الوردية">
-      <div class="sheet-head"><h2><i class="bi bi-safe2"></i> إغلاق الوردية</h2><button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق الوردية">
+      <div class="sheet-head"><h2><i class="bi bi-safe2"></i> غلق الوردية</h2><button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button></div>
       <div class="sheet-body">
         @if (summary(); as s) {
           @if (s.openTabs) { <p class="warn-text">{{ s.openTabs }} طاولة مفتوحة غير مدفوعة.</p> }
@@ -1033,73 +1040,43 @@
             <p class="warn-text"><i class="bi bi-exclamation-triangle"></i> أرقام طلبات غير موجودة: {{ s.missingNumbers.join('، ') }} — قد تكون ملغاة أو لم تُرسل من جهاز آخر. يرجى المراجعة قبل الإغلاق.</p>
           }
 
-          @if (countMode() === 'ask') {
-            <div class="count-choice">
-              <p>هل ترغب في عدّ الدرج قبل إغلاق الوردية؟</p>
-              <div class="cc-btns">
-                <button class="btn primary big" (click)="countMode.set('count')"><i class="bi bi-calculator"></i> عدّ الدرج</button>
-                <button class="btn big" (click)="skipCount()"><i class="bi bi-fast-forward-fill"></i> إغلاق مباشر</button>
-              </div>
-            </div>
-          }
-
-          @if (countMode() === 'count') {
-            <div class="blind-hint"><i class="bi bi-eye-slash"></i> قم بعدّ الكاش أولاً — سيظهر المبلغ المتوقع بعد العدّ.</div>
-            <div class="denoms">
-              @for (d of denoms; track d) {
-                <label class="denom">
-                  <span class="dv">{{ d }}</span>
-                  <input type="number" inputmode="numeric" min="0" [ngModel]="denomCounts()[d] ?? null" (ngModelChange)="setDenom(d, num($event) ?? 0)" placeholder="0" />
-                  <span class="dt">{{ d * (denomCounts()[d] ?? 0) | number:'1.0-0' }}</span>
-                </label>
-              }
-            </div>
-            <label class="field"><span>إجمالي الكاش المعدود</span>
-              <input type="number" inputmode="decimal" min="0" class="big-input" [ngModel]="countedCash()" (ngModelChange)="countedCash.set(num($event))" />
-            </label>
-            @if (!revealExpected()) {
-              <button class="btn primary big full" [disabled]="countedCash() === null" (click)="revealExpected.set(true)"><i class="bi bi-eye"></i> عرض المتوقع والفرق</button>
-            }
-          }
-
-          @if (revealExpected()) {
-            <div class="shift-channels">
+          <div class="shift-channels">
+            @if (boot()?.channels?.includes('delivery') || s.deliverySales > 0 || s.onlineSales > 0) {
               <div class="sc-card del">
                 <span class="sc-lbl"><i class="bi bi-truck"></i> توصيل (دليفري + أونلاين)</span>
                 <strong>{{ (s.deliverySales + s.onlineSales) | number:'1.0-2' }} {{ currency() }}</strong>
                 <small>{{ (s.deliveryCount ?? 0) + (s.onlineCount ?? 0) }} طلب</small>
               </div>
+            }
+            @if (boot()?.channels?.includes('takeaway') || s.takeawaySales > 0) {
               <div class="sc-card tk">
                 <span class="sc-lbl"><i class="bi bi-bag"></i> تيكاواي</span>
                 <strong>{{ s.takeawaySales | number:'1.0-2' }} {{ currency() }}</strong>
                 <small>{{ s.takeawayCount ?? 0 }} طلب</small>
               </div>
+            }
+            @if (boot()?.channels?.includes('dinein') || s.dineInSales > 0) {
               <div class="sc-card di">
                 <span class="sc-lbl"><i class="bi bi-cup-hot"></i> صالة</span>
                 <strong>{{ s.dineInSales | number:'1.0-2' }} {{ currency() }}</strong>
                 <small>{{ s.dineInCount ?? 0 }} طلب</small>
               </div>
-            </div>
-            <div class="sum">
-              <div class="row"><span>عدد الطلبات</span><span>{{ s.ordersCount }}</span></div>
-              <div class="row"><span>إجمالي المبيعات</span><span>{{ s.sales | number:'1.0-2' }}</span></div>
-              <div class="row"><span>فيزا</span><span>{{ s.cardSales | number:'1.0-2' }}</span></div>
-              <div class="row"><span>عهدة الفتح</span><span>{{ s.openingCash | number:'1.0-2' }}</span></div>
-              <div class="row"><span>كاش مباشر</span><span>{{ s.cashSales | number:'1.0-2' }}</span></div>
-              <div class="row"><span>صافي تسويات الطيارين</span><span>{{ s.driverSettlementsNet | number:'1.0-2' }}</span></div>
-              <div class="row total"><span>المبلغ المتوقع في الدرج</span><span>{{ s.expectedCash | number:'1.0-2' }} {{ currency() }}</span></div>
-            </div>
-            @if (countMode() === 'count' && countedCash() !== null) {
-              <p class="diff" [class.bad]="countedCash()! - s.expectedCash !== 0">الفرق: {{ countedCash()! - s.expectedCash | number:'1.0-2' }} {{ currency() }}</p>
             }
-            @if (countMode() === 'skip') {
-              <label class="field"><span>الكاش المعدود (اختياري — قابل للتعديل)</span>
-                <input type="number" inputmode="decimal" min="0" class="big-input" [ngModel]="countedCash()" (ngModelChange)="countedCash.set(num($event))" />
-              </label>
-              @if (countedCash() !== null) {
-                <p class="diff" [class.bad]="countedCash()! - s.expectedCash !== 0">الفرق: {{ countedCash()! - s.expectedCash | number:'1.0-2' }} {{ currency() }}</p>
-              }
-            }
+          </div>
+          <div class="sum">
+            <div class="row"><span>عدد الطلبات</span><span>{{ s.ordersCount }}</span></div>
+            <div class="row"><span>إجمالي المبيعات</span><span>{{ s.sales | number:'1.0-2' }}</span></div>
+            <div class="row"><span>فيزا</span><span>{{ s.cardSales | number:'1.0-2' }}</span></div>
+            <div class="row"><span>عهدة الفتح</span><span>{{ s.openingCash | number:'1.0-2' }}</span></div>
+            <div class="row"><span>كاش مباشر</span><span>{{ s.cashSales | number:'1.0-2' }}</span></div>
+            <div class="row"><span>صافي تسويات الطيارين</span><span>{{ s.driverSettlementsNet | number:'1.0-2' }}</span></div>
+            <div class="row total"><span>المبلغ المتوقع في الدرج</span><span>{{ s.expectedCash | number:'1.0-2' }} {{ currency() }}</span></div>
+          </div>
+          <label class="field"><span>الكاش المعدود (اختياري — قابل للتعديل)</span>
+            <input type="number" inputmode="decimal" min="0" class="big-input" [ngModel]="countedCash()" (ngModelChange)="countedCash.set(num($event))" />
+          </label>
+          @if (countedCash() !== null && countedCash()! - s.expectedCash !== 0) {
+            <p class="diff bad">الفرق: {{ countedCash()! - s.expectedCash | number:'1.0-2' }} {{ currency() }}</p>
           }
         } @else { <div class="spinner small"></div> }
         <input type="text" placeholder="ملاحظة (اختياري)" [ngModel]="closeNote()" (ngModelChange)="closeNote.set($event)" />
@@ -1110,10 +1087,18 @@
           <input type="checkbox" [ngModel]="printShiftDetailed()" (ngModelChange)="printShiftDetailed.set($event)" />
           <span><i class="bi bi-list-ul"></i> طباعة التقرير مفصّل بالطلبات</span>
         </label>
-        <button class="btn primary big full" [disabled]="busy()" (click)="closeShift(false)">إغلاق وطباعة التقرير</button>
         @if (user()?.isManager && businessDay()) {
-          <button type="button" class="btn ghost full" [disabled]="busy()" (click)="openDayClose()"><i class="bi bi-calendar-x"></i> غلق اليوم (Z-Report)</button>
+          <label class="print-opt" [class.disabled]="!canCloseDayWithShift()">
+            <input type="checkbox" [disabled]="!canCloseDayWithShift()" [ngModel]="closeDayWithShift()" (ngModelChange)="closeDayWithShift.set($event)" />
+            <span><i class="bi bi-calendar-x"></i> غلق اليوم مع الوردية (Z-Report)</span>
+          </label>
+          @if (!canCloseDayWithShift()) {
+            <p class="muted small m-0">متاح فقط لما تكون وردية واحدة مفتوحة — يوجد {{ branchOpenShiftsCount() - 1 }} وردية أخرى مفتوحة في الفرع.</p>
+          }
         }
+        <button class="btn primary big full" [disabled]="busy() || !summary()" (click)="closeShift(false)">
+          {{ closeDayWithShift() && canCloseDayWithShift() ? 'غلق الوردية واليوم وطباعة التقرير' : 'غلق الوردية وطباعة التقرير' }}
+        </button>
       </div>
     </div>
   }
@@ -1196,7 +1181,7 @@
 
   @if (panel() === 'closed' && closedResult(); as r) {
     <div class="dialog" role="dialog" aria-modal="true" aria-label="الوردية اتقفلت">
-      <h2><i class="bi bi-check-circle"></i> الوردية اتقفلت</h2>
+      <h2><i class="bi bi-check-circle"></i> {{ r.businessDayClosed ? 'الوردية واليوم اتقفلوا' : 'الوردية اتقفلت' }}</h2>
       <div class="sum">
         <div class="row"><span>المفروض</span><span>{{ r.shift.expectedCash | number:'1.0-2' }}</span></div>
         <div class="row"><span>اللي اتعد</span><span>{{ r.shift.countedCash | number:'1.0-2' }}</span></div>
@@ -1206,8 +1191,11 @@
         <button type="button" class="btn" (click)="reprintClosedShift(false)"><i class="bi bi-printer"></i> إعادة طباعة الملخص</button>
         <button type="button" class="btn" (click)="reprintClosedShift(true)"><i class="bi bi-list-ul"></i> طباعة مفصّل بالطلبات</button>
       </div>
+      @if (r.businessDayClosed) {
+        <button type="button" class="btn full" (click)="reprintClosedDay(printShiftDetailed())"><i class="bi bi-calendar-x"></i> إعادة طباعة تقرير اليوم</button>
+      }
       <div class="two">
-        <button class="btn primary big" (click)="afterClosed()">وردية جديدة</button>
+        <button class="btn primary big" (click)="afterClosed()">فتح وردية جديدة</button>
         <button class="btn big" (click)="panel.set(null); logout()">خروج</button>
       </div>
     </div>
