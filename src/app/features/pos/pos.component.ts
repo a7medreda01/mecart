@@ -485,6 +485,7 @@ export class PosComponent implements OnInit {
     document.addEventListener('visibilitychange', onVisibility);
     const timer = setInterval(() => this.tick(), 20_000);
     this.destroyRef.onDestroy(() => {
+      this.stopPinTimer();
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       document.removeEventListener('visibilitychange', onVisibility);
@@ -686,18 +687,36 @@ export class PosComponent implements OnInit {
     }
   }
 
+  private pinTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private stopPinTimer(): void {
+    if (this.pinTimer) clearTimeout(this.pinTimer);
+    this.pinTimer = null;
+  }
+
+  pickStaff(s: PosStaff): void {
+    this.stopPinTimer();
+    this.pickedStaff.set(s);
+    this.pin.set('');
+    this.loginError.set('');
+  }
+
   pressPin(d: string): void {
+    this.stopPinTimer();
     this.loginError.set('');
     if (d === 'del') { this.pin.update(p => p.slice(0, -1)); return; }
     if (this.pin().length >= 6) return;
     this.pin.update(p => p + d);
-    if (this.pin().length >= 4) void this.tryLogin(false);
+    // السيرفر بيقفل بعد 5 محاولات غلط، فمنبعتش الـ PIN وهو لسه بيتكتب: نستنى ثانية بعد آخر رقم
+    if (this.pin().length === 6) void this.tryLogin();
+    else if (this.pin().length >= 4) this.pinTimer = setTimeout(() => void this.tryLogin(), 1000);
   }
 
-  async tryLogin(explicit = true): Promise<void> {
+  async tryLogin(): Promise<void> {
+    this.stopPinTimer();
     const staff = this.pickedStaff();
     if (!staff) { this.loginError.set('اختار اسمك الأول.'); return; }
-    if (this.pin().length < 4) { if (explicit) this.loginError.set('الـ PIN من 4 لـ 6 أرقام.'); return; }
+    if (this.pin().length < 4) { this.loginError.set('الـ PIN من 4 لـ 6 أرقام.'); return; }
     this.busy.set(true);
     try {
       const res = await firstValueFrom(this.api.post<{ token: string }>('login', { userId: staff.id, pin: this.pin() }));
@@ -706,10 +725,7 @@ export class PosComponent implements OnInit {
       this.view.set('loading');
       await this.loadBootstrap();
     } catch (e) {
-      const err = PosApiService.error(e);
-      // لو الـ PIN 4 أرقام وغلط نسيبه يكمل لـ 6 من غير ما نقطع
-      if (!explicit && err.status === 401 && this.pin().length < 6) return;
-      this.loginError.set(err.message);
+      this.loginError.set(PosApiService.error(e).message);
       this.pin.set('');
     } finally {
       this.busy.set(false);

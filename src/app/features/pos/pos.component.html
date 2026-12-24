@@ -52,7 +52,7 @@
         @if (deviceInfo(); as d) { <p class="muted">{{ d.name }}@if (d.branch) { — {{ d.branch }} }</p> }
         <div class="staff">
           @for (s of staff(); track s.id) {
-            <button class="staff-btn" [class.on]="pickedStaff()?.id === s.id" (click)="pickedStaff.set(s); pin.set(''); loginError.set('')">
+            <button class="staff-btn" [class.on]="pickedStaff()?.id === s.id" (click)="pickStaff(s)">
               <span class="av"><i class="bi" [class.bi-person-badge]="s.role === 'Cashier'" [class.bi-cup-hot]="s.role === 'Waiter'" [class.bi-person-gear]="s.role !== 'Cashier' && s.role !== 'Waiter'"></i></span>
               <span class="name">{{ s.fullName }}</span>
               <span class="role">{{ s.role === 'Cashier' ? 'كاشير' : s.role === 'Waiter' ? 'ويتر' : 'مدير' }}</span>
