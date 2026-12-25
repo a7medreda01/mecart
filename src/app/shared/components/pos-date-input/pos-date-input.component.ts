@@ -569,6 +569,8 @@ export class PosDateInputComponent implements AfterViewInit, OnDestroy {
   readonly value = input<string>('');
   readonly mode = input<'date' | 'datetime'>('date');
   readonly placeholder = input<string>('اختر التاريخ');
+  /** الوقت اللي بيفتح عليه لو مفيش قيمة: أول اليوم أو آخره (لفلاتر من/إلى). */
+  readonly defaultTime = input<'now' | 'start' | 'end'>('now');
   readonly valueChange = output<string>();
 
   @ViewChild('portalHost') private readonly portalHost?: ElementRef<HTMLDivElement>;
@@ -663,7 +665,11 @@ export class PosDateInputComponent implements AfterViewInit, OnDestroy {
     }
     if (!d) {
       d = new Date();
-      if (this.mode() === 'datetime') {
+      if (this.mode() === 'datetime' && this.defaultTime() === 'start') {
+        d.setHours(0, 0, 0, 0);
+      } else if (this.mode() === 'datetime' && this.defaultTime() === 'end') {
+        d.setHours(23, 59, 0, 0);
+      } else if (this.mode() === 'datetime') {
         const rounded = Math.ceil((d.getMinutes() + 1) / 15) * 15;
         d.setSeconds(0, 0);
         if (rounded >= 60) {

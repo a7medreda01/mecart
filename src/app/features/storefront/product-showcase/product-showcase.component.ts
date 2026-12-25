@@ -646,7 +646,7 @@ export class ProductShowcaseComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (p.preparationGroups?.some(g => g.isRequired && !g.options.some(o => o.id === this.selectedPrepOption?.id))) {
+    if (p.preparationGroups?.some(g => g.isRequired) && !p.preparationGroups.some(g => g.options.some(o => o.id === this.selectedPrepOption?.id))) {
       this.toast.error(this.languageService.text('اختر طريقة التجهيز المطلوبة', 'Select required option'));
       return;
     }

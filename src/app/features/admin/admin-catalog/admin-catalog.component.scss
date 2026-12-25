@@ -333,7 +333,177 @@
   }
 }
 
-tr.is-moving { opacity: 0.55; }
+tr.is-moving,
+.mobile-product-card.is-moving { opacity: 0.45; }
+
+/* مقبض السحب: touch-action عشان الإصبع يسحب الصنف مش الصفحة */
+.drag-handle {
+  width: 26px;
+  height: 40px;
+  margin-inline-end: -0.4rem;
+  padding: 0;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 1.15rem;
+  cursor: grab;
+  touch-action: none;
+
+  &:hover:not(:disabled) { color: #2563eb; background: #eff6ff; }
+  &:disabled { opacity: 0.35; cursor: not-allowed; }
+}
+
+tr.drop-before > td { box-shadow: inset 0 3px 0 #2563eb; }
+tr.drop-after > td { box-shadow: inset 0 -3px 0 #2563eb; }
+.mobile-product-card.drop-before { box-shadow: 0 -4px 0 #2563eb; }
+.mobile-product-card.drop-after { box-shadow: 0 4px 0 #2563eb; }
+
+.drag-chip {
+  position: fixed;
+  z-index: 1200;
+  transform: translate(-50%, -130%);
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+}
+
+/* ظهور الصنف على الويبسايت */
+.web-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  .web-switch {
+    position: relative;
+    width: 30px;
+    height: 17px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    transition: background-color 0.15s ease;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      inset-inline-start: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: inset-inline-start 0.15s ease;
+    }
+  }
+
+  &.on {
+    color: #475569;
+    .web-switch { background: #16a34a; }
+    .web-switch::after { inset-inline-start: 15px; }
+  }
+}
+
+.mobile-card-footer .web-toggle { margin-top: 0; margin-inline-start: auto; }
+
+.web-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  small { font-weight: 500; }
+}
+
+/* طرق التحضير جوه الصنف */
+.prep-pick {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #f8fafc;
+
+  &.is-empty { border-color: #f87171; }
+}
+
+.prep-pick-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.prep-pick-all {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.prep-pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.prep-pick-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.on { border-color: #16a34a; color: #166534; }
+  small { font-weight: 600; opacity: 0.8; }
+  small.off { color: #b91c1c; }
+}
+
+.prep-rows-title {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.prep-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  .prep-row-price { flex: 0 0 90px; }
+}
 
 .action-btn-row {
   display: flex;

@@ -102,7 +102,7 @@
             @for (os of openBranchShifts(); track os.id) {
               <div class="osp-row">
                 <div class="osp-info">
-                  <strong>وردية {{ os.displayNo ?? os.id }}</strong>
+                  <strong>وردية {{ os.id }}</strong>
                   <span>{{ os.openedByName }} · {{ os.openedAt | date:'shortTime' }}</span>
                 </div>
                 <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="joinShift(os.id)">دخول</button>
@@ -133,7 +133,7 @@
             </a>
           }
         </div>
-        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.displayNo ?? shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.displayNo ?? businessDay()!.id }} }</span>
+        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.displayNo ?? businessDay()!.id }} }</span>
       </div>
       <div class="status">
         <span class="net" [class.off]="!online()">{{ online() ? 'متصل' : 'أوفلاين' }}</span>
@@ -617,10 +617,11 @@
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()">
               @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
-              @if (o.ch === 'takeaway' && o.src === 'online' && !o.isHold && (o.st === 4 || o.st === 5)) {
+              @if (canComplete(o)) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
               }
-              @if (o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5 || o.st === 6) && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
+              <!-- في التجهيز مفيش زرار طيار ولا فاتورة: الخروج من تحديد الطلبات فوق، والفاتورة بتطبع وقتها -->
+              @if (o.ch === 'delivery' && !o.isHold && o.st === 6 && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
                 <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
@@ -629,7 +630,7 @@
               @if (canEdit(o)) {
                 <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
               }
-              <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button>
+              @if (!isPreparingDelivery(o)) { <button class="btn sm" (click)="reprint(o, 'invoice')"><i class="bi bi-receipt"></i><span>فاتورة</span></button> }
               @if (canPrintKitchen(o)) {
                 <button class="btn sm" (click)="reprint(o, 'kitchen')"><i class="bi bi-printer"></i><span>بون</span></button>
               }
@@ -659,18 +660,24 @@
       </div>
       <div class="sheet-body">
         <div class="search-bar-row">
-          <input type="search" class="sb-q" placeholder="رقم الطلب أو الموبايل أو الاسم…" [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" (keyup.enter)="searchOrdersPage.set(1); runOrdersSearch()" />
-          <app-pos-date-input class="sb-dt" mode="datetime" placeholder="من تاريخ…" [value]="searchFrom()" (valueChange)="searchFrom.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
-          <app-pos-date-input class="sb-dt" mode="datetime" placeholder="إلى تاريخ…" [value]="searchTo()" (valueChange)="searchTo.set($event); searchOrdersPage.set(1); runOrdersSearch()" />
-          <button class="btn sm primary sb-go" (click)="searchOrdersPage.set(1); runOrdersSearch()"><i class="bi bi-search"></i> بحث</button>
+          <input type="search" class="sb-q" placeholder="رقم الموبايل أو رقم الطلب أو الاسم…" [ngModel]="searchQuery()" (ngModelChange)="onSearchInput($event)" (keyup.enter)="searchNow()" />
+          <app-pos-date-input class="sb-dt" mode="datetime" defaultTime="start" placeholder="من تاريخ…" [value]="searchFrom()" (valueChange)="searchFrom.set($event); searchNow()" />
+          <app-pos-date-input class="sb-dt" mode="datetime" defaultTime="end" placeholder="إلى تاريخ…" [value]="searchTo()" (valueChange)="searchTo.set($event); searchNow()" />
+          <button class="btn sm primary sb-go" (click)="searchNow()"><i class="bi bi-search"></i> بحث</button>
           @if (searchQuery() || searchFrom() || searchTo()) {
-            <button class="btn sm sb-clr" (click)="searchQuery.set(''); searchFrom.set(''); searchTo.set(''); searchOrdersPage.set(1); runOrdersSearch()">مسح</button>
+            <button class="btn sm sb-clr" (click)="clearSearch()">مسح</button>
           }
+        </div>
+        <div class="search-quick">
+          <button type="button" class="chip" [class.on]="isSearchRange(0, 0)" (click)="toggleSearchRange(0, 0)">اليوم</button>
+          <button type="button" class="chip" [class.on]="isSearchRange(-1, -1)" (click)="toggleSearchRange(-1, -1)">أمبارح</button>
+          <button type="button" class="chip" [class.on]="isSearchRange(-6, 0)" (click)="toggleSearchRange(-6, 0)">آخر 7 أيام</button>
+          @if (!searchOrdersLoading()) { <span class="muted small">{{ searchOrdersTotal() }} طلب</span> }
         </div>
 
         @if (searchOrdersLoading()) { <div class="spinner small"></div> }
         @for (o of searchOrders(); track trackById($index, o)) {
-          <div class="order-card" [class]="'order-card ' + (canEdit(o) ? 'clickable ' : '') + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" (click)="startEditOrder(o)">
+          <div class="order-card" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '')" role="button" tabindex="0" (click)="openOrderView(o.id, 'orders-search')" (keydown.enter)="openOrderView(o.id, 'orders-search')">
             <div class="oc-head">
               <div class="oc-title">
                 <span class="oc-seq">{{ seqLabel(o) }}</span>
@@ -695,10 +702,11 @@
               @if (deliveryElapsed(o); as el) {
                 <span class="oc-chip elapsed" [class.warn]="el.level === 'warn'" [class.late]="el.level === 'late'"><i class="bi bi-stopwatch"></i> {{ el.label }}</span>
               }
-              <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'short' }}</span>
+              @if (o.phone) { <span class="oc-chip"><i class="bi bi-telephone"></i> <span dir="ltr">{{ o.phone }}</span></span> }
+              <span class="oc-chip"><i class="bi bi-clock"></i> <span dir="ltr">{{ o.at | date:'dd/MM/yyyy h:mm a' }}</span></span>
             </div>
-            <div class="oc-actions" (click)="$event.stopPropagation()">
-              @if (o.ch === 'takeaway' && o.src === 'online' && !o.isHold && (o.st === 4 || o.st === 5)) {
+            <div class="oc-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+              @if (canComplete(o)) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
               }
               @if (canEdit(o)) {
@@ -734,6 +742,17 @@
         <button class="x" (click)="panel.set('orders')" aria-label="رجوع">✕</button>
       </div>
       <div class="assign-body">
+        @if (assignNeedsManager()) {
+          <div class="assign-approve">
+            <p class="muted small">تغيير الطيار محتاج موافقة المدير. اكتب الـ PIN وبعدين اختار الطيار الجديد.</p>
+            <div class="chips">
+              @for (m of managers(); track m.id) { <button type="button" class="chip" [class.on]="assignManager() === m.id" (click)="assignManager.set(m.id)">{{ m.fullName }}</button> }
+            </div>
+            <label class="field"><span>PIN المدير</span>
+              <input type="password" inputmode="numeric" maxlength="6" autocomplete="off" dir="ltr" [ngModel]="assignPin()" (ngModelChange)="assignPin.set($event); assignError.set('')" />
+            </label>
+          </div>
+        }
         @if (assignError()) { <p class="error">{{ assignError() }}</p> }
         @if (assignLoading()) { <div class="spinner small"></div> }
         @else {
@@ -956,7 +975,7 @@
             </div>
             <div class="dlog-list">
               @for (lo of driverLogOrders(); track lo.id) {
-                <button type="button" class="dlog-row" (click)="openLogOrder(lo.id)">
+                <button type="button" class="dlog-row" (click)="openOrderView(lo.id, 'driver-logs')">
                   <div class="dlog-main">
                     <div class="dlog-top">
                       <span class="oc-seq">{{ lo.seq ? ('D-' + lo.seq) : lo.no }}</span>
@@ -985,7 +1004,7 @@
     <div class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">
       <div class="sheet-head">
         <h2><i class="bi bi-receipt"></i> طلب {{ seqLabel(vo) }}</h2>
-        <button class="x" (click)="panel.set('driver-logs')" aria-label="رجوع">✕</button>
+        <button class="x" (click)="panel.set(viewReturnPanel())" aria-label="رجوع">✕</button>
       </div>
       <div class="sheet-body ov-detail">
         <div class="ov-meta">
@@ -995,6 +1014,7 @@
           @if (vo.addr) { <div class="span2"><span>العنوان</span><strong>{{ vo.addr }}</strong></div> }
           @if (vo.driver) { <div><span>الطيار</span><strong>{{ vo.driver }}</strong></div> }
           <div><span>التاريخ</span><strong>{{ vo.at | date:'short' }}</strong></div>
+          <div><span>الحالة</span><strong>{{ statusLabels[vo.st] }}</strong></div>
         </div>
         <table class="tbl">
           <thead><tr><th>الصنف</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
@@ -1023,6 +1043,7 @@
       <div class="sheet-foot two">
         <button class="btn big" (click)="reprint(vo, 'invoice')"><i class="bi bi-receipt"></i> طباعة فاتورة</button>
         <button class="btn big" (click)="reprint(vo, 'kitchen')"><i class="bi bi-printer"></i> طباعة بون</button>
+        @if (canEdit(vo)) { <button class="btn primary big span2" (click)="startEditOrder(vo)"><i class="bi bi-pencil"></i> تعديل الطلب</button> }
       </div>
     </div>
   }
@@ -1094,7 +1115,9 @@
             <input type="checkbox" [disabled]="!canCloseDayWithShift()" [ngModel]="closeDayWithShift()" (ngModelChange)="closeDayWithShift.set($event)" />
             <span><i class="bi bi-calendar-x"></i> غلق اليوم مع الوردية (Z-Report)</span>
           </label>
-          @if (!canCloseDayWithShift()) {
+          @if (dayAlerts().length) {
+            <p class="warn-text m-0">غلق اليوم مقفول لحد ما تخلص: {{ dayAlerts().join('، ') }}.</p>
+          } @else if (!canCloseDayWithShift()) {
             <p class="muted small m-0">متاح فقط لما تكون وردية واحدة مفتوحة — يوجد {{ branchOpenShiftsCount() - 1 }} وردية أخرى مفتوحة في الفرع.</p>
           }
         }
@@ -1130,6 +1153,12 @@
         } @else if (!dayCloseWarn()) {
           <div class="spinner small"></div>
         }
+        @if (dayAlerts().length) {
+          <div class="day-alerts" role="alert">
+            <strong><i class="bi bi-exclamation-triangle-fill"></i> خلّص دول الأول عشان تقدر تغلق اليوم:</strong>
+            <ul>@for (a of dayAlerts(); track a) { <li>{{ a }}</li> }</ul>
+          </div>
+        }
         @if (dayCloseWarn()) { <p class="error">{{ dayCloseWarn() }}</p> }
       </div>
       <div class="sheet-foot bday-foot">
@@ -1139,11 +1168,8 @@
             <span><i class="bi bi-list-ul"></i> طباعة تقرير اليوم مفصّل بالطلبات</span>
           </label>
         }
-        @if (daySummary() && !dayCloseForceNeeded()) {
-          <button type="button" class="btn primary big full" [disabled]="busy()" (click)="closeBusinessDay(false)">تأكيد غلق اليوم</button>
-        }
-        @if (dayCloseForceNeeded() && user()?.isManager) {
-          <button type="button" class="btn danger big full" [disabled]="busy()" (click)="closeBusinessDay(true)">تأكيد الإغلاق رغم التنبيهات</button>
+        @if (daySummary()) {
+          <button type="button" class="btn primary big full" [disabled]="busy() || dayAlerts().length > 0" (click)="closeBusinessDay()">تأكيد غلق اليوم</button>
         }
         <button type="button" class="btn ghost full" (click)="panel.set(null)">إلغاء</button>
       </div>

@@ -253,6 +253,8 @@ export interface PreparationOptionGroup {
   maxSelection: number;
   displayOrder: number;
   options: PreparationOption[];
+  /** جوه الصنف بس: الطرق المحددة له من المجموعة. فاضي = كل الطرق. */
+  allowedOptionIds?: number[] | null;
 }
 
 export interface ModifierOption {
@@ -332,6 +334,7 @@ export interface Product {
   specificationsJson?: string;
   displayOrder: number;
   isAvailable: boolean;
+  showOnWebsite?: boolean;
   stockQuantity?: number;
   updatedAt?: string | Date;
   preparationGroups: PreparationOptionGroup[];

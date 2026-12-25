@@ -549,7 +549,7 @@ export class ProductPageComponent implements OnInit, OnDestroy {
     }
 
     for(const group of p.modifierGroups||[]){const count=group.options.filter(o=>this.modifierSelected(group,o)).length;if(count<(group.isRequired?Math.max(1,group.minSelection):group.minSelection)||count>group.maxSelection){this.toast.error('راجع اختيارات '+group.nameAr);return;}}
-    if(p.preparationGroups?.some(g=>g.isRequired&&!g.options.some(o=>o.id===this.selectedPrepOption?.id))){this.toast.error('اختر طريقة التجهيز المطلوبة');return;}
+    if(p.preparationGroups?.some(g=>g.isRequired)&&!p.preparationGroups.some(g=>g.options.some(o=>o.id===this.selectedPrepOption?.id))){this.toast.error('اختر طريقة التجهيز المطلوبة');return;}
 
     // Launch flying dot only when adding to cart
     if (!buyNow) {

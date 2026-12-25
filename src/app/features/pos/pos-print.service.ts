@@ -24,7 +24,7 @@ export interface ReportOrderRow {
 /** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 'xs' | 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
-  | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' }
+  | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' | 'xl' }
   | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string }
   | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
@@ -486,37 +486,40 @@ export class PosPrintService {
     return b;
   }
 
-  /** بون طولي لسجل طلبات الطيارين. */
+  /** بون طولي لسجل طلبات الطيارين: كله بخط كبير وتقيل عشان يتقري بسهولة. */
   driverLogSlip(
     meta: { title: string; subtitle?: string },
-    orders: { no: string; seq?: number | null; cust: string; addr?: string | null; zone?: string | null; total: number; commission: number; driver?: string | null }[],
+    orders: { no: string; seq?: number | null; cust: string; zone?: string | null; total: number; commission: number; driver?: string | null }[],
     boot: PosBootstrap
   ): ReceiptBlock[] {
     const c = boot.store.currency || 'ج.م';
     const totalSales = orders.reduce((s, o) => s + (o.total || 0), 0);
     const totalComm = orders.reduce((s, o) => s + (o.commission || 0), 0);
+    // رول 58مم ضيّق: التكبير الزيادة بيكسر الكلام، فبنكتفي بالخط التقيل
+    const wide = this.settings.width !== 58;
+    const rowSize = wide ? 'l' : 'm';
     const blocks: ReceiptBlock[] = [
-      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
-      { k: 't', text: meta.title || 'سجل طلبات الطيارين', size: 'm', bold: true, align: 'c' }
+      { k: 't', text: boot.store.name, size: wide ? 'xl' : 'l', bold: true, align: 'c' },
+      { k: 't', text: meta.title || 'سجل طلبات الطيارين', size: rowSize, bold: true, align: 'c' }
     ];
-    if (meta.subtitle) blocks.push({ k: 't', text: meta.subtitle, size: 's', align: 'c' });
-    blocks.push({ k: 't', text: this.time(new Date().toISOString()), size: 's', align: 'c' }, { k: 'hr' });
+    if (meta.subtitle) blocks.push({ k: 't', text: meta.subtitle, size: 'm', bold: true, align: 'c' });
+    blocks.push({ k: 't', text: this.time(new Date().toISOString()), size: 'm', bold: true, align: 'c' }, { k: 'hr' });
 
     for (const o of orders) {
       const label = o.seq ? `D-${o.seq}` : o.no;
-      blocks.push({ k: 'row', r: `${label} · ${o.cust}`, l: this.money(o.total, c), bold: true });
-      const addrText = [o.zone, o.addr].filter(Boolean).join(' - ');
-      if (addrText) blocks.push({ k: 't', text: addrText, size: 's', align: 'r' });
+      blocks.push({ k: 'row', r: `${label} · ${o.cust}`, l: this.money(o.total, c), bold: true, size: rowSize });
+      // المنطقة بس، من غير العنوان بالتفصيل
+      if (o.zone) blocks.push({ k: 't', text: o.zone, size: 'm', bold: true, align: 'r' });
       const metaLine = [o.driver ? `الطيار: ${o.driver}` : '', `العمولة: ${this.money(o.commission, c)}`].filter(Boolean).join(' | ');
-      blocks.push({ k: 't', text: metaLine, size: 's', align: 'r' });
+      blocks.push({ k: 't', text: metaLine, size: 'm', bold: true, align: 'r' });
       blocks.push({ k: 'hr' });
     }
 
     blocks.push(
-      { k: 'row', r: 'عدد الأوردرات', l: String(orders.length), bold: true },
-      { k: 'row', r: 'إجمالي الأوردرات', l: this.money(totalSales, c), bold: true },
-      { k: 'row', r: 'إجمالي عمولة المندوب', l: this.money(totalComm, c), bold: true },
-      { k: 'row', r: 'الصافي', l: this.money(totalSales - totalComm, c), bold: true, size: 'l' }
+      { k: 'row', r: 'عدد الأوردرات', l: String(orders.length), bold: true, size: rowSize },
+      { k: 'row', r: 'إجمالي الأوردرات', l: this.money(totalSales, c), bold: true, size: rowSize },
+      { k: 'row', r: 'إجمالي عمولة المندوب', l: this.money(totalComm, c), bold: true, size: rowSize },
+      { k: 'row', r: 'الصافي', l: this.money(totalSales - totalComm, c), bold: true, size: wide ? 'xl' : 'm' }
     );
     return blocks;
   }
@@ -612,7 +615,7 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .inv{background:#000;color:#fff;border:1.5px solid #000;padding:4px 8px;border-radius:4px;letter-spacing:0.3px}
 .a-c{text-align:center}.a-r{text-align:right}.a-l{text-align:left}
 .z-xs{font-size:${width === 58 ? 6 : 8}px}.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
-.row.z-m{font-size:13.5px}.row.z-l{font-size:17px}
+.row.z-m{font-size:13.5px}.row.z-l{font-size:17px}.row.z-xl{font-size:22px}
 .b{font-weight:700}
 .row{display:flex;justify-content:space-between;gap:6px;line-height:1.45}
 .amt{white-space:nowrap;direction:ltr}
@@ -869,7 +872,7 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         });
         y += totalH + 8;
       } else if (b.k === 'row') {
-        const f = font(b.size, b.bold);
+        const f = b.size === 'xl' ? pxFont(44, b.bold) : font(b.size, b.bold);
         mctx.font = f.css;
         const lw = mctx.measureText(b.l).width;
         const lines = wrap(b.r, inner - lw - 12);

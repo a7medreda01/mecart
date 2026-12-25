@@ -17,6 +17,8 @@ export interface PosProduct {
   a: boolean;
   v: PosVariant[];
   pg: number[];
+  /** رقم مجموعة التحضير ← الطرق المتاحة منها للصنف ده (المجموعة اللي مش هنا = كل طرقها) */
+  po?: Record<number, number[]>;
   mg: number[];
 }
 export interface PosPrepOption { id: number; n: string; p: number; f: boolean; }

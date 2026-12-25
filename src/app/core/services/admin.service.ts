@@ -23,6 +23,14 @@ import {
 } from '../models/models';
 import { Observable, map } from 'rxjs';
 
+export interface PreparationGroupForm {
+  nameAr: string;
+  nameEn?: string;
+  displayOrder: number;
+  /** وقت الإضافة بس */
+  options?: { nameAr: string; price: number }[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -85,6 +93,15 @@ export class AdminService {
     return this.api.post<number>(`admin/catalog/products/${id}/move`, { direction, categoryId: categoryId || null });
   }
 
+  /** يحط الصنف قبل/بعد صنف تاني على طول (السحب). بيرجّع مكانه الجديد (من صفر) في نفس القايمة المعروضة. */
+  placeProduct(id: number, targetId: number, after: boolean, categoryId?: number | null) {
+    return this.api.post<number>(`admin/catalog/products/${id}/place`, { targetId, after, categoryId: categoryId || null });
+  }
+
+  setProductWebsiteVisibility(id: number, showOnWebsite: boolean) {
+    return this.api.patch<boolean>(`admin/catalog/products/${id}/website`, showOnWebsite);
+  }
+
   toggleProductAvailability(id: number, isAvailable: boolean) {
     return this.api.patch<boolean>(`admin/catalog/products/${id}/availability`, isAvailable);
   }
@@ -107,6 +124,18 @@ export class AdminService {
 
   getPreparationGroups() {
     return this.api.get<PreparationOptionGroup[]>('admin/catalog/preparation-groups');
+  }
+
+  createPreparationGroup(dto: PreparationGroupForm) {
+    return this.api.post<PreparationOptionGroup>('admin/catalog/preparation-groups', dto);
+  }
+
+  updatePreparationGroup(id: number, dto: PreparationGroupForm) {
+    return this.api.put<PreparationOptionGroup>(`admin/catalog/preparation-groups/${id}`, dto);
+  }
+
+  deletePreparationGroup(id: number) {
+    return this.api.delete<boolean>(`admin/catalog/preparation-groups/${id}`);
   }
 
   createPreparationOption(groupId: number, dto: { nameAr: string; nameEn?: string; price: number; displayOrder?: number }) {

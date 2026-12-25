@@ -10,7 +10,7 @@ import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
 import {
   CHANNEL_LABELS, PosBootstrap, PosCartLine, PosCartMod, PosChannel, PosCustomerSuggestion, PosDriverRow, PosOrder, PosOrderLine,
-  PosOrderRequest, PosPayment, PosProduct, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS
+  PosOrderRequest, PosPayment, PosProduct, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS, PosPrepGroup
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
@@ -154,6 +154,8 @@ export class PosComponent implements OnInit {
   readonly searchQuery = signal('');
   readonly searchFrom = signal('');
   readonly searchTo = signal('');
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  private searchRun = 0;
 
   // ===== الطيارين =====
   readonly drivers = signal<PosDriverRow[]>([]);
@@ -180,6 +182,12 @@ export class PosComponent implements OnInit {
   readonly assignLoading = signal(false);
   readonly selectedOrderIds = signal<number[]>([]);
   readonly isBatchAssign = signal(false);
+  /** تغيير طيار متسجّل على الطلب محتاج موافقة المدير؛ أول خروج مش محتاج. */
+  readonly assignNeedsManager = computed(() => {
+    if (this.user()?.isManager) return false;
+    if (!this.isBatchAssign()) return !!this.selectedOrder()?.driverId;
+    return this.orders().some(o => !!o.driverId && this.selectedOrderIds().includes(o.id));
+  });
   readonly settleManager = signal<number | null>(null);
   readonly settlePin = signal('');
   readonly settleError = signal('');
@@ -194,6 +202,7 @@ export class PosComponent implements OnInit {
   readonly driverLogSearched = signal(false);
   readonly driverLogsLoading = signal(false);
   readonly viewingOrder = signal<PosOrder | null>(null);
+  readonly viewReturnPanel = signal<Panel>('driver-logs');
   readonly driverLogTotal = computed(() => this.round(this.driverLogOrders().reduce((s, o) => s + (o.total || 0), 0)));
   readonly driverLogCommission = computed(() => this.round(this.driverLogOrders().reduce((s, o) => s + (o.commission || 0), 0)));
 
@@ -215,7 +224,8 @@ export class PosComponent implements OnInit {
   readonly daySummary = signal<any | null>(null);
   readonly dayCloseNote = signal('');
   readonly dayCloseWarn = signal('');
-  readonly dayCloseForceNeeded = signal(false);
+  /** اللي لازم يخلص قبل إغلاق اليوم؛ طول ما فيها حاجة اليوم مابيتقفلش. */
+  readonly dayAlerts = signal<string[]>([]);
 
   /** حساب موعد خروج الطيار ومدة خروجه بشكل حي */
   driverOutInfo(d: PosDriverRow): { time: string; elapsed: string; level: 'ok' | 'warn' | 'late' } | null {
@@ -296,11 +306,12 @@ export class PosComponent implements OnInit {
   async openDayClose(): Promise<void> {
     this.dayCloseWarn.set('');
     this.dayCloseNote.set('');
-    this.dayCloseForceNeeded.set(false);
+    this.dayAlerts.set([]);
     this.daySummary.set(null);
     this.panel.set('day-close');
+    await this.syncQueue();
     try {
-      const res = await firstValueFrom(this.api.get<{ day: { id: number; businessDate: string; openedAt: string; openedByName: string }; summary: any } | null>('business-day'));
+      const res = await firstValueFrom(this.api.get<{ day: { id: number; businessDate: string; openedAt: string; openedByName: string }; summary: any; alerts?: string[] } | null>('business-day'));
       if (!res?.day) {
         this.businessDay.set(null);
         this.dayCloseWarn.set('لا يوجد يوم عمل مفتوح حالياً.');
@@ -308,16 +319,18 @@ export class PosComponent implements OnInit {
       }
       this.businessDay.set(res.day);
       this.daySummary.set(res.summary);
+      this.dayAlerts.set(res.alerts ?? []);
     } catch (e) {
       this.dayCloseWarn.set(PosApiService.error(e).message || 'تعذر تحميل ملخص اليوم.');
     }
   }
 
-  async closeBusinessDay(force = false): Promise<void> {
+  async closeBusinessDay(): Promise<void> {
+    if (this.pendingCount() > 0) { this.dayCloseWarn.set('توجد طلبات لم تُرسل بعد. يرجى انتظار عودة الاتصال قبل إغلاق اليوم.'); return; }
     this.busy.set(true);
     this.dayCloseWarn.set('');
     try {
-      const res = await firstValueFrom(this.api.post<any>('business-day/close', { note: this.dayCloseNote() || null, force }));
+      const res = await firstValueFrom(this.api.post<any>('business-day/close', { note: this.dayCloseNote() || null }));
       const b = this.boot();
       if (b && res?.day && res?.summary) {
         const detailed = this.printDayDetailed() ? (res.orders ?? []) : undefined;
@@ -325,17 +338,13 @@ export class PosComponent implements OnInit {
       }
       this.businessDay.set(null);
       this.daySummary.set(null);
-      this.dayCloseForceNeeded.set(false);
       this.panel.set(null);
       this.flash('تم إغلاق يوم العمل وإصدار التقرير بنجاح.', 'ok');
     } catch (e) {
       const err = PosApiService.error(e);
-      if (err.code === 'pending') {
-        this.dayCloseWarn.set(err.message || 'توجد عناصر مفتوحة قبل إغلاق اليوم.');
-        this.dayCloseForceNeeded.set(true);
-      } else {
-        this.dayCloseWarn.set(err.message || 'تعذر إغلاق يوم العمل.');
-      }
+      // حاجة اتفتحت بعد ما الشاشة حمّلت: نعرض التنبيهات الجديدة بدل الزرار
+      if (err.code === 'day_pending') await this.openDayClose();
+      else this.dayCloseWarn.set(err.message || 'تعذر إغلاق يوم العمل.');
     } finally {
       this.busy.set(false);
     }
@@ -345,7 +354,7 @@ export class PosComponent implements OnInit {
   readonly printSettleDetailed = signal(false);
   readonly closeDayWithShift = signal(false);
   readonly branchOpenShiftsCount = signal(1);
-  readonly canCloseDayWithShift = computed(() => !!this.user()?.isManager && !!this.businessDay() && this.branchOpenShiftsCount() <= 1);
+  readonly canCloseDayWithShift = computed(() => !!this.user()?.isManager && !!this.businessDay() && this.branchOpenShiftsCount() <= 1 && !this.dayAlerts().length);
   readonly denomCounts = signal<Record<string, number | undefined>>({});
   readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
   readonly revealExpected = signal(false);
@@ -791,7 +800,7 @@ export class PosComponent implements OnInit {
       await this.store.saveBootstrap(this.boot()!);
       this.openingCash.set(null);
       this.view.set('sell');
-      this.flash(`تم الدخول إلى وردية ${shift.displayNo ?? shift.id}.`, 'ok');
+      this.flash(`تم الدخول إلى وردية ${shift.id}.`, 'ok');
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
@@ -809,10 +818,12 @@ export class PosComponent implements OnInit {
     this.closeNote.set('');
     this.closeDayWithShift.set(false);
     this.branchOpenShiftsCount.set(1);
+    this.dayAlerts.set([]);
     await this.syncQueue();
     try {
-      const res = await firstValueFrom(this.api.get<{ summary: PosShiftSummary; openShiftsCount?: number }>('shift'));
+      const res = await firstValueFrom(this.api.get<{ summary: PosShiftSummary; openShiftsCount?: number; dayAlerts?: string[] }>('shift'));
       this.summary.set(res?.summary ?? null);
+      this.dayAlerts.set(res?.dayAlerts ?? []);
       this.branchOpenShiftsCount.set(res?.openShiftsCount ?? 1);
       if (res?.summary) this.countedCash.set(res.summary.expectedCash ?? 0);
     } catch (e) {
@@ -876,6 +887,9 @@ export class PosComponent implements OnInit {
         this.closeConfirmItems.set(items);
         this.closeWarning.set(err.message);
         this.closeConfirmOpen.set(true);
+      } else if (err.code === 'day_pending') {
+        await this.openClose();
+        this.closeWarning.set(err.message);
       } else {
         this.closeWarning.set(err.message);
       }
@@ -1013,7 +1027,13 @@ export class PosComponent implements OnInit {
 
   // ===== نافذة اختيارات الصنف =====
 
-  prepGroupsOf(p: PosProduct) { return (this.boot()?.menu.prepGroups ?? []).filter(g => p.pg.includes(g.id)); }
+  /** مجموعات تحضير الصنف بالطرق المتحددة له بس، من غير المجموعات اللي مفيهاش طرق متاحة. */
+  prepGroupsOf(p: PosProduct): PosPrepGroup[] {
+    return (this.boot()?.menu.prepGroups ?? [])
+      .filter(g => p.pg.includes(g.id))
+      .map(g => { const only = p.po?.[g.id]; return only ? { ...g, o: g.o.filter(o => only.includes(o.id)) } : g; })
+      .filter(g => g.o.length > 0);
+  }
   modGroupsOf(p: PosProduct) { return (this.boot()?.menu.modGroups ?? []).filter(g => p.mg.includes(g.id)); }
 
   openItem(p: PosProduct): void {
@@ -1199,9 +1219,10 @@ export class PosComponent implements OnInit {
       this.panel.set(null);
       return;
     }
-    for (const g of this.prepGroupsOf(p)) {
-      if (g.req && !g.o.some(o => o.id === this.itemPrep())) { this.itemError.set(`اختار ${g.n}.`); return; }
-    }
+    // الصنف بياخد طريقة تحضير واحدة من كل مجموعاته (نفس قاعدة السيرفر)
+    const prepGroups = this.prepGroupsOf(p);
+    const requiredPrep = prepGroups.find(g => g.req);
+    if (requiredPrep && !prepGroups.some(g => g.o.some(o => o.id === this.itemPrep()))) { this.itemError.set(`اختار ${requiredPrep.n}.`); return; }
     this.addLine(this.buildItemLine(p));
     this.panel.set(null);
   }
@@ -1444,7 +1465,8 @@ export class PosComponent implements OnInit {
           const mg = b?.menu.modGroups.flatMap(g => g.o).find(m => (mid != null && m.id === mid) || m.n === cleanName);
           return mg ? { id: mg.id, n: mg.n, p: mg.p } : null;
         }).filter((x): x is PosCartMod => x !== null);
-        const allPrepOpts = b?.menu.prepGroups.flatMap(g => g.o) ?? [];
+        // طرق الصنف نفسه الأول، عشان نفس الاسم ممكن يتكرر في مجموعة تانية
+        const allPrepOpts = [...(prod ? this.prepGroupsOf(prod).flatMap(g => g.o) : []), ...(b?.menu.prepGroups.flatMap(g => g.o) ?? [])];
         const prepObj = allPrepOpts.find(po => (l.prepId != null && po.id === l.prepId) || (!!l.prep && po.n === l.prep));
         let prepSplits: { id: number; n: string; p: number; f: boolean; q: number }[] | undefined;
         if (!prepObj && l.prep?.includes('+')) {
@@ -1747,30 +1769,85 @@ export class PosComponent implements OnInit {
 
   async openOrdersSearch(): Promise<void> {
     this.panel.set('orders-search');
+    await this.searchNow();
+  }
+
+  /** بحث من أول صفحة فوراً. */
+  async searchNow(): Promise<void> {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = null;
     this.searchOrdersPage.set(1);
     await this.runOrdersSearch();
   }
 
+  /** البحث بيشتغل لوحده وهو بيكتب (بعد لحظة سكون). */
+  onSearchInput(v: string): void {
+    this.searchQuery.set(v);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.searchNow(), 400);
+  }
+
+  private dayRange(fromOffset: number, toOffset: number): { from: string; to: string } {
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    return { from: `${day(fromOffset)}T00:00`, to: `${day(toOffset)}T23:59` };
+  }
+
+  isSearchRange(fromOffset: number, toOffset: number): boolean {
+    const r = this.dayRange(fromOffset, toOffset);
+    return this.searchFrom() === r.from && this.searchTo() === r.to;
+  }
+
+  /** فلتر سريع (اليوم/أمبارح/آخر 7 أيام)، والضغط عليه تاني بيشيله. */
+  toggleSearchRange(fromOffset: number, toOffset: number): void {
+    const on = this.isSearchRange(fromOffset, toOffset);
+    const r = this.dayRange(fromOffset, toOffset);
+    this.searchFrom.set(on ? '' : r.from);
+    this.searchTo.set(on ? '' : r.to);
+    void this.searchNow();
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.searchFrom.set('');
+    this.searchTo.set('');
+    void this.searchNow();
+  }
+
+  /** بداية/نهاية الفلتر بتوقيت الجهاز. النهاية شاملة الدقيقة (أو اليوم) المختارة كلها. */
+  private rangeIso(v: string, end = false): string | null {
+    if (!v) return null;
+    const dateOnly = v.length === 10;
+    const d = new Date(dateOnly ? `${v}T${end ? '23:59' : '00:00'}` : v);
+    if (isNaN(d.getTime())) return null;
+    if (end) d.setSeconds(59, 999);
+    return d.toISOString();
+  }
+
   async runOrdersSearch(): Promise<void> {
+    const run = ++this.searchRun;
     this.searchOrdersLoading.set(true);
     try {
-      const fromIso = this.searchFrom() ? new Date(this.searchFrom()).toISOString() : null;
-      const toIso = this.searchTo() ? new Date(this.searchTo()).toISOString() : null;
       const res = await firstValueFrom(this.api.get<{ items: PosOrder[]; total: number }>('orders', {
         channel: 'all',
-        from: fromIso,
-        to: toIso,
+        from: this.rangeIso(this.searchFrom()),
+        to: this.rangeIso(this.searchTo(), true),
         page: this.searchOrdersPage(),
         size: 15,
         q: this.searchQuery().trim() || null
       }));
+      if (run !== this.searchRun) return; // رد قديم وصل بعد بحث أحدث
       this.searchOrders.set(res.items ?? []);
       this.searchOrdersTotal.set(res.total ?? 0);
     } catch (e) {
+      if (run !== this.searchRun) return;
       this.searchOrders.set([]);
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
-      this.searchOrdersLoading.set(false);
+      if (run === this.searchRun) this.searchOrdersLoading.set(false);
     }
   }
 
@@ -1831,6 +1908,8 @@ export class PosComponent implements OnInit {
     this.selectedOrder.set(null);
     this.assignPin.set('');
     this.assignError.set('');
+    this.assignManager.set(this.managers()[0]?.id ?? null);
+    if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('assign');
     this.assignLoading.set(true);
     try {
@@ -1867,13 +1946,19 @@ export class PosComponent implements OnInit {
   }
 
   async assignDriver(driverId: number): Promise<void> {
+    const needsManager = this.assignNeedsManager();
+    if (needsManager && (!this.assignManager() || this.assignPin().length < 4)) {
+      this.assignError.set('تغيير الطيار محتاج موافقة المدير. اكتب الـ PIN بتاعه الأول.');
+      return;
+    }
+    const approval = needsManager ? { managerId: this.assignManager(), managerPin: this.assignPin() } : {};
     if (this.isBatchAssign()) {
       const ids = this.selectedOrderIds();
       if (!ids.length) return;
       this.busy.set(true);
       this.assignError.set('');
       try {
-        const res = await firstValueFrom(this.api.post<PosOrder[]>('orders/assign-driver-batch', { orderIds: ids, driverId }));
+        const res = await firstValueFrom(this.api.post<PosOrder[]>('orders/assign-driver-batch', { orderIds: ids, driverId, ...approval }));
         const drvName = res?.[0]?.driver ?? '';
         this.flash(`خرج ${res.length} طلب مع ${drvName}.`, 'ok');
         const pr = await this.printer.print(res.map(ord => ({ blocks: this.printer.invoice(ord, this.boot()!) })));
@@ -1894,7 +1979,7 @@ export class PosComponent implements OnInit {
     this.busy.set(true);
     this.assignError.set('');
     try {
-      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, { driverId }));
+      const res = await firstValueFrom(this.api.post<PosOrder>(`orders/${o.id}/driver`, { driverId, ...approval }));
       this.flash(isReassign ? 'اتغيّر الطيار إلى ' + (res.driver ?? '') : 'خرج مع ' + (res.driver ?? ''), 'ok');
       const pr = await this.printer.print([{ blocks: this.printer.invoice(res, this.boot()!) }]);
       if (pr.error) this.flash(pr.error, 'warn');
@@ -1972,7 +2057,9 @@ export class PosComponent implements OnInit {
     try {
       const res = await firstValueFrom(this.api.get<{ staff: PosStaff[] }>('staff'));
       this.staff.set(res.staff);
-      if (!this.cancelManager()) this.cancelManager.set(this.managers()[0]?.id ?? null);
+      const first = this.managers()[0]?.id ?? null;
+      if (!this.cancelManager()) this.cancelManager.set(first);
+      if (!this.assignManager()) this.assignManager.set(first);
     } catch { /* هيكتب PIN المدير */ }
   }
 
@@ -2101,8 +2188,8 @@ export class PosComponent implements OnInit {
       const res = await firstValueFrom(this.api.get<{ items: any[]; orders: any[]; shifts: any[]; drivers: any[] }>('drivers/logs', {
         shiftId: this.driverLogShiftId(),
         driverId: this.driverLogDriverId(),
-        from: this.driverLogFrom() ? new Date(this.driverLogFrom()).toISOString() : null,
-        to: this.driverLogTo() ? new Date(this.driverLogTo()).toISOString() : null
+        from: this.rangeIso(this.driverLogFrom()),
+        to: this.rangeIso(this.driverLogTo(), true)
       }));
       this.driverLogs.set(res.items ?? []);
       this.driverLogOrders.set(res.orders ?? []);
@@ -2115,10 +2202,11 @@ export class PosComponent implements OnInit {
     }
   }
 
-  async openLogOrder(orderId: number): Promise<void> {
+  async openOrderView(orderId: number, returnTo: Panel): Promise<void> {
     try {
       const o = await firstValueFrom(this.api.get<PosOrder>(`orders/${orderId}`));
       this.viewingOrder.set(o);
+      this.viewReturnPanel.set(returnTo);
       this.panel.set('order-view');
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
@@ -2373,6 +2461,7 @@ export class PosComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
+    if (this.view() === 'login') { this.onLoginKey(e); return; }
     if (this.view() !== 'sell' || this.panel()) return;
     const tag = (e.target as HTMLElement)?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -2387,6 +2476,26 @@ export class PosComponent implements OnInit {
       default:
         // أرقام الكمية السريعة مش مطلوبة؛ بس لو مش بيكتب، نسيب الكيبورد عادي
         if (typing) return;
+    }
+  }
+
+  /** كتابة الـ PIN من الكيبورد (الأرقام العادية والـ Numpad والأرقام العربي). */
+  private onLoginKey(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.altKey || e.metaKey || this.busy()) return;
+    const digit = /^[0-9]$/.test(e.key) ? e.key
+      : /^[٠-٩]$/.test(e.key) ? String(e.key.charCodeAt(0) - 0x0660)
+      : /^[۰-۹]$/.test(e.key) ? String(e.key.charCodeAt(0) - 0x06f0) : null;
+    if (digit !== null) {
+      e.preventDefault();
+      if (!this.pickedStaff()) { this.loginError.set('اختار اسمك الأول.'); return; }
+      this.pressPin(digit);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      this.pressPin('del');
+    } else if (e.key === 'Enter' && this.pin().length) {
+      // من غير preventDefault الـ Enter هيضغط على اسم الموظف تاني ويمسح الـ PIN
+      e.preventDefault();
+      void this.tryLogin();
     }
   }
 
@@ -2405,11 +2514,18 @@ export class PosComponent implements OnInit {
   onEscape(): void {
     const p = this.panel();
     if (!p || p === 'closed') return;
-    this.panel.set(p === 'cancel' ? this.cancelReturnPanel() : p === 'order-view' ? 'driver-logs' : (p === 'assign' || p === 'pay' || p === 'orders-search') ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
+    this.panel.set(p === 'cancel' ? this.cancelReturnPanel() : p === 'order-view' ? this.viewReturnPanel() : (p === 'assign' || p === 'pay' || p === 'orders-search') ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
   }
 
   /** التعديل لحد ما الأوردر يخرج من المحل: جديد أو في التجهيز بس. */
   canEdit(o: PosOrder): boolean { return !o.pending && o.st < 6 && !o.settled; }
+  /** طلب توصيل لسه في التجهيز ومستني يخرج مع طيار. */
+  isPreparingDelivery(o: PosOrder): boolean { return o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5) && !!this.boot()?.modules?.drivers; }
+  /** التيكاواي، والتوصيل في متجر من غير طيارين، بيتقفلوا من هنا (التوصيل مع طيار بيتقفل بالتسوية). */
+  canComplete(o: PosOrder): boolean {
+    if (o.isHold) return false;
+    return o.ch === 'takeaway' ? o.st === 4 || o.st === 5 : o.ch === 'delivery' && !this.boot()?.modules?.drivers && !o.driverId && o.st >= 4 && o.st <= 6;
+  }
   /** البون للي في المطبخ بس؛ الطلب الجديد بونه بيطلع مع "إرسال للمطبخ". */
   canPrintKitchen(o: PosOrder): boolean { return !o.isHold && (o.st === 4 || o.st === 5); }
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }

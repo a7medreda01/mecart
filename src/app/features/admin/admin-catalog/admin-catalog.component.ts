@@ -1,4 +1,4 @@
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, DestroyRef, ElementRef } from '@angular/core';
 import { CommerceService } from '../../../core/services/commerce.service';
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -214,9 +214,12 @@ export class AdminCatalogComponent implements OnInit {
     allergyNoticeEn: '',
     displayOrder: 0,
     isAvailable: true,
+    showOnWebsite: true,
     stockQuantity: 100 as number | null,
     specificationsJson: '',
     preparationOptionGroupIds: [] as number[],
+    /** رقم المجموعة ← الطرق المختارة منها للصنف. مش موجودة = كل الطرق. */
+    preparationAllowed: {} as Record<number, number[]>,
     modifierGroupIds: [] as number[],
 
     // Domain Specific Presets & Key-Value Specs
@@ -475,6 +478,129 @@ export class AdminCatalogComponent implements OnInit {
     });
   }
 
+  // ===== ترتيب الأصناف بالسحب =====
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly dragProduct = signal<Product | null>(null);
+  /** الصنف هيقع قبل/بعد أنهي صنف لو اتساب دلوقتي (فاضي = مكانه زي ما هو). */
+  readonly dropSpot = signal<{ id: number; after: boolean } | null>(null);
+  readonly dragPoint = signal({ x: 0, y: 0 });
+  private endDrag?: (drop: boolean) => void;
+
+  readonly canDragProducts = computed(() =>
+    !this.productSearch().trim() && this.movingProductId() === null && this.totalProductsCount() > 1
+  );
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.endDrag?.(false));
+  }
+
+  startProductDrag(event: PointerEvent, prod: Product) {
+    if (event.button !== 0 || this.dragProduct() || !this.canDragProducts()) return;
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    // اللمس بيثبّت الأحداث على المقبض، والمقبض بيختفي لو الصفحة اتغيرت أثناء السحب
+    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+
+    const scroller = this.scrollParent(handle);
+    let frame = 0;
+    let pageTimer: ReturnType<typeof setInterval> | undefined;
+    let pageStep = 0;
+
+    const track = () => {
+      const { x, y } = this.dragPoint();
+      this.dropSpot.set(this.findDropSpot(prod.id, y));
+      // الوقوف بالصنف على زرار السابق/التالي بيقلّب الصفحة
+      const nav = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-page-step]');
+      const step = Number(nav?.dataset['pageStep'] || 0);
+      if (step === pageStep) return;
+      pageStep = step;
+      clearInterval(pageTimer);
+      if (step) pageTimer = setInterval(() => { if (!this.isLoadingProducts()) this.goToPage(this.pageIndex() + step); }, 800);
+    };
+    const loop = () => {
+      const { y } = this.dragPoint();
+      const edge = 90;
+      const speed = y < edge ? y - edge : y > window.innerHeight - edge ? y - (window.innerHeight - edge) : 0;
+      if (speed) scroller.scrollTop += Math.max(-18, Math.min(18, speed / 4));
+      track();
+      frame = requestAnimationFrame(loop);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== event.pointerId) return;
+      this.dragPoint.set({ x: e.clientX, y: e.clientY });
+      track();
+    };
+    const up = (e: PointerEvent) => { if (e.pointerId === event.pointerId) this.endDrag?.(true); };
+    const cancel = (e: PointerEvent) => { if (e.pointerId === event.pointerId) this.endDrag?.(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') this.endDrag?.(false); };
+
+    this.endDrag = drop => {
+      this.endDrag = undefined;
+      cancelAnimationFrame(frame);
+      clearInterval(pageTimer);
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('keydown', key);
+      document.body.style.userSelect = '';
+      const spot = drop ? this.findDropSpot(prod.id, this.dragPoint().y) : null;
+      this.dragProduct.set(null);
+      this.dropSpot.set(null);
+      if (spot) this.placeProduct(prod, spot);
+    };
+
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
+    document.addEventListener('keydown', key);
+    document.body.style.userSelect = 'none';
+    this.dragPoint.set({ x: event.clientX, y: event.clientY });
+    this.dragProduct.set(prod);
+    frame = requestAnimationFrame(loop);
+  }
+
+  private findDropSpot(id: number, y: number): { id: number; after: boolean } | null {
+    // جدول الكمبيوتر وكروت الموبايل الاتنين في الصفحة؛ اللي ظاهر بس هو اللي بيتحسب
+    const rows = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-product-id]')).filter(r => r.offsetParent);
+    if (!rows.length) return null;
+    const ids = rows.map(r => Number(r.dataset['productId']));
+    const found = rows.findIndex(r => { const box = r.getBoundingClientRect(); return y < box.top + box.height / 2; });
+    const at = found < 0 ? rows.length : found;
+    const from = ids.indexOf(id);
+    if (from >= 0 && (at === from || at === from + 1)) return null;
+    const spot = at < rows.length ? { id: ids[at], after: false } : { id: ids[rows.length - 1], after: true };
+    const current = this.dropSpot();
+    return current?.id === spot.id && current.after === spot.after ? current : spot;
+  }
+
+  private scrollParent(el: HTMLElement): Element {
+    for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+    }
+    return document.scrollingElement ?? document.documentElement;
+  }
+
+  private placeProduct(prod: Product, spot: { id: number; after: boolean }) {
+    this.movingProductId.set(prod.id);
+    // الصف بيروح مكانه فوراً، والقايمة بتتحدّث من السيرفر بعدها
+    this.products.update(list => {
+      const rest = list.filter(p => p.id !== prod.id);
+      rest.splice(rest.findIndex(p => p.id === spot.id) + (spot.after ? 1 : 0), 0, prod);
+      return rest;
+    });
+    this.adminService.placeProduct(prod.id, spot.id, spot.after, this.categoryFilter()).subscribe({
+      next: () => {
+        this.movingProductId.set(null);
+        this.loadProducts(this.pageIndex());
+      },
+      error: (err) => {
+        this.movingProductId.set(null);
+        this.toast.error(this.extractErrorMessage(err, 'تعذر تغيير ترتيب الصنف، حاول مرة أخرى.'));
+        this.loadProducts(this.pageIndex());
+      }
+    });
+  }
+
   onProductSearchChange(val: string) {
     this.productSearch.set(val);
     if (this.searchDebounceTimer) clearTimeout(this.searchDebounceTimer);
@@ -542,9 +668,11 @@ export class AdminCatalogComponent implements OnInit {
       allergyNoticeEn: '',
       displayOrder: 0,
       isAvailable: true,
+      showOnWebsite: true,
       stockQuantity: 100,
       specificationsJson: '',
       preparationOptionGroupIds: [],
+      preparationAllowed: {},
       modifierGroupIds: [],
       unitSize: '',
       unitSizeEn: '',
@@ -652,9 +780,10 @@ export class AdminCatalogComponent implements OnInit {
       allergyNoticeEn: '',
       displayOrder: prod.displayOrder,
       isAvailable: prod.isAvailable,
+      showOnWebsite: prod.showOnWebsite !== false,
       stockQuantity: prod.stockQuantity ?? 100,
       specificationsJson: prod.specificationsJson || '',
-      preparationOptionGroupIds: (prod.preparationGroups?.map(g => Number(g.id)) || []).filter(n => n > 0),
+      ...this.prepSelectionOf(prod),
       modifierGroupIds: (prod.modifierGroups?.map(g => Number(g.id)) || []).filter(n => n > 0),
       unitSize: '',
       unitSizeEn: '',
@@ -684,8 +813,9 @@ export class AdminCatalogComponent implements OnInit {
       next: (fresh) => {
         if (!fresh || this.productForm.id !== fresh.id || !this.showProductModal()) return;
         this.editingProductVersion = fresh.version;
+        this.productForm.showOnWebsite = fresh.showOnWebsite !== false;
         if (fresh.preparationGroups) {
-          this.productForm.preparationOptionGroupIds = fresh.preparationGroups.map(g => Number(g.id)).filter(n => n > 0);
+          Object.assign(this.productForm, this.prepSelectionOf(fresh));
         }
         if (fresh.modifierGroups) {
           this.productForm.modifierGroupIds = fresh.modifierGroups.map(g => Number(g.id)).filter(n => n > 0);
@@ -1198,6 +1328,11 @@ export class AdminCatalogComponent implements OnInit {
     this.productForm.specificationsJson = this.buildSpecificationsJson();
 
     const prepIds = Array.from(new Set((this.productForm.preparationOptionGroupIds || []).map(Number).filter(id => id > 0)));
+    const emptyPrep = this.prepGroups().find(g => prepIds.includes(g.id) && this.productForm.preparationAllowed[g.id]?.length === 0);
+    if (emptyPrep) {
+      this.toast.error(`اختار طريقة واحدة على الأقل من "${emptyPrep.nameAr}"، أو شيل علامتها من الصنف.`);
+      return;
+    }
     const modIds = Array.from(new Set((this.productForm.modifierGroupIds || []).map(Number).filter(id => id > 0)));
 
     this.normalizeVariantKeys();
@@ -1266,8 +1401,12 @@ export class AdminCatalogComponent implements OnInit {
       specificationsJson: this.productForm.specificationsJson || null,
       displayOrder: Number(this.productForm.displayOrder) || 0,
       isAvailable: this.productForm.isAvailable,
+      showOnWebsite: this.productForm.showOnWebsite,
       stockQuantity: this.productForm.stockQuantity !== null && this.productForm.stockQuantity !== undefined ? Number(this.productForm.stockQuantity) : null,
       preparationOptionGroupIds: prepIds,
+      preparationAllowedOptionIds: Object.fromEntries(
+        prepIds.filter(id => this.productForm.preparationAllowed[id]).map(id => [id, this.productForm.preparationAllowed[id]])
+      ),
       modifierGroupIds: modIds
     };
 
@@ -1331,6 +1470,21 @@ export class AdminCatalogComponent implements OnInit {
     });
   }
 
+  toggleWebsite(prod: Product) {
+    const show = prod.showOnWebsite === false;
+    const apply = (value: boolean) =>
+      this.products.update(list => list.map(p => (p.id === prod.id ? { ...p, showOnWebsite: value } : p)));
+
+    apply(show);
+    this.adminService.setProductWebsiteVisibility(prod.id, show).subscribe({
+      next: () => this.toast.success(show ? `(${prod.nameAr}) ظاهر على الويبسايت.` : `(${prod.nameAr}) اتخفى من الويبسايت، ولسه موجود في شاشة البيع.`),
+      error: (err) => {
+        apply(!show);
+        this.toast.error(this.extractErrorMessage(err, `تعذر تغيير ظهور (${prod.nameAr}) على الويبسايت.`));
+      }
+    });
+  }
+
   deleteProduct(prod: Product) {
     if (confirm(`هل أنت متأكد من حذف الصنف (${prod.nameAr})؟`)) {
       this.adminService.deleteProduct(prod.id).subscribe({
@@ -1343,8 +1497,48 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
+  /** المجموعات والطرق المتعلّمة للصنف زي ما هي محفوظة. مجموعة كل طرقها المختارة اتحذفت = كأنها مش متعلّمة. */
+  private prepSelectionOf(prod: Product) {
+    const groups = (prod.preparationGroups || []).filter(g => g.id > 0 && g.allowedOptionIds?.length !== 0);
+    return {
+      preparationOptionGroupIds: groups.map(g => Number(g.id)),
+      preparationAllowed: Object.fromEntries(
+        groups.filter(g => g.allowedOptionIds).map(g => [g.id, [...g.allowedOptionIds!]])
+      ) as Record<number, number[]>
+    };
+  }
+
+  selectedPrepGroups(): PreparationOptionGroup[] {
+    return this.prepGroups().filter(g => this.productForm.preparationOptionGroupIds.includes(g.id));
+  }
+
+  /** أرقام الطرق المتعلّمة للصنف من المجموعة دي. */
+  prepOptionsOn(grp: PreparationOptionGroup): number[] {
+    const picked = this.productForm.preparationAllowed[grp.id];
+    return picked ? grp.options.filter(o => picked.includes(o.id)).map(o => o.id) : grp.options.map(o => o.id);
+  }
+
+  togglePrepOption(grp: PreparationOptionGroup, optionId: number) {
+    const on = this.prepOptionsOn(grp);
+    this.setPrepOptions(grp, on.includes(optionId) ? on.filter(id => id !== optionId) : [...on, optionId]);
+  }
+
+  toggleAllPrepOptions(grp: PreparationOptionGroup) {
+    this.setPrepOptions(grp, this.prepOptionsOn(grp).length === grp.options.length ? [] : grp.options.map(o => o.id));
+  }
+
+  private setPrepOptions(grp: PreparationOptionGroup, ids: number[]) {
+    const allowed = { ...this.productForm.preparationAllowed };
+    // كل الطرق متعلّمة = من غير تحديد، عشان الطريقة اللي تتضاف للمجموعة بعدين تظهر لوحدها
+    if (ids.length === grp.options.length) delete allowed[grp.id];
+    else allowed[grp.id] = ids;
+    this.productForm.preparationAllowed = allowed;
+  }
+
   togglePrepGroup(groupId: number) {
     const ids = this.productForm.preparationOptionGroupIds;
+    const { [groupId]: _, ...allowed } = this.productForm.preparationAllowed;
+    this.productForm.preparationAllowed = allowed;
     if (ids.includes(groupId)) {
       this.productForm.preparationOptionGroupIds = ids.filter(id => id !== groupId);
     } else {
@@ -1849,6 +2043,79 @@ export class AdminCatalogComponent implements OnInit {
       },
       error: () => this.toast.error('فشل في حذف الخيار.')
     });
+  }
+
+  // ===== مجموعات التحضير =====
+  readonly showPrepGroupModal = signal(false);
+  readonly isSavingPrepGroup = signal(false);
+  prepGroupForm = { id: 0, nameAr: '', nameEn: '', displayOrder: 1, options: [] as { nameAr: string; price: number }[] };
+
+  openNewPrepGroupModal() {
+    this.prepGroupForm = {
+      id: 0,
+      nameAr: '',
+      nameEn: '',
+      displayOrder: Math.max(0, ...this.prepGroups().map(g => g.displayOrder)) + 1,
+      options: [{ nameAr: '', price: 0 }, { nameAr: '', price: 0 }, { nameAr: '', price: 0 }]
+    };
+    this.showPrepGroupModal.set(true);
+  }
+
+  openEditPrepGroupModal(grp: PreparationOptionGroup) {
+    this.prepGroupForm = { id: grp.id, nameAr: grp.nameAr, nameEn: grp.nameEn || '', displayOrder: grp.displayOrder, options: [] };
+    this.showPrepGroupModal.set(true);
+  }
+
+  savePrepGroup() {
+    const form = this.prepGroupForm;
+    const nameAr = form.nameAr.trim();
+    if (!nameAr) {
+      this.toast.error('اكتب اسم مجموعة التحضير.');
+      return;
+    }
+    const options = form.options
+      .filter(o => o.nameAr.trim())
+      .map(o => ({ nameAr: o.nameAr.trim(), price: Number(o.price) || 0 }));
+    if (!form.id && !options.length) {
+      this.toast.error('ضيف طريقة واحدة على الأقل جوه المجموعة.');
+      return;
+    }
+
+    const dto = { nameAr, nameEn: form.nameEn.trim(), displayOrder: form.displayOrder };
+    this.isSavingPrepGroup.set(true);
+    (form.id ? this.adminService.updatePreparationGroup(form.id, dto) : this.adminService.createPreparationGroup({ ...dto, options })).subscribe({
+      next: saved => {
+        this.isSavingPrepGroup.set(false);
+        this.showPrepGroupModal.set(false);
+        this.toast.success(form.id ? 'تم حفظ المجموعة.' : `تمت إضافة "${nameAr}".`);
+        if (!form.id) {
+          this.prepGroups.update(list => [...list, saved]);
+          this.expandedPrepIds.update(ids => [...ids, saved.id]);
+          // لو اتضافت من جوه الصنف تتعلّم له على طول
+          if (this.showProductModal()) this.togglePrepGroup(saved.id);
+        }
+        this.reloadPrepGroups();
+      },
+      error: err => {
+        this.isSavingPrepGroup.set(false);
+        this.toast.error(this.extractErrorMessage(err, 'تعذر حفظ مجموعة التحضير، حاول مرة أخرى.'));
+      }
+    });
+  }
+
+  deletePrepGroup(grp: PreparationOptionGroup) {
+    if (!confirm(`حذف "${grp.nameAr}" وكل الطرق اللي جواها؟ هتتشال من كل الأصناف المربوطة بيها.`)) return;
+    this.adminService.deletePreparationGroup(grp.id).subscribe({
+      next: () => {
+        this.toast.success('تم حذف المجموعة.');
+        this.reloadPrepGroups();
+      },
+      error: err => this.toast.error(this.extractErrorMessage(err, 'تعذر حذف المجموعة.'))
+    });
+  }
+
+  private reloadPrepGroups() {
+    this.adminService.getPreparationGroups().subscribe(groups => this.prepGroups.set(groups || []));
   }
 
   // Preparation Methods Management

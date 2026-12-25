@@ -156,7 +156,8 @@ export class CartService {
       const hasSizes = product.variants.some(v => !!v.size?.trim());
       throw new Error(hasSizes ? 'اختر اللون والخيار المطلوب.' : 'اختر اللون.');
     }
-    if (product.preparationGroups?.some(g => g.isRequired && (!prepOption || !g.options?.some(o => o.id === prepOption.id)))) {
+    // الصنف بياخد طريقة تحضير واحدة من أي مجموعة فيه (نفس قاعدة السيرفر)
+    if (product.preparationGroups?.some(g => g.isRequired) && !product.preparationGroups.some(g => g.options?.some(o => o.id === prepOption?.id))) {
       return null;
     }
     if (product.modifierGroups?.some(g => {
