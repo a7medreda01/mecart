@@ -21,14 +21,17 @@ export interface ReportOrderRow {
   at: string;
 }
 
-/** سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة). */
+/**
+ * سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة).
+ * `big` = خط أكبر لبون التجهيز عشان يتقري من بعيد في المطبخ.
+ */
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 'xs' | 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
   | { k: 'row'; r: string; l: string; bold?: boolean; size?: 's' | 'm' | 'l' | 'xl' }
-  | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string }
-  | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] }
+  | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string; big?: boolean }
+  | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[]; big?: boolean }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
-  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[] }
+  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[]; big?: boolean }
   | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
   | { k: 'gap' };
@@ -45,6 +48,15 @@ export interface PrinterSettings {
   width: 80 | 58;
   agentUrl: string;
 }
+
+/** بون التجهيز (الخط الكبير) بياخد عرض الورق كله تقريباً. */
+const BIG_SIDE_MARGIN_MM = 1;
+
+/** عرض أعمدة الجدول %: الصنف، الكمية، السعر، الإجمالي. */
+const TABLE_COLS = { normal: [47, 17, 16, 20], big: [47, 16, 16.5, 20.5] };
+
+const isBig = (blocks: ReceiptBlock[]) => blocks.some(b => 'big' in b && b.big);
+const sideMargin = (blocks: ReceiptBlock[], width: 80 | 58) => isBig(blocks) ? BIG_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width];
 
 const DEFAULT_SETTINGS: PrinterSettings = { mode: 'browser', width: 80, agentUrl: 'http://127.0.0.1:17777' };
 
@@ -211,17 +223,17 @@ export class PosPrintService {
     if (modified) {
       blocks.push(
         { k: 't', text: '★ طلب معدّل ★', size: 'l', bold: true, align: 'c' },
-        { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' }
+        { k: 't', text: this.header(o), size: 'l', bold: true, align: 'c' }
       );
     } else if (title) {
       blocks.push(
         { k: 't', text: title, size: 'l', bold: true, align: 'c' },
-        { k: 't', text: this.header(o), size: 'm', bold: true, align: 'c' }
+        { k: 't', text: this.header(o), size: 'l', bold: true, align: 'c' }
       );
     } else {
       blocks.push({ k: 't', text: `تجهيز ${this.header(o)}`, size: 'l', bold: true, align: 'c' });
     }
-    blocks.push({ k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at) });
+    blocks.push({ k: 'meta3', numLabel: 'رقم', numValue: this.orderNoBox(o), timeLabel: 'توقيت', timeValue: this.timeOnly(o.at), dateLabel: 'تاريخ', dateValue: this.dateOnly(o.at), big: true });
 
     const infoRows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] = [];
     if ((o.ch === 'delivery' || o.src === 'online') && o.cust) {
@@ -237,18 +249,18 @@ export class PosPrintService {
       infoRows.push({ label: 'موعد الجدولة', value: this.time(o.scheduledFor), bold: true });
     }
     if (infoRows.length) {
-      blocks.push({ k: 'box', rows: infoRows });
+      blocks.push({ k: 'box', rows: infoRows, big: true });
     }
 
     blocks.push(
-      { k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(itemsList) },
-      { k: 'row', r: 'عدد الأصناف', l: String(itemsList.length), size: 's' }
+      { k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(itemsList), big: true },
+      { k: 'row', r: 'عدد الأصناف', l: String(itemsList.length), size: 'm' }
     );
     if (o.total > 0) {
-      blocks.push({ k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'm' });
+      blocks.push({ k: 'row', r: 'الإجمالي', l: this.money(o.total, currency), bold: true, size: 'l' });
     }
     if (o.notes) {
-      blocks.push({ k: 'box', rows: [{ label: 'ملاحظات الطلب', value: o.notes, bold: true }] });
+      blocks.push({ k: 'box', rows: [{ label: 'ملاحظات الطلب', value: o.notes, bold: true }], big: true });
     }
     return blocks;
   }
@@ -564,20 +576,30 @@ export class PosPrintService {
 
   toHtml(pages: ReceiptBlock[][], width: 80 | 58): string {
     const paper = width === 58 ? 48 : 72;
-    const body = pages.map((blocks, i) => `<section class="rc${i < pages.length - 1 ? ' br' : ''}">${blocks.map(b => {
+    // الرقم الطويل (زي 15,937.5) بيصغر على قد خانته بدل ما يدخل في اللي جنبه
+    const fitNum = (text: string, basePx: number, bold: boolean, colPercent: number, big: boolean): string => {
+      if (!/^[\d.,]+$/.test(text)) return '';
+      const margin = big ? BIG_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width];
+      const cellPadding = width === 58 ? 4 : big ? 6 : 8;
+      const room = (paper - margin * 2) * 96 / 25.4 * colPercent / 100 - cellPadding + 1;
+      const digits = text.replace(/\D/g, '').length;
+      const em = digits * (bold ? 0.64 : 0.55) + (text.length - digits) * 0.32;
+      return em * basePx > room ? ` style="font-size:${(Math.floor(room / em * 10) / 10).toFixed(1)}px"` : '';
+    };
+    const body = pages.map((blocks, i) => `<section class="rc${isBig(blocks) ? ' rc-big' : ''}${i < pages.length - 1 ? ' br' : ''}">${blocks.map(b => {
       switch (b.k) {
         case 'hr': return '<hr>';
         case 'gap': return '<div class="gap"></div>';
         case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${zatcaQrImageUrl(b.data, 130)}" alt="ZATCA QR" style="width:120px;height:120px;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
         case 'meta3':
-          return `<div class="meta3">` +
+          return `<div class="meta3${b.big ? ' big' : ''}">` +
             `<div class="mc"><span class="ml">${this.esc(b.numLabel)}</span><span class="meta-num">${this.esc(b.numValue)}</span></div>` +
             `<div class="mc"><span class="ml">${this.esc(b.timeLabel)}</span><span class="mv">${this.esc(b.timeValue)}</span></div>` +
             `<div class="mc"><span class="ml">${this.esc(b.dateLabel)}</span><span class="mv">${this.esc(b.dateValue)}</span></div>` +
             `</div>`;
         case 'box':
-          return `<div class="rc-box">${b.rows.map(r =>
+          return `<div class="rc-box${b.big ? ' big' : ''}">${b.rows.map(r =>
             `<div class="bx-row${r.bold ? ' b' : ''}"><span>${this.esc(r.label)}: </span><span${r.ltr ? ' dir="ltr" class="bx-ltr"' : ''}>${this.esc(r.value)}</span></div>`
           ).join('')}</div>`;
         case 'kitem': {
@@ -589,18 +611,20 @@ export class PosPrintService {
         }
         case 'tbl': {
           const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
+          const cols = b.big ? TABLE_COLS.big : TABLE_COLS.normal;
+          const px = width === 58 ? (b.big ? 11.5 : 10) : b.big ? 15 : 12.5;
           const rowsHtml = b.rows.map(r => {
             const itemHtml = r.itemLines?.length
               ? r.itemLines.map(ln => `<div class="it-split">${this.esc(ln)}</div>`).join('')
               : `<strong>${this.esc(r.item)}</strong>`;
             return `<tr>` +
               `<td class="c-it">${itemHtml}${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td>` +
-              `<td class="c-q"><span class="q-val">${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
-              `<td class="c-p">${this.esc(r.price)}</td>` +
-              `<td class="c-t b">${this.esc(r.total)}</td>` +
+              `<td class="c-q"><span class="q-val"${fitNum(r.qty, px, true, cols[1], !!b.big)}>${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
+              `<td class="c-p"${fitNum(r.price, px, false, cols[2], !!b.big)}>${this.esc(r.price)}</td>` +
+              `<td class="c-t b"${fitNum(r.total, px, true, cols[3], !!b.big)}>${this.esc(r.total)}</td>` +
               `</tr>`;
           }).join('');
-          return `<table class="rc-tbl"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+          return `<table class="rc-tbl${b.big ? ' big' : ''}"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
         }
         default: return `<div class="t z-${b.size ?? 'm'} a-${b.align ?? 'r'}${b.bold ? ' b' : ''}${b.invert ? ' inv' : ''}">${this.esc(b.text)}</div>`;
       }
@@ -610,6 +634,7 @@ export class PosPrintService {
 *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .rc{width:${paper}mm;margin:0 auto;padding:1mm ${RECEIPT_SIDE_MARGIN_MM[width]}mm 2mm}
+.rc-big{padding-inline:${BIG_SIDE_MARGIN_MM}mm}
 .br{break-after:page;page-break-after:always}
 .t{line-height:1.35;overflow-wrap:anywhere}
 .inv{background:#000;color:#fff;border:1.5px solid #000;padding:4px 8px;border-radius:4px;letter-spacing:0.3px}
@@ -641,6 +666,13 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .rc-tbl .sub{font-size:11.5px;color:#333;margin-top:2px;line-height:1.35}
 .rc-tbl .it-split{font-size:14.5px;font-weight:800;line-height:1.4}
 .rc-tbl .it-split+.it-split{border-top:1px dotted #ccc;margin-top:3px;padding-top:3px}
+${['it', 'q', 'p', 't'].map((c, i) => `.rc-tbl.big .c-${c}{width:${TABLE_COLS.big[i]}%}`).join('')}
+${width === 58 ? `.meta3.big .ml{font-size:10px}.meta3.big .mv{font-size:10.5px}.meta3.big .meta-num{font-size:14px}
+.rc-box.big{font-size:12px}
+.rc-tbl.big{font-size:11.5px}.rc-tbl.big th{font-size:9.5px}.rc-tbl.big .sub{font-size:10.5px}.rc-tbl.big .q-unit{font-size:9px}.rc-tbl.big .it-split{font-size:12.5px}` : `.meta3.big .ml{font-size:13px}.meta3.big .mv{font-size:14.5px}.meta3.big .meta-num{font-size:19px}
+.rc-box.big{font-size:15px}
+.rc-tbl.big{font-size:15px}.rc-tbl.big th{font-size:13.5px;padding:5px 3px}.rc-tbl.big td{padding:6px 3px}
+.rc-tbl.big .sub{font-size:13.5px}.rc-tbl.big .q-unit{font-size:12px}.rc-tbl.big .c-it strong,.rc-tbl.big .it-split{font-size:16px}`}
 .ki{border-bottom:1px dotted #666;padding:6px 2px;margin:0;page-break-inside:avoid}
 .ki-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ki-main{display:flex;align-items:baseline;gap:7px;min-width:0}
@@ -693,7 +725,7 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
     const is58 = width === 58;
     const W = is58 ? 384 : 576;
     // هامش جانبي (8 نقط = 1 مم)؛ فوق وتحت أقل حاجة لأن الطابعة بتسيب مسافة القص لوحدها
-    const pad = RECEIPT_SIDE_MARGIN_MM[width] * 8;
+    const pad = sideMargin(blocks, width) * 8;
     const inner = W - pad * 2;
     const snap = (v: number) => Math.floor(v) + 0.5;
     const font = (size: string | undefined, bold?: boolean) => {
@@ -758,16 +790,16 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
       } else if (b.k === 'gap') {
         y += 12;
       } else if (b.k === 'meta3') {
-        const fLbl = pxFont(is58 ? 15 : 20, true);
-        const fVal = pxFont(is58 ? 17 : 23, true);
-        const fNum = pxFont(is58 ? 21 : 27, true);
+        const fLbl = pxFont(is58 ? 15 : b.big ? 23 : 20, true);
+        const fVal = pxFont(is58 ? (b.big ? 18 : 17) : b.big ? 27 : 23, true);
+        const fNum = pxFont(is58 ? (b.big ? 25 : 21) : b.big ? 34 : 27, true);
         const colW = inner / 3;
         const cNumX = pad + colW * 2.5;
         const cTimeX = pad + colW * 1.5;
         const cDateX = pad + colW * 0.5;
         mctx.font = fNum.css;
         const numBoxW = Math.min(colW - 10, Math.max(is58 ? 58 : 78, mctx.measureText(b.numValue).width + (is58 ? 20 : 28)));
-        const numBoxH = is58 ? 30 : 38;
+        const numBoxH = is58 ? (b.big ? 34 : 30) : b.big ? 46 : 38;
         const lblH = Math.round(fLbl.px * 1.35);
         const totalH = lblH + numBoxH + 12;
         const top = y + 4;
@@ -804,8 +836,9 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         });
         y += totalH + 6;
       } else if (b.k === 'box') {
-        const fB = pxFont(is58 ? 17 : 22, false);
-        const fBB = pxFont(is58 ? 17 : 22, true);
+        const boxPx = is58 ? (b.big ? 21 : 17) : b.big ? 28 : 22;
+        const fB = pxFont(boxPx, false);
+        const fBB = pxFont(boxPx, true);
         const boxPadX = is58 ? 8 : 12;
         const boxPadY = is58 ? 7 : 9;
         const lh = Math.round(fB.px * 1.4);
@@ -942,14 +975,15 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         });
         y += rowH;
       } else if (b.k === 'tbl') {
-        const fH = pxFont(is58 ? 15 : 21, true);
-        const fItem = pxFont(is58 ? 17 : 23, true);
-        const fSplit = pxFont(is58 ? 19 : 25, true);
-        const fSub = pxFont(is58 ? 14 : 20, false);
-        const fQty = pxFont(is58 ? 16 : 22, true);
-        const fUnit = pxFont(is58 ? 12 : 16, false);
-        const fPrice = pxFont(is58 ? 15 : 21, false);
-        const fTotal = pxFont(is58 ? 16 : 22, true);
+        const size = (w58: number, w80: number, big58: number, big80: number) => b.big ? (is58 ? big58 : big80) : is58 ? w58 : w80;
+        const fH = pxFont(size(15, 21, 17, 25), true);
+        const fItem = pxFont(size(17, 23, 21, 32), true);
+        const fSplit = pxFont(size(19, 25, 22, 32), true);
+        const fSub = pxFont(size(14, 20, 18, 26), false);
+        const fQty = pxFont(size(16, 22, 19, 28), true);
+        const fUnit = pxFont(size(12, 16, 15, 21), false);
+        const fPrice = pxFont(size(15, 21, 18, 27), false);
+        const fTotal = pxFont(size(16, 22, 19, 28), true);
 
         const cellPadX = is58 ? 4 : 7;
         const cellPadY = is58 ? 7 : 10;
@@ -960,10 +994,19 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         const lhUnit = Math.round(fUnit.px * 1.2);
         const splitGap = is58 ? 6 : 8;
 
-        const wItem = Math.round(inner * 0.47);
-        const wQty = Math.round(inner * 0.17);
-        const wPrice = Math.round(inner * 0.16);
+        const cols = b.big ? TABLE_COLS.big : TABLE_COLS.normal;
+        const wItem = Math.round(inner * cols[0] / 100);
+        const wQty = Math.round(inner * cols[1] / 100);
+        const wPrice = Math.round(inner * cols[2] / 100);
         const wTotal = inner - wItem - wQty - wPrice;
+
+        // الرقم الطويل بيصغر على قد خانته بدل ما يعدي على الخط
+        const fitCss = (ctx: CanvasRenderingContext2D, text: string, f: { css: string; px: number }, bold: boolean, colW: number) => {
+          ctx.font = f.css;
+          const w = ctx.measureText(text).width;
+          const room = colW - 6;
+          return w > room ? pxFont(Math.floor(f.px * room / w), bold).css : f.css;
+        };
 
         // الحدود من اليسار لليمين: الإجمالي | السعر | الكمية | الصنف
         const x0 = pad;
@@ -973,7 +1016,7 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         const x4 = W - pad;
 
         const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
-        const headerH = is58 ? 30 : 38;
+        const headerH = is58 ? 30 : b.big ? 44 : 38;
 
         const prepared = b.rows.map(r => {
           const isSplit = !!r.itemLines?.length;
@@ -1081,22 +1124,22 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
               const midY = cy + p.rowH / 2;
               if (r.qtyUnit) {
                 ctx.direction = 'ltr';
-                ctx.font = fQty.css;
+                ctx.font = fitCss(ctx, r.qty, fQty, true, wQty);
                 ctx.fillText(r.qty, (x2 + x3) / 2, midY - Math.round(lhUnit * 0.42));
                 ctx.direction = 'rtl';
                 ctx.font = fUnit.css;
                 ctx.fillText(r.qtyUnit, (x2 + x3) / 2, midY + Math.round(lhQty * 0.42));
               } else {
                 ctx.direction = 'ltr';
-                ctx.font = fQty.css;
+                ctx.font = fitCss(ctx, r.qty, fQty, true, wQty);
                 ctx.fillText(r.qty, (x2 + x3) / 2, midY);
               }
 
               ctx.direction = 'ltr';
-              ctx.font = fPrice.css;
+              ctx.font = fitCss(ctx, r.price, fPrice, false, wPrice);
               ctx.fillText(r.price, (x1 + x2) / 2, midY);
 
-              ctx.font = fTotal.css;
+              ctx.font = fitCss(ctx, r.total, fTotal, true, wTotal);
               ctx.fillText(r.total, (x0 + x1) / 2, midY);
 
               cy += p.rowH;
