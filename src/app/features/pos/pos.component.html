@@ -85,7 +85,7 @@
       <div class="card narrow">
         <div class="brand-mark"><i class="bi bi-cash-stack"></i></div>
         <h1>فتح وردية</h1>
-        <p class="muted">{{ user()?.fullName }} — الترقيم هيبدأ من 1.</p>
+        <p class="muted">{{ user()?.fullName }} — ترقيم الأوردرات هيبدأ من 1.</p>
         @if (!businessDay()) {
           <div class="bday-banner">
             <span><i class="bi bi-calendar-check"></i> لم يُفتح يوم العمل بعد لهذا الفرع</span>
@@ -93,7 +93,7 @@
           </div>
         } @else {
           <div class="bday-banner open">
-            <span><i class="bi bi-calendar-event"></i> يوم عمل #{{ businessDay()!.displayNo ?? businessDay()!.id }} ({{ businessDay()!.businessDate }})</span>
+            <span><i class="bi bi-calendar-event"></i> اليوم {{ dayLabel(businessDay()!.businessDate) }}</span>
           </div>
         }
         @if (openBranchShifts().length > 0) {
@@ -102,7 +102,7 @@
             @for (os of openBranchShifts(); track os.id) {
               <div class="osp-row">
                 <div class="osp-info">
-                  <strong>وردية {{ os.id }}</strong>
+                  <strong>{{ shiftLabel(os) }}</strong>
                   <span>{{ os.openedByName }} · {{ os.openedAt | date:'shortTime' }}</span>
                 </div>
                 <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="joinShift(os.id)">دخول</button>
@@ -133,7 +133,7 @@
             </a>
           }
         </div>
-        <span class="muted">{{ user()?.fullName }}@if (shift()) { · وردية {{ shift()!.id }} }@if (businessDay()) { · يوم {{ businessDay()!.displayNo ?? businessDay()!.id }} }</span>
+        <span class="muted">{{ user()?.fullName }}@if (shift()) { · {{ shiftLabel(shift()!) }} } @else if (businessDay()) { · اليوم {{ dayLabel(businessDay()!.businessDate) }} }</span>
       </div>
       <div class="status">
         <span class="net" [class.off]="!online()">{{ online() ? 'متصل' : 'أوفلاين' }}</span>
@@ -944,7 +944,7 @@
           <select [ngModel]="driverLogShiftId()" (ngModelChange)="driverLogShiftId.set($event)" aria-label="الوردية">
             <option [ngValue]="null">الوردية (آخر 5)…</option>
             @for (sh of driverLogShifts(); track sh.id) {
-              <option [ngValue]="sh.id">وردية {{ sh.id }} — {{ sh.openedByName }} ({{ sh.openedAt | date:'MM/dd' }})</option>
+              <option [ngValue]="sh.id">{{ shiftLabel(sh) }} — {{ sh.openedByName }}</option>
             }
           </select>
           <select [ngModel]="driverLogDriverId()" (ngModelChange)="driverLogDriverId.set($event)" aria-label="الطيار">
@@ -1132,7 +1132,7 @@
   @if (panel() === 'day-close') {
     <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق اليوم">
       <div class="sheet-head">
-        <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { — يوم #{{ businessDay()!.displayNo ?? businessDay()!.id }} }</h2>
+        <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { {{ dayLabel(businessDay()!.businessDate) }} }</h2>
         <button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button>
       </div>
       <div class="sheet-body">

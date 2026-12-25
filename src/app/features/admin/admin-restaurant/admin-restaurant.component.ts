@@ -6,6 +6,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
+import { shiftLabel } from '../../../shared/utils/date-utils';
 
 type Tab = 'dashboard' | 'branches' | 'tables' | 'drivers' | 'devices' | 'shifts' | 'settings';
 
@@ -73,6 +74,7 @@ export class AdminRestaurantComponent implements OnInit {
   readonly bulkTables = signal<{ branchId: number | null; count: number; seats: number; prefix: string }>({ branchId: null, count: 5, seats: 4, prefix: '' });
   readonly editDevice = signal<Partial<Device>>({});
   readonly shiftDetail = signal<any>(null);
+  readonly shiftLabel = shiftLabel;
   readonly settlements = signal<any[]>([]);
   readonly modalError = signal('');
 

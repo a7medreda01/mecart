@@ -228,7 +228,7 @@
       <table class="full-tbl">
         <thead>
           <tr>
-            <th class="c">#</th>
+            <th>الوردية</th>
             <th>الفرع</th>
             <th>الكاشير</th>
             <th>فتحت</th>
@@ -242,7 +242,7 @@
         <tbody>
           @for (s of shifts(); track trackId($index, s)) {
             <tr [class.open]="isShiftOpen(s)">
-              <td class="c">{{ s.id }}</td>
+              <td class="nowrap">{{ shiftLabel(s) }}</td>
               <td><strong>{{ s.branch }}</strong></td>
               <td>{{ s.openedByName }}</td>
               <td class="nowrap">{{ s.openedAt | date:'short' }}</td>
@@ -435,7 +435,7 @@
 
   @if (modal() === 'shift' && shiftDetail(); as sd) {
     <div class="mdl">
-      <div class="m-head"><h3>وردية #{{ sd.shift.id }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
+      <div class="m-head"><h3>{{ shiftLabel({ id: sd.shift.id, displayNo: sd.displayNo, dayDate: sd.dayDate }) }}</h3><button class="x" (click)="modal.set(null)"><i class="bi bi-x-lg"></i></button></div>
       <div class="m-body">
         <div class="kv-grid">
           <div><span>المبيعات</span><b>{{ sd.summary.sales | number:'1.0-0' }}</b></div>

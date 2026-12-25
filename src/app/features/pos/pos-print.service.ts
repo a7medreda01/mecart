@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
-import { CHANNEL_LABELS, PosBootstrap, PosOrder, PosOrderLine, PosShiftSummary } from './pos.models';
+import { CHANNEL_LABELS, PosBootstrap, PosBusinessDay, PosOrder, PosOrderLine, PosShift, PosShiftSummary } from './pos.models';
 import { posStorageKey } from './pos-api.service';
-import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
+import { dayLabel, getActiveStoreTimeZone, parseUtcDate, shiftLabel } from '../../shared/utils/date-utils';
 import { INVOICE_CREDIT, printReceiptHtml, RECEIPT_SIDE_MARGIN_MM } from '../../shared/utils/receipt-print.util';
 import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../shared/utils/zatca-qr';
 
@@ -24,6 +24,7 @@ export interface ReportOrderRow {
 /**
  * سطر في الإيصال. نفس الشكل بيترسم HTML (طباعة المتصفح) أو صورة (برنامج الطباعة).
  * `big` = خط أكبر لبون التجهيز عشان يتقري من بعيد في المطبخ.
+ * `wide` = خانة السعر والإجمالي أعرض وبخط أكبر (الفاتورة).
  */
 export type ReceiptBlock =
   | { k: 't'; text: string; size?: 'xs' | 's' | 'm' | 'l' | 'xl'; bold?: boolean; align?: 'c' | 'r' | 'l'; invert?: boolean }
@@ -31,7 +32,7 @@ export type ReceiptBlock =
   | { k: 'meta3'; numLabel: string; numValue: string; timeLabel: string; timeValue: string; dateLabel: string; dateValue: string; big?: boolean }
   | { k: 'box'; rows: { label: string; value: string; bold?: boolean; ltr?: boolean }[]; big?: boolean }
   | { k: 'kitem'; title: string; qty: string; price?: string; prep?: string | null; mods?: string[]; note?: string | null }
-  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[]; big?: boolean }
+  | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[]; big?: boolean; wide?: boolean }
   | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
   | { k: 'gap' };
@@ -53,7 +54,8 @@ export interface PrinterSettings {
 const BIG_SIDE_MARGIN_MM = 1;
 
 /** عرض أعمدة الجدول %: الصنف، الكمية، السعر، الإجمالي. */
-const TABLE_COLS = { normal: [47, 17, 16, 20], big: [47, 16, 16.5, 20.5] };
+const TABLE_COLS = { normal: [47, 17, 16, 20], big: [47, 16, 16.5, 20.5], wide: [43, 16, 20, 21] };
+const tableCols = (b: { big?: boolean; wide?: boolean }) => b.big ? TABLE_COLS.big : b.wide ? TABLE_COLS.wide : TABLE_COLS.normal;
 
 const isBig = (blocks: ReceiptBlock[]) => blocks.some(b => 'big' in b && b.big);
 const sideMargin = (blocks: ReceiptBlock[], width: 80 | 58) => isBig(blocks) ? BIG_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width];
@@ -297,7 +299,7 @@ export class PosPrintService {
       if (o.driver) infoRows.push({ label: 'مندوب التوصيل', value: o.driver });
       blocks.push({ k: 'box', rows: infoRows });
     }
-    blocks.push({ k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(o.lines ?? [], boot.menu?.products) });
+    blocks.push({ k: 'tbl', headers: ['الصنف', 'كمية', 'سعر', 'إجمالي'], rows: this.buildTableRows(o.lines ?? [], boot.menu?.products), wide: true });
     blocks.push({ k: 'row', r: 'الإجمالي الفرعي', l: this.money(o.sub, c) });
     if (o.disc) blocks.push({ k: 'row', r: 'الخصم', l: '- ' + this.money(o.disc, c) });
     if (o.fee) blocks.push({ k: 'row', r: 'رسوم التوصيل', l: this.money(o.fee, c) });
@@ -371,12 +373,44 @@ export class PosPrintService {
     ];
   }
 
-  shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }, detailedOrders?: ReportOrderRow[]): ReceiptBlock[] {
+  /** إيصال فتح يوم العمل. */
+  openDaySlip(day: PosBusinessDay, boot: PosBootstrap): ReceiptBlock[] {
+    return [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: 'فتح يوم العمل', size: 'l', bold: true, align: 'c' },
+      { k: 't', text: `اليوم ${dayLabel(day.businessDate)}`, size: 'l', bold: true, align: 'c' },
+      { k: 'hr' },
+      { k: 'row', r: 'الفرع', l: boot.branch.name },
+      { k: 'row', r: 'فتح اليوم', l: day.openedByName },
+      { k: 'row', r: 'وقت الفتح', l: this.time(day.openedAt, boot.store.timeZone) }
+    ];
+  }
+
+  /** إيصال فتح الوردية بعهدة الدرج، يمضي عليه الكاشير. */
+  openShiftSlip(shift: PosShift, boot: PosBootstrap): ReceiptBlock[] {
+    return [
+      { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
+      { k: 't', text: 'فتح وردية', size: 'l', bold: true, align: 'c' },
+      { k: 't', text: shiftLabel(shift), size: 'l', bold: true, align: 'c' },
+      { k: 'hr' },
+      { k: 'row', r: 'الفرع', l: boot.branch.name },
+      { k: 'row', r: 'الجهاز', l: boot.device.name },
+      { k: 'row', r: 'الكاشير', l: shift.openedByName },
+      { k: 'row', r: 'وقت الفتح', l: this.time(shift.openedAt, boot.store.timeZone) },
+      { k: 'hr' },
+      { k: 'row', r: 'عهدة الافتتاح', l: this.money(shift.openingCash, boot.store.currency || 'ر.س'), bold: true, size: 'l' },
+      { k: 'gap' },
+      { k: 't', text: 'توقيع الكاشير: ................', size: 's', align: 'c' }
+    ];
+  }
+
+  shiftReport(s: PosShiftSummary, boot: PosBootstrap, extra: { label?: string; openedAt: string; closedAt?: string; openedBy: string; counted?: number; diff?: number }, detailedOrders?: ReportOrderRow[]): ReceiptBlock[] {
     const c = boot.store.currency || 'ر.س';
     const tz = boot.store.timeZone;
     const b: ReceiptBlock[] = [
       { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
       { k: 't', text: `تقرير إغلاق الوردية - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
+      ...(extra.label ? [{ k: 't', text: extra.label, size: 'm', bold: true, align: 'c' } as ReceiptBlock] : []),
       { k: 't', text: `${boot.device.name} - ${extra.openedBy}`, size: 's', align: 'c' },
       { k: 'row', r: 'من', l: this.time(extra.openedAt, tz), size: 's' }
     ];
@@ -411,7 +445,7 @@ export class PosPrintService {
   }
 
   businessDayReport(
-    day: { id: number; displayNo?: number; businessDate?: string; openedAt: string; closedAt?: string; openedByName?: string; closedByName?: string },
+    day: { id: number; businessDate?: string; openedAt: string; closedAt?: string; openedByName?: string; closedByName?: string },
     s: any,
     boot: PosBootstrap,
     detailedOrders?: ReportOrderRow[]
@@ -420,7 +454,7 @@ export class PosPrintService {
     const tz = boot.store.timeZone;
     const b: ReceiptBlock[] = [
       { k: 't', text: boot.store.name, size: 'l', bold: true, align: 'c' },
-      { k: 't', text: `تقرير غلق اليوم #${day.displayNo ?? day.id} - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
+      { k: 't', text: `تقرير غلق اليوم ${dayLabel(day.businessDate)} - ${boot.branch.name}`, size: 'm', bold: true, align: 'c' },
       { k: 'row', r: 'من', l: this.time(day.openedAt, tz), size: 's' }
     ];
     if (day.closedAt) b.push({ k: 'row', r: 'إلى', l: this.time(day.closedAt, tz), size: 's' });
@@ -611,8 +645,9 @@ export class PosPrintService {
         }
         case 'tbl': {
           const h = b.headers ?? ['الصنف', 'كمية', 'سعر', 'إجمالي'];
-          const cols = b.big ? TABLE_COLS.big : TABLE_COLS.normal;
+          const cols = tableCols(b);
           const px = width === 58 ? (b.big ? 11.5 : 10) : b.big ? 15 : 12.5;
+          const moneyPx = b.wide ? (width === 58 ? 12 : 15) : px;
           const rowsHtml = b.rows.map(r => {
             const itemHtml = r.itemLines?.length
               ? r.itemLines.map(ln => `<div class="it-split">${this.esc(ln)}</div>`).join('')
@@ -620,11 +655,11 @@ export class PosPrintService {
             return `<tr>` +
               `<td class="c-it">${itemHtml}${(r.sub || []).map(s => `<div class="sub">${this.esc(s)}</div>`).join('')}</td>` +
               `<td class="c-q"><span class="q-val"${fitNum(r.qty, px, true, cols[1], !!b.big)}>${this.esc(r.qty)}</span>${r.qtyUnit ? `<span class="q-unit">${this.esc(r.qtyUnit)}</span>` : ''}</td>` +
-              `<td class="c-p"${fitNum(r.price, px, false, cols[2], !!b.big)}>${this.esc(r.price)}</td>` +
-              `<td class="c-t b"${fitNum(r.total, px, true, cols[3], !!b.big)}>${this.esc(r.total)}</td>` +
+              `<td class="c-p"${fitNum(r.price, moneyPx, false, cols[2], !!b.big)}>${this.esc(r.price)}</td>` +
+              `<td class="c-t b"${fitNum(r.total, moneyPx, true, cols[3], !!b.big)}>${this.esc(r.total)}</td>` +
               `</tr>`;
           }).join('');
-          return `<table class="rc-tbl${b.big ? ' big' : ''}"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+          return `<table class="rc-tbl${b.big ? ' big' : b.wide ? ' wide' : ''}"><thead><tr><th class="c-it">${this.esc(h[0])}</th><th class="c-q">${this.esc(h[1])}</th><th class="c-p">${this.esc(h[2])}</th><th class="c-t">${this.esc(h[3])}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
         }
         default: return `<div class="t z-${b.size ?? 'm'} a-${b.align ?? 'r'}${b.bold ? ' b' : ''}${b.invert ? ' inv' : ''}">${this.esc(b.text)}</div>`;
       }
@@ -666,7 +701,8 @@ body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-we
 .rc-tbl .sub{font-size:11.5px;color:#333;margin-top:2px;line-height:1.35}
 .rc-tbl .it-split{font-size:14.5px;font-weight:800;line-height:1.4}
 .rc-tbl .it-split+.it-split{border-top:1px dotted #ccc;margin-top:3px;padding-top:3px}
-${['it', 'q', 'p', 't'].map((c, i) => `.rc-tbl.big .c-${c}{width:${TABLE_COLS.big[i]}%}`).join('')}
+${['it', 'q', 'p', 't'].map((c, i) => `.rc-tbl.big .c-${c}{width:${TABLE_COLS.big[i]}%}.rc-tbl.wide .c-${c}{width:${TABLE_COLS.wide[i]}%}`).join('')}
+.rc-tbl.wide td.c-p,.rc-tbl.wide td.c-t{font-size:${width === 58 ? 12 : 15}px}
 ${width === 58 ? `.meta3.big .ml{font-size:10px}.meta3.big .mv{font-size:10.5px}.meta3.big .meta-num{font-size:14px}
 .rc-box.big{font-size:12px}
 .rc-tbl.big{font-size:11.5px}.rc-tbl.big th{font-size:9.5px}.rc-tbl.big .sub{font-size:10.5px}.rc-tbl.big .q-unit{font-size:9px}.rc-tbl.big .it-split{font-size:12.5px}` : `.meta3.big .ml{font-size:13px}.meta3.big .mv{font-size:14.5px}.meta3.big .meta-num{font-size:19px}
@@ -982,8 +1018,8 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         const fSub = pxFont(size(14, 20, 18, 26), false);
         const fQty = pxFont(size(16, 22, 19, 28), true);
         const fUnit = pxFont(size(12, 16, 15, 21), false);
-        const fPrice = pxFont(size(15, 21, 18, 27), false);
-        const fTotal = pxFont(size(16, 22, 19, 28), true);
+        const fPrice = pxFont(b.wide ? (is58 ? 19 : 27) : size(15, 21, 18, 27), false);
+        const fTotal = pxFont(b.wide ? (is58 ? 19 : 27) : size(16, 22, 19, 28), true);
 
         const cellPadX = is58 ? 4 : 7;
         const cellPadY = is58 ? 7 : 10;
@@ -994,7 +1030,7 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         const lhUnit = Math.round(fUnit.px * 1.2);
         const splitGap = is58 ? 6 : 8;
 
-        const cols = b.big ? TABLE_COLS.big : TABLE_COLS.normal;
+        const cols = tableCols(b);
         const wItem = Math.round(inner * cols[0] / 100);
         const wQty = Math.round(inner * cols[1] / 100);
         const wPrice = Math.round(inner * cols[2] / 100);

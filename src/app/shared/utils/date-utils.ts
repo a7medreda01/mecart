@@ -211,3 +211,15 @@ export function formatElapsedTime(val: string | Date | null | undefined, baseDat
   if (diffYears === 2) return 'منذ سنتين';
   return `منذ ${diffYears} سنوات`;
 }
+
+/** "2026-12-26" بتبقى "26/12". */
+export function dayLabel(date?: string | null): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(date ?? '');
+  return m ? `${+m[2]}/${+m[1]}` : '';
+}
+
+/** "اليوم 26/12 - وردية 1": رقم الوردية بيبدأ من 1 مع كل يوم عمل. */
+export function shiftLabel(s: { id: number; displayNo?: number; dayDate?: string }): string {
+  const day = dayLabel(s.dayDate);
+  return `${day ? `اليوم ${day} - ` : ''}وردية ${s.displayNo ?? s.id}`;
+}

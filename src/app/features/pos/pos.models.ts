@@ -40,6 +40,7 @@ export interface PosTable { id: number; n: string; s: number; order?: number | n
 export interface PosOpenBranchShift {
   id: number;
   displayNo?: number;
+  dayDate?: string;
   openedAt: string;
   openedByName: string;
   openingCash: number;
@@ -48,7 +49,9 @@ export interface PosOpenBranchShift {
 
 export interface PosShift {
   id: number;
+  /** رقمها في يوم العمل، بيبدأ من 1 كل يوم */
   displayNo?: number;
+  dayDate?: string;
   openedAt: string;
   openingCash: number;
   lastSeq: number;
@@ -60,10 +63,11 @@ export interface PosShift {
 
 export interface PosBusinessDay {
   id: number;
-  displayNo?: number;
   businessDate: string;
   openedAt: string;
   openedByName: string;
+  /** اتفتح في الطلب ده نفسه */
+  created?: boolean;
 }
 
 export interface PosBusinessDaySummary {

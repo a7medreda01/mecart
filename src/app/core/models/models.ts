@@ -38,6 +38,8 @@ export type PaymentStatus = 'CashDue' | 'Pending' | 'Paid' | 'Failed' | 'Refunde
 
 // Settings
 export interface StorefrontSettings {
+  /** الكاشير مفعّل في باقة المتجر */
+  hasPos?: boolean;
   storeLayout?: StoreLayout;
   defaultDomain?: BusinessDomain;
   isMultiDomain?: boolean;

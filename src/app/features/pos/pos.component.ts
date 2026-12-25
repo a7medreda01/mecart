@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { PosApiService } from './pos-api.service';
 import { PosDateInputComponent } from '../../shared/components/pos-date-input/pos-date-input.component';
-import { parseUtcDate, getActiveStoreTimeZone } from '../../shared/utils/date-utils';
+import { dayLabel, getActiveStoreTimeZone, parseUtcDate, shiftLabel } from '../../shared/utils/date-utils';
 import { PosRealtimeService } from './pos-realtime.service';
 import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
 import {
-  CHANNEL_LABELS, PosBootstrap, PosCartLine, PosCartMod, PosChannel, PosCustomerSuggestion, PosDriverRow, PosOrder, PosOrderLine,
-  PosOrderRequest, PosPayment, PosProduct, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS, PosPrepGroup
+  CHANNEL_LABELS, PosBootstrap, PosBusinessDay, PosCartLine, PosCartMod, PosChannel, PosCustomerSuggestion, PosDriverRow, PosOpenBranchShift, PosOrder, PosOrderLine,
+  PosOrderRequest, PosPayment, PosProduct, PosShift, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS, PosPrepGroup
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
@@ -193,7 +193,7 @@ export class PosComponent implements OnInit {
   readonly settleError = signal('');
   readonly driverLogs = signal<any[]>([]);
   readonly driverLogOrders = signal<any[]>([]);
-  readonly driverLogShifts = signal<{ id: number; openedAt: string; openedByName: string; status: string }[]>([]);
+  readonly driverLogShifts = signal<{ id: number; displayNo?: number; dayDate?: string; openedAt: string; openedByName: string; status: string }[]>([]);
   readonly driverLogDrivers = signal<{ id: number; name: string }[]>([]);
   readonly driverLogShiftId = signal<number | null>(null);
   readonly driverLogDriverId = signal<number | null>(null);
@@ -219,8 +219,10 @@ export class PosComponent implements OnInit {
   readonly denoms = [200, 100, 50, 20, 10, 5, 1, 0.5, 0.25];
 
   // ===== يوم العمل (فتح / غلق اليوم) =====
-  readonly businessDay = signal<{ id: number; displayNo?: number; businessDate: string; openedAt: string; openedByName: string } | null>(null);
-  readonly openBranchShifts = signal<{ id: number; displayNo?: number; openedAt: string; openedByName: string; openingCash: number; deviceId: number }[]>([]);
+  readonly businessDay = signal<PosBusinessDay | null>(null);
+  readonly dayLabel = dayLabel;
+  readonly shiftLabel = shiftLabel;
+  readonly openBranchShifts = signal<PosOpenBranchShift[]>([]);
   readonly daySummary = signal<any | null>(null);
   readonly dayCloseNote = signal('');
   readonly dayCloseWarn = signal('');
@@ -293,14 +295,27 @@ export class PosComponent implements OnInit {
   async openBusinessDay(): Promise<void> {
     this.busy.set(true);
     try {
-      const res = await firstValueFrom(this.api.post<{ id: number; businessDate: string; openedAt: string; openedByName: string }>('business-day/open', {}));
+      const res = await firstValueFrom(this.api.post<PosBusinessDay>('business-day/open', {}));
       this.businessDay.set(res);
       this.flash('تم فتح يوم العمل بنجاح.', 'ok');
+      await this.printOpening(res);
     } catch (e) {
       this.flash(PosApiService.error(e).message || 'تعذر فتح يوم العمل.', 'err');
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** إيصال فتح اليوم و/أو الوردية، بس للي اتفتح دلوقتي فعلاً (مش اللي كان مفتوح قبل كده). */
+  private async printOpening(day?: PosBusinessDay | null, shift?: (PosShift & { created?: boolean }) | null): Promise<void> {
+    const b = this.boot();
+    if (!b) return;
+    const jobs: { blocks: ReceiptBlock[] }[] = [];
+    if (day?.created) jobs.push({ blocks: this.printer.openDaySlip(day, b) });
+    if (shift?.created) jobs.push({ blocks: this.printer.openShiftSlip(shift, b) });
+    if (!jobs.length) return;
+    const res = await this.printer.print(jobs);
+    if (res.error) this.flash(res.error, 'warn');
   }
 
   async openDayClose(): Promise<void> {
@@ -782,7 +797,8 @@ export class PosComponent implements OnInit {
       await this.store.saveBootstrap(this.boot()!);
       this.openingCash.set(null);
       this.view.set('sell');
-      this.flash('الوردية اتفتحت. الترقيم بيبدأ من 1.', 'ok');
+      this.flash(`${shiftLabel(shift)} مفتوحة. ترقيم الأوردرات بيبدأ من 1.`, 'ok');
+      await this.printOpening(shift?.businessDay, shift);
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
@@ -800,7 +816,7 @@ export class PosComponent implements OnInit {
       await this.store.saveBootstrap(this.boot()!);
       this.openingCash.set(null);
       this.view.set('sell');
-      this.flash(`تم الدخول إلى وردية ${shift.id}.`, 'ok');
+      this.flash(`تم الدخول: ${shiftLabel(shift)}.`, 'ok');
     } catch (e) {
       this.flash(PosApiService.error(e).message, 'err');
     } finally {
@@ -849,6 +865,7 @@ export class PosComponent implements OnInit {
       const b = this.boot()!;
       const jobs: { blocks: ReceiptBlock[] }[] = [{
         blocks: this.printer.shiftReport(res.summary, b, {
+          label: shiftLabel(res.shift),
           openedAt: res.shift.openedAt, closedAt: res.shift.closedAt, openedBy: res.shift.openedByName,
           counted: res.shift.countedCash, diff: res.shift.cashDifference
         }, this.printShiftDetailed() ? (res.orders ?? []) : undefined)
@@ -919,6 +936,7 @@ export class PosComponent implements OnInit {
     if (!r || !b) return;
     const res = await this.printer.print([{
       blocks: this.printer.shiftReport(r.summary, b, {
+        label: shiftLabel(r.shift),
         openedAt: r.shift.openedAt, closedAt: r.shift.closedAt, openedBy: r.shift.openedByName,
         counted: r.shift.countedCash, diff: r.shift.cashDifference
       }, detailed ? (r.orders ?? []) : undefined)
@@ -2223,7 +2241,8 @@ export class PosComponent implements OnInit {
     const b = this.boot();
     if (!orders.length || !b) { this.flash('مفيش طلبات للطباعة.', 'warn'); return; }
     const parts: string[] = [];
-    if (this.driverLogShiftId()) parts.push(`وردية #${this.driverLogShiftId()}`);
+    const logShift = this.driverLogShifts().find(x => x.id === this.driverLogShiftId());
+    if (logShift) parts.push(shiftLabel(logShift));
     if (this.driverLogDriverId()) {
       const d = this.driverLogDrivers().find(x => x.id === this.driverLogDriverId());
       if (d) parts.push(`الطيار: ${d.name}`);
