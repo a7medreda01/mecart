@@ -582,11 +582,11 @@
         }
         @if (ordersLoading()) { <div class="spinner small"></div> }
         @for (o of orders(); track trackById($index, o)) {
-          <div class="order-card" [class]="'order-card ' + (canEdit(o) ? 'clickable ' : '') + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="startEditOrder(o)">
+          <div class="order-card" role="button" tabindex="0" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="openOrder(o)" (keydown.enter)="openOrder(o)">
             <div class="oc-head">
               <div class="oc-title">
                 @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
-                  <button type="button" class="oc-chk" [class.on]="isOrderSelected(o.id)" (click)="toggleOrderSelect(o.id, $event)" aria-label="تحديد الطلب">
+                  <button type="button" class="oc-chk" [class.on]="isOrderSelected(o.id)" (click)="toggleOrderSelect(o.id, $event)" (keydown.enter)="$event.stopPropagation()" aria-label="تحديد الطلب">
                     <i class="bi" [class.bi-check-lg]="isOrderSelected(o.id)"></i>
                   </button>
                 }
@@ -615,7 +615,7 @@
               <span class="oc-chip"><i class="bi bi-clock"></i> {{ o.at | date:'shortTime' }}</span>
               @if (o.offline) { <span class="oc-chip warn"><i class="bi bi-wifi-off"></i> أوفلاين</span> }
             </div>
-            <div class="oc-actions" (click)="$event.stopPropagation()">
+            <div class="oc-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
               @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
               @if (canComplete(o)) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>

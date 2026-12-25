@@ -2202,6 +2202,11 @@ export class PosComponent implements OnInit {
     }
   }
 
+  /** الضغط على طلب في القايمة: تعديل لو لسه بيتعدّل، وإلا (خرج مع طيار أو خلص) تفاصيله. */
+  openOrder(o: PosOrder): Promise<void> {
+    return this.canEdit(o) ? this.startEditOrder(o) : this.openOrderView(o.id, 'orders');
+  }
+
   async openOrderView(orderId: number, returnTo: Panel): Promise<void> {
     try {
       const o = await firstValueFrom(this.api.get<PosOrder>(`orders/${orderId}`));
