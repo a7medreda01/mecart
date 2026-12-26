@@ -181,9 +181,9 @@
         <div class="grid">
           @for (p of pagedProducts(); track p.id) {
             <button class="item" [style.--c]="catColor(p.c)" [class.off]="!p.a" (click)="tapProduct(p)">
-              @if (p.v.length || p.pg.length || p.mg.length) { <i class="bi bi-sliders2 mark" aria-hidden="true"></i> }
+              @if (p.op || p.v.length || p.pg.length || p.mg.length) { <i class="bi bi-sliders2 mark" aria-hidden="true"></i> }
               <span class="n">{{ p.n }}</span>
-              <span class="p">{{ p.p | number:'1.0-2' }}<small>@if (p.w) { /كجم } @else { {{ currency() }} }</small></span>
+              <span class="p">@if (p.op) { <small>سعر مفتوح</small> } @else { {{ p.p | number:'1.0-2' }}<small>@if (p.w) { /كجم } @else { {{ currency() }} }</small> }</span>
             </button>
           } @empty {
             <p class="empty"><i class="bi bi-search"></i>مفيش أصناف بالبحث ده.</p>
@@ -330,6 +330,7 @@
                   <div class="l-name-row">
                     <span class="l-name">@if (l.grams != null && l.allowPieces) { <span class="wt-x">{{ l.qty }}&#8207; x</span> }{{ l.name }}</span>
                   </div>
+                  @if (l.openPrice) { <span class="l-sub">سعر الوحدة {{ l.unit | number:'1.0-2' }} {{ currency() }}</span> }
                   @if (l.prepName) { <span class="l-sub">{{ l.prepName }}</span> }
                   @for (m of l.mods; track m.id) { <span class="l-sub">+ {{ m.n }}</span> }
                   @if (l.note) { <span class="l-note"><i class="bi bi-chat-left-text-fill"></i> {{ l.note }}</span> }
@@ -435,7 +436,21 @@
         @if (p.v.length) {
           <div class="group"><h3>المقاس</h3>
             <div class="chips">
-              @for (v of p.v; track v.id) { <button class="chip" [class.on]="itemVariant() === v.id" (click)="itemVariant.set(v.id)">{{ v.n }} <small>{{ v.p | number:'1.0-2' }}</small></button> }
+              @for (v of p.v; track v.id) { <button class="chip" [class.on]="itemVariant() === v.id" (click)="pickVariant(p, v)">{{ v.n }} <small>{{ v.p | number:'1.0-2' }}</small></button> }
+            </div>
+          </div>
+        }
+        @if (p.op) {
+          <div class="group"><h3>السعر والعدد</h3>
+            <div class="wt-inputs two-cols">
+              <label class="wt-field">
+                <span>سعر الوحدة ({{ currency() }})</span>
+                <input id="openItemPrice" type="number" inputmode="decimal" min="0" [ngModel]="itemPrice()" (ngModelChange)="itemPrice.set(num($event)); itemError.set('')" (focus)="selectAll($event)" (keydown.enter)="confirmItem()" />
+              </label>
+              <label class="wt-field">
+                <span>العدد</span>
+                <input type="number" inputmode="numeric" min="1" max="100" [ngModel]="itemQty()" (ngModelChange)="onItemQtyChange(num($event)); itemError.set('')" (focus)="selectAll($event)" (keydown.enter)="confirmItem()" />
+              </label>
             </div>
           </div>
         }
@@ -508,7 +523,7 @@
             </div>
           }
         }
-        @if (!p.w) {
+        @if (!p.w && !p.op) {
           <div class="group qty-row"><h3>الكمية</h3>
             <div class="qty big">
               <button (click)="itemQty.set(Math.max(1, itemQty() - 1))">−</button><span>{{ itemQty() }}</span><button (click)="itemQty.set(itemQty() + 1)">+</button>

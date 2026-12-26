@@ -6,6 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
 import { SettingsService } from '../../../core/services/settings.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { hasPosModule } from '../../../core/constants/store-modules';
 import { NotificationService } from '../../../core/services/notification.service';
 import {
   BusinessDomain,
@@ -34,6 +36,9 @@ export class AdminCatalogComponent implements OnInit {
   private readonly adminService = inject(AdminService);
   readonly settingsService = inject(SettingsService);
   private readonly toast = inject(NotificationService);
+  private readonly auth = inject(AuthService);
+  /** السعر المفتوح بيتكتب في الكاشير، فمالوش لازمة من غيره */
+  readonly hasPos = computed(() => hasPosModule(this.auth.currentAdmin()?.modules));
 
   readonly categoryFilterOptions = computed<CustomSelectOption[]>(() => [
     { value: null, label: `كل الأقسام (${this.categories().length})` },
@@ -215,6 +220,7 @@ export class AdminCatalogComponent implements OnInit {
     displayOrder: 0,
     isAvailable: true,
     showOnWebsite: true,
+    openPrice: false,
     stockQuantity: 100 as number | null,
     specificationsJson: '',
     preparationOptionGroupIds: [] as number[],
@@ -403,7 +409,7 @@ export class AdminCatalogComponent implements OnInit {
     this.productForm.domain = preset.domain;
     this.productCommerce = { ...this.productCommerce, mode: preset.mode, prescriptionRequired: id === 'pharmacy', flexibleDuration: id === 'rental' };
     if (preset.mode !== 'Physical' && preset.mode !== 'Perishable') {
-      this.productForm.pricingType = 'FixedPerUnit';
+      this.setPricing('FixedPerUnit');
       this.variantRows = [];
       this.variantGroupBy = 'color';
       this.bulkVariantInputs = {};
@@ -669,6 +675,7 @@ export class AdminCatalogComponent implements OnInit {
       displayOrder: 0,
       isAvailable: true,
       showOnWebsite: true,
+      openPrice: false,
       stockQuantity: 100,
       specificationsJson: '',
       preparationOptionGroupIds: [],
@@ -781,6 +788,7 @@ export class AdminCatalogComponent implements OnInit {
       displayOrder: prod.displayOrder,
       isAvailable: prod.isAvailable,
       showOnWebsite: prod.showOnWebsite !== false,
+      openPrice: !!prod.openPrice,
       stockQuantity: prod.stockQuantity ?? 100,
       specificationsJson: prod.specificationsJson || '',
       ...this.prepSelectionOf(prod),
@@ -814,6 +822,7 @@ export class AdminCatalogComponent implements OnInit {
         if (!fresh || this.productForm.id !== fresh.id || !this.showProductModal()) return;
         this.editingProductVersion = fresh.version;
         this.productForm.showOnWebsite = fresh.showOnWebsite !== false;
+        this.productForm.openPrice = !!fresh.openPrice;
         if (fresh.preparationGroups) {
           Object.assign(this.productForm, this.prepSelectionOf(fresh));
         }
@@ -1314,6 +1323,11 @@ export class AdminCatalogComponent implements OnInit {
     this.persistProductPayload();
   }
 
+  setPricing(kind: PricingType | 'Open'): void {
+    this.productForm.openPrice = kind === 'Open';
+    this.productForm.pricingType = kind === 'Open' ? 'FixedPerUnit' : kind;
+  }
+
   private persistProductPayload() {
     this.syncProductImagesToForm();
 
@@ -1401,7 +1415,8 @@ export class AdminCatalogComponent implements OnInit {
       specificationsJson: this.productForm.specificationsJson || null,
       displayOrder: Number(this.productForm.displayOrder) || 0,
       isAvailable: this.productForm.isAvailable,
-      showOnWebsite: this.productForm.showOnWebsite,
+      showOnWebsite: this.productForm.showOnWebsite && !this.productForm.openPrice,
+      openPrice: this.productForm.openPrice,
       stockQuantity: this.productForm.stockQuantity !== null && this.productForm.stockQuantity !== undefined ? Number(this.productForm.stockQuantity) : null,
       preparationOptionGroupIds: prepIds,
       preparationAllowedOptionIds: Object.fromEntries(

@@ -10,7 +10,7 @@ import { PosOfflineService, QueuedOrder } from './pos-offline.service';
 import { AgentStatus, PosPrintService, PrinterSettings, ReceiptBlock } from './pos-print.service';
 import {
   CHANNEL_LABELS, PosBootstrap, PosBusinessDay, PosCartLine, PosCartMod, PosChannel, PosCustomerSuggestion, PosDriverRow, PosOpenBranchShift, PosOrder, PosOrderLine,
-  PosOrderRequest, PosPayment, PosProduct, PosShift, PosShiftSummary, PosStaff, PosTable, STATUS_LABELS, PosPrepGroup
+  PosOrderRequest, PosPayment, PosProduct, PosShift, PosShiftSummary, PosStaff, PosTable, PosVariant, STATUS_LABELS, PosPrepGroup
 } from './pos.models';
 
 type View = 'loading' | 'setup' | 'login' | 'shift' | 'sell';
@@ -972,13 +972,13 @@ export class PosComponent implements OnInit {
 
   tapProduct(p: PosProduct): void {
     if (!p.a) { this.flash('الصنف ده مش متاح.', 'warn'); return; }
-    if (p.w || p.v.length || p.pg.length || p.mg.length) { this.openItem(p); return; }
+    if (p.w || p.op || p.v.length || p.pg.length || p.mg.length) { this.openItem(p); return; }
     this.addLine({ productId: p.id, name: p.n, qty: 1, unit: p.p, mods: [] });
   }
 
   private lineKey(l: Omit<PosCartLine, 'key' | 'total'>): string {
     const splitKey = l.prepSplits?.map(s => `${s.id}:${s.q}`).sort().join(',') ?? '';
-    return [l.productId, l.variantId ?? '', l.prepId ?? '', splitKey, l.mods.map(m => m.id).sort().join('.'), l.grams ?? '', l.note ?? ''].join('|');
+    return [l.productId, l.variantId ?? '', l.prepId ?? '', splitKey, l.mods.map(m => m.id).sort().join('.'), l.grams ?? '', l.openPrice ? l.unit : '', l.note ?? ''].join('|');
   }
 
   private lineTotal(l: Omit<PosCartLine, 'key' | 'total'>): number {
@@ -1058,7 +1058,7 @@ export class PosComponent implements OnInit {
     this.itemProduct.set(p);
     this.itemQty.set(1);
     this.itemGrams.set(p.w ? 1000 : null);
-    this.itemPrice.set(p.w ? this.round(p.p) : null);
+    this.itemPrice.set(p.w ? this.round(p.p) : p.op ? (p.v[0]?.p || p.p || null) : null);
     this.itemVariant.set(p.v[0]?.id ?? null);
     const firstPrep = this.prepGroupsOf(p).find(g => g.req)?.o[0];
     this.itemPrep.set(firstPrep?.id ?? null);
@@ -1068,6 +1068,12 @@ export class PosComponent implements OnInit {
     this.prepSplitMode.set(false);
     this.itemPrepSplits.set({});
     this.panel.set('item');
+    if (p.op) setTimeout(() => document.getElementById('openItemPrice')?.focus(), 0);
+  }
+
+  pickVariant(p: PosProduct, v: PosVariant): void {
+    this.itemVariant.set(v.id);
+    if (p.op && v.p) this.itemPrice.set(v.p);
   }
 
   onItemGramsChange(g: number | null): void {
@@ -1093,7 +1099,7 @@ export class PosComponent implements OnInit {
   }
 
   onItemQtyChange(val: number | null): void {
-    const q = Math.max(1, val || 1);
+    const q = Math.max(1, Math.floor(val || 1));
     this.itemQty.set(q);
     if (q <= 1 && this.prepSplitMode()) {
       this.prepSplitMode.set(false);
@@ -1203,7 +1209,8 @@ export class PosComponent implements OnInit {
       productId: p.id,
       name: p.n + (variant ? ` — ${variant.n}` : ''),
       qty: p.w && !allowPieces ? 1 : Math.max(1, this.itemQty()),
-      unit: variant?.p ?? p.p,
+      unit: p.op ? this.round(Math.max(0, this.itemPrice() ?? 0)) : variant?.p ?? p.p,
+      openPrice: p.op || undefined,
       grams: p.w ? Math.max(0, this.itemGrams() ?? 0) : undefined,
       allowPieces,
       variantId: variant?.id,
@@ -1220,6 +1227,12 @@ export class PosComponent implements OnInit {
   confirmItem(): void {
     const p = this.itemProduct();
     if (!p) return;
+    if (p.op) {
+      const price = this.round(this.itemPrice() ?? 0);
+      if (price <= 0) { this.itemError.set('اكتب سعر الوحدة.'); return; }
+      if (price > 1_000_000) { this.itemError.set('السعر كبير أوي، راجعه.'); return; }
+      if (this.itemQty() > 100) { this.itemError.set('أقصى عدد في السطر 100.'); return; }
+    }
     for (const g of this.modGroupsOf(p)) {
       const count = g.o.filter(o => this.itemMods()[o.id]).length;
       if ((g.req || g.min > 0) && count < Math.max(1, g.min)) { this.itemError.set(`اختار من "${g.n}".`); return; }
@@ -1332,6 +1345,7 @@ export class PosComponent implements OnInit {
         quantityUnits: l.qty,
         variantId: l.variantId,
         customWeightGrams: l.grams,
+        unitPrice: l.openPrice ? l.unit : undefined,
         preparationOptionId: l.prepId,
         preparationSplits: l.prepSplits?.length ? l.prepSplits.map(s => ({ preparationOptionId: s.id, quantity: s.q })) : undefined,
         modifierSelections: l.mods.map(m => ({ modifierOptionId: m.id, quantity: 1 })),
@@ -1506,6 +1520,7 @@ export class PosComponent implements OnInit {
           unit: l.p,
           grams: l.w ?? undefined,
           allowPieces: l.w ? (prod ? prod.bc !== false : l.q > 1) : false,
+          openPrice: prod?.op || undefined,
           variantId: l.vid ?? undefined,
           prepId: prepObj?.id,
           prepName: prepObj?.n ?? l.prep ?? undefined,

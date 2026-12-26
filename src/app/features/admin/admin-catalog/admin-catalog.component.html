@@ -157,6 +157,8 @@
                 <td>
                   @if (prod.pricingType === 'ByWeight') {
                     <span class="pricing-pill weight"><i class="bi bi-speedometer2 me-1"></i> بالوزن / القياس</span>
+                  } @else if (prod.openPrice) {
+                    <span class="pricing-pill fixed"><i class="bi bi-pencil-square me-1"></i> سعر مفتوح</span>
                   } @else {
                     <span class="pricing-pill fixed"><i class="bi bi-box-seam me-1"></i> سعر الوحدة</span>
                   }
@@ -164,6 +166,8 @@
                 <td>
                   @if (prod.pricingType === 'ByWeight') {
                     <strong class="price-text">{{ prod.pricePerKg || prod.pricePerUnit }} {{ currencySymbol }} <span class="unit-text">/ كجم</span></strong>
+                  } @else if (prod.openPrice && !prod.pricePerUnit) {
+                    <span class="text-muted">-</span>
                   } @else {
                     <strong class="price-text">{{ prod.pricePerUnit }} {{ currencySymbol }}</strong>
                   }
@@ -193,8 +197,8 @@
                     [class.on]="prod.showOnWebsite !== false"
                     [attr.aria-checked]="prod.showOnWebsite !== false"
                     [attr.aria-label]="'ظهور ' + prod.nameAr + ' على الويبسايت'"
-                    [title]="prod.showOnWebsite !== false ? 'ظاهر على الويبسايت، دوس لإخفائه' : 'مخفي من الويبسايت ولسه في شاشة البيع، دوس لإظهاره'"
-                    (click)="toggleWebsite(prod)"
+                    [title]="prod.showOnWebsite !== false ? 'ظاهر على الويبسايت، دوس لإخفائه' : prod.openPrice ? 'سعره مفتوح، للكاشير بس' : 'مخفي من الويبسايت ولسه في شاشة البيع، دوس لإظهاره'"
+                    [disabled]="prod.openPrice" (click)="toggleWebsite(prod)"
                   >
                     <span class="web-switch" aria-hidden="true"></span>
                     <span>الويبسايت</span>
@@ -255,6 +259,8 @@
               <span class="cat-pill">{{ prod.categoryNameAr || 'عام' }}</span>
               @if (prod.pricingType === 'ByWeight') {
                 <span class="pricing-pill weight"><i class="bi bi-speedometer2 me-1"></i> بالوزن</span>
+              } @else if (prod.openPrice) {
+                <span class="pricing-pill fixed"><i class="bi bi-pencil-square me-1"></i> سعر مفتوح</span>
               }
               @if (prod.preparationTimeMinutes > 0) { <span class="prep-pill"><i class="bi bi-clock-history me-1"></i>{{ prod.preparationTimeMinutes }} د</span> }
             </div>
@@ -263,7 +269,7 @@
               <div class="price-info">
                 @if (prod.pricingType === 'ByWeight') {
                   <strong class="price-text">{{ prod.pricePerKg || prod.pricePerUnit }} {{ currencySymbol }} <span class="unit-text">/ كجم</span></strong>
-                } @else {
+                } @else if (!prod.openPrice || prod.pricePerUnit) {
                   <strong class="price-text">{{ prod.pricePerUnit }} {{ currencySymbol }}</strong>
                 }
               </div>
@@ -274,8 +280,8 @@
                 [class.on]="prod.showOnWebsite !== false"
                 [attr.aria-checked]="prod.showOnWebsite !== false"
                 [attr.aria-label]="'ظهور ' + prod.nameAr + ' على الويبسايت'"
-                [title]="prod.showOnWebsite !== false ? 'ظاهر على الويبسايت، دوس لإخفائه' : 'مخفي من الويبسايت ولسه في شاشة البيع، دوس لإظهاره'"
-                (click)="toggleWebsite(prod)"
+                [title]="prod.showOnWebsite !== false ? 'ظاهر على الويبسايت، دوس لإخفائه' : prod.openPrice ? 'سعره مفتوح، للكاشير بس' : 'مخفي من الويبسايت ولسه في شاشة البيع، دوس لإظهاره'"
+                [disabled]="prod.openPrice" (click)="toggleWebsite(prod)"
               >
                 <span class="web-switch" aria-hidden="true"></span>
                 <span>الويبسايت</span>
@@ -727,8 +733,11 @@
             <div class="editor-pricing-header">
               <span class="small fw-bold text-dark"><i class="bi bi-tag-fill text-success me-1"></i> السعر والمخزون</span>
               <div class="editor-pricing-toggle" role="group" aria-label="نوع التسعير">
-                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType !== 'ByWeight'" (click)="productForm.pricingType = 'FixedPerUnit'">بالقطعة</button>
-                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType === 'ByWeight'" (click)="productForm.pricingType = 'ByWeight'">بالوزن (كجم)</button>
+                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType !== 'ByWeight' && !productForm.openPrice" (click)="setPricing('FixedPerUnit')">بالقطعة</button>
+                <button type="button" class="editor-seg-btn" [class.active]="productForm.pricingType === 'ByWeight'" (click)="setPricing('ByWeight')">بالوزن (كجم)</button>
+                @if (hasPos() || productForm.openPrice) {
+                  <button type="button" class="editor-seg-btn" [class.active]="productForm.openPrice" (click)="setPricing('Open')">سعر مفتوح</button>
+                }
               </div>
             </div>
 
@@ -757,6 +766,14 @@
                   <span>طلب بالقطعة</span>
                 </label>
               </div>
+            } @else if (productForm.openPrice) {
+              <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                  <label class="form-label small fw-bold mb-1" for="openPriceDefault">سعر مقترح ({{ currencySymbol }}) - اختياري</label>
+                  <input id="openPriceDefault" type="number" min="0" step="0.25" class="form-control fw-bold text-success" [(ngModel)]="productForm.pricePerUnit" placeholder="اختياري" />
+                </div>
+                <div class="col-12 col-md-8 small text-muted">الكاشير بيكتب سعر الوحدة والعدد في كل طلب. الصنف للكاشير بس، ومابيظهرش على الويبسايت.</div>
+              </div>
             } @else {
               <div class="row g-2">
                 <div class="col-6 col-md-4">
@@ -774,11 +791,13 @@
               </div>
             }
 
-            <label class="web-field mt-3">
-              <input type="checkbox" [(ngModel)]="productForm.showOnWebsite" />
-              <span>ظهور على الويبسايت</span>
-              <small class="text-muted">لو قفلته، الصنف يفضل في شاشة البيع بس.</small>
-            </label>
+            @if (!productForm.openPrice) {
+              <label class="web-field mt-3">
+                <input type="checkbox" [(ngModel)]="productForm.showOnWebsite" />
+                <span>ظهور على الويبسايت</span>
+                <small class="text-muted">لو قفلته، الصنف يفضل في شاشة البيع بس.</small>
+              </label>
+            }
 
             <!-- Short Description -->
             <div class="mt-3">

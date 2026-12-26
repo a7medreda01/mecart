@@ -337,6 +337,8 @@ export interface Product {
   displayOrder: number;
   isAvailable: boolean;
   showOnWebsite?: boolean;
+  /** الكاشير بيكتب السعر في كل طلب */
+  openPrice?: boolean;
   stockQuantity?: number;
   updatedAt?: string | Date;
   preparationGroups: PreparationOptionGroup[];

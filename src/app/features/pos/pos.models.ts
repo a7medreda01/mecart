@@ -13,6 +13,8 @@ export interface PosProduct {
   w: boolean;
   /** يدعم الطلب بالعدد بجانب الوزن */
   bc?: boolean;
+  /** سعر مفتوح: الكاشير بيكتب سعر الوحدة، وp سعر مقترح بس */
+  op?: boolean;
   /** متاح */
   a: boolean;
   v: PosVariant[];
@@ -140,6 +142,8 @@ export interface PosCartLine {
   unit: number;
   grams?: number;
   allowPieces?: boolean;
+  /** السعر كتبه الكاشير */
+  openPrice?: boolean;
   variantId?: string;
   variantName?: string;
   prepId?: number;
@@ -244,6 +248,8 @@ export interface PosOrderRequest {
     quantityUnits: number;
     variantId?: string;
     customWeightGrams?: number;
+    /** السيرفر بياخد بيه للصنف المفتوح السعر بس */
+    unitPrice?: number;
     preparationOptionId?: number;
     preparationSplits?: { preparationOptionId: number; quantity: number }[];
     modifierSelections?: { modifierOptionId: number; quantity: number }[];
