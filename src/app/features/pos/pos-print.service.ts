@@ -59,8 +59,8 @@ export interface PrinterSettings {
   agentUrl: string;
 }
 
-/** بون التجهيز بياخد عرض الورق كله تقريباً عشان الخط يبقى أكبر. */
-const KITCHEN_SIDE_MARGIN_MM = 1;
+/** الفاتورة وبون التجهيز بياخدوا عرض الورق كله تقريباً (الطابعة نفسها بتسيب حافة فاضية من كل ناحية). */
+const MODERN_SIDE_MARGIN_MM = 1;
 
 /** عرض أعمدة الجدول %: الصنف، الكمية، السعر، الإجمالي. */
 const TABLE_COLS = [47, 17, 16, 20];
@@ -68,7 +68,7 @@ const GRID_COLS = { invoice: [41, 18, 19, 22], kitchen: [46, 17, 17.5, 19.5] };
 
 const isKitchen = (blocks: ReceiptBlock[]) => blocks.some(b => b.k === 'grid' && b.kitchen);
 const isModern = (blocks: ReceiptBlock[]) => blocks.some(b => b.k === 'grid');
-const sideMargin = (blocks: ReceiptBlock[], width: 80 | 58) => isKitchen(blocks) ? KITCHEN_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width];
+const sideMargin = (blocks: ReceiptBlock[], width: 80 | 58) => isModern(blocks) ? MODERN_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width];
 
 /** مقاسات الفاتورة وبون التجهيز نسبةً لحجم الخط الأساسي، مشتركة بين الـ HTML والصورة. */
 const MODERN_PX = { 80: 14, 58: 10 } as const;
@@ -611,7 +611,7 @@ export class PosPrintService {
         case 'grid': {
           const mode = b.kitchen ? 'kitchen' : 'invoice';
           const cols = GRID_COLS[mode];
-          const fit = (text: string, col: number) => fitNum(text, GRID_EM[mode].num * MODERN_PX[width], true, cols[col], b.kitchen ? KITCHEN_SIDE_MARGIN_MM : RECEIPT_SIDE_MARGIN_MM[width], 'em');
+          const fit = (text: string, col: number) => fitNum(text, GRID_EM[mode].num * MODERN_PX[width], true, cols[col], MODERN_SIDE_MARGIN_MM, 'em');
           const rows = b.rows.map(r => `<tr><td class="g-it">` +
             r.parts.map(p => `<div class="g-pt"><div class="g-nm">${this.esc(p.name)}</div>${p.prep ? `<div class="g-pr">${this.esc(p.prep)}</div>` : ''}</div>`).join('') +
             `${r.sub.map(s => `<div class="g-sub">${this.esc(s)}</div>`).join('')}</td>` +
@@ -638,15 +638,14 @@ ${pages.some(isModern) ? this.receiptFontCss() : ''}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 .rc{width:${paper}mm;margin:0 auto;padding:1mm ${RECEIPT_SIDE_MARGIN_MM[width]}mm 2mm}
-.rc-m{font:700 ${MODERN_PX[width]}px/1.5 Cairo,Tahoma,Arial,sans-serif}
-.rc-k{padding-inline:${KITCHEN_SIDE_MARGIN_MM}mm}
+.rc-m{font:700 ${MODERN_PX[width]}px/1.5 Cairo,Tahoma,Arial,sans-serif;padding-inline:${MODERN_SIDE_MARGIN_MM}mm}
 ${(Object.keys(HEAD_EM) as HeadSize[]).map(s => `.h-${s}{font-size:${HEAD_EM[s]}em}`).join('')}
 .h{text-align:center;overflow-wrap:anywhere}.h-l,.h-xl{font-weight:800;line-height:1.4}
 .band{background:#000;color:#fff;border-radius:5px;display:flex;justify-content:space-between;align-items:center;gap:.5em;padding:.1em .8em;margin:.45em 0 .3em;font-weight:800;break-inside:avoid}
 .band .bt{font-size:1.4em;overflow-wrap:break-word;min-width:0}.band .bv{white-space:nowrap;font-size:1.25em}.band .bv b{font-size:1.5em;font-weight:800;line-height:1.35}.band .bv b.long{font-size:1em}.band .bv b.mid{font-size:1.2em}
 .pair{display:flex;justify-content:space-between;align-items:baseline;gap:.6em;font-size:1.05em}.pair span:last-child{white-space:nowrap}.pair b{font-weight:800}.pair small{font-size:.75em}
 .line{border-top:2px solid #000;margin:.3em 0}
-.info div{display:flex;gap:.5em;align-items:baseline}.info span{width:4em;flex-shrink:0;font-size:.93em}.info b{font-weight:800;font-size:1.04em;overflow-wrap:anywhere;min-width:0}
+.info div{display:flex;gap:.5em;align-items:baseline;padding:.1em 0}.info div+div{border-top:1px solid #000}.info span{width:4em;flex-shrink:0;font-size:.93em}.info b{font-weight:800;font-size:1.04em;overflow-wrap:anywhere;min-width:0}
 .frame{border:2px solid #000;border-radius:5px;padding:.15em .6em;margin:.4em 0;font-weight:800;font-size:1.05em;overflow-wrap:anywhere}.frame.dashed{border-style:dashed}.rc-k .frame{font-size:1.25em}
 .grid{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000;margin:.5em 0}
 .grid th,.grid td{border:1.5px solid #000;text-align:center;vertical-align:middle;padding:.3em .1em;line-height:1.35}.grid tr{break-inside:avoid}
@@ -1099,14 +1098,18 @@ ${width === 58 ? `.rc-tbl{font-size:10px}.rc-tbl th{font-size:8.5px;padding:4px 
         const fV = font(1.04);
         const lh = Math.round(fV.px * 1.48);
         const valueX = right - Math.round(em * 4.2);
+        const padY = Math.round(em * 0.1);
         const rows = b.rows.map(r => ({ r, ls: r.ltr ? [r.value] : lines(r.value, fV, valueX - pad) }));
         return {
-          h: lh * rows.reduce((s, r) => s + r.ls.length, 0), fn: (ctx, y) => {
+          h: rows.reduce((s, r) => s + lh * r.ls.length + padY * 2 + 1, 0), fn: (ctx, y) => {
             let cy = y + lh / 2;
-            for (const { r, ls } of rows) {
+            rows.forEach(({ r, ls }, i) => {
+              if (i) ctx.fillRect(pad, Math.round(cy - lh / 2), inner, 1);
+              cy += padY + 1;
               put(ctx, r.label, right, cy, fL, 'right');
               for (const ln of ls) { put(ctx, ln, valueX, cy, fV, 'right', r.ltr ? 'ltr' : 'rtl'); cy += lh; }
-            }
+              cy += padY;
+            });
           }
         };
       }
