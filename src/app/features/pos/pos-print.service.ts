@@ -35,7 +35,8 @@ export type ReceiptBlock =
   | { k: 'tbl'; headers?: [string, string, string, string]; rows: { item: string; itemLines?: string[]; qty: string; qtyUnit?: string; price: string; total: string; sub?: string[] }[]; big?: boolean; wide?: boolean }
   | { k: 'qr'; data: string; label?: string }
   | { k: 'hr' }
-  | { k: 'gap' };
+  /** `lines` = عدد سطور فاضية كاملة (من غيره مسافة صغيرة) */
+  | { k: 'gap'; lines?: number };
 
 export interface PrinterSettings {
   /** browser = طابعة الجهاز عن طريق المتصفح، agent = برنامج الطباعة (USB/شبكة/بلوتوث) */
@@ -221,7 +222,8 @@ export class PosPrintService {
   /** إيصال التجهيز للمطبخ بجدول مربعات منظّم وصفوف ناعمة وهادئة. */
   kitchenTicket(o: PosOrder, lines?: PosOrderLine[], title?: string, modified = false, currency = ''): ReceiptBlock[] {
     const itemsList = lines ?? o.lines ?? [];
-    const blocks: ReceiptBlock[] = [];
+    // سطرين فاضيين فوق وتحت عشان البون يبقى أطول ويتمسك ويتعلق بسهولة
+    const blocks: ReceiptBlock[] = [{ k: 'gap', lines: 2 }];
     if (modified) {
       blocks.push(
         { k: 't', text: '★ طلب معدّل ★', size: 'l', bold: true, align: 'c' },
@@ -239,9 +241,9 @@ export class PosPrintService {
 
     const infoRows: { label: string; value: string; bold?: boolean; ltr?: boolean }[] = [];
     if ((o.ch === 'delivery' || o.src === 'online') && o.cust) {
-      infoRows.push({ label: 'العميل', value: o.cust, bold: true });
-    }
-    if (o.ch === 'delivery' && o.zone) {
+      const zone = o.ch === 'delivery' && o.zone ? ` - ${o.zone}` : '';
+      infoRows.push({ label: 'العميل', value: o.cust + zone, bold: true });
+    } else if (o.ch === 'delivery' && o.zone) {
       infoRows.push({ label: 'المنطقة', value: o.zone });
     }
     if (o.cashier) {
@@ -264,6 +266,7 @@ export class PosPrintService {
     if (o.notes) {
       blocks.push({ k: 'box', rows: [{ label: 'ملاحظات الطلب', value: o.notes, bold: true }], big: true });
     }
+    blocks.push({ k: 'gap', lines: 2 });
     return blocks;
   }
 
@@ -623,7 +626,7 @@ export class PosPrintService {
     const body = pages.map((blocks, i) => `<section class="rc${isBig(blocks) ? ' rc-big' : ''}${i < pages.length - 1 ? ' br' : ''}">${blocks.map(b => {
       switch (b.k) {
         case 'hr': return '<hr>';
-        case 'gap': return '<div class="gap"></div>';
+        case 'gap': return b.lines ? `<div style="height:${b.lines * 20}px"></div>` : '<div class="gap"></div>';
         case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${zatcaQrImageUrl(b.data, 130)}" alt="ZATCA QR" style="width:120px;height:120px;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
         case 'meta3':
@@ -824,7 +827,7 @@ ${width === 58 ? `.meta3{gap:2px;grid-template-columns:auto auto auto;justify-co
         });
         y += 13;
       } else if (b.k === 'gap') {
-        y += 12;
+        y += b.lines ? b.lines * 42 : 12;
       } else if (b.k === 'meta3') {
         const fLbl = pxFont(is58 ? 15 : b.big ? 23 : 20, true);
         const fVal = pxFont(is58 ? (b.big ? 18 : 17) : b.big ? 27 : 23, true);
