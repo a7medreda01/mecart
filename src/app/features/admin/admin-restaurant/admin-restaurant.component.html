@@ -296,7 +296,7 @@
         <summary><i class="bi bi-gear"></i> إعدادات إضافية</summary>
         <label class="chk"><input type="checkbox" [ngModel]="s.autoPrint" (ngModelChange)="s.autoPrint = $event" /> <span>طباعة تلقائية لما الطلب يتسجل</span></label>
         <label class="fld"><span>عدد الطلبات في صفحة شاشة البيع</span><input type="number" min="8" max="60" [ngModel]="s.posPageSize" (ngModelChange)="s.posPageSize = num($event)" /></label>
-        <label class="fld"><span>تذييل الفاتورة</span><input type="text" [ngModel]="s.receiptFooter" (ngModelChange)="s.receiptFooter = $event" placeholder="شكراً لزيارتكم" /></label>
+        <label class="fld"><span>تذييل الفاتورة (أول سطر بخط كبير)</span><textarea rows="2" maxlength="200" [ngModel]="s.receiptFooter" (ngModelChange)="s.receiptFooter = $event" placeholder="بالهنا والشفا&#10;شكراً لزيارتكم"></textarea></label>
       </details>
       <button class="btn primary big" [disabled]="busy()" (click)="saveSettings()"><i class="bi bi-check2"></i> حفظ الإعدادات</button>
     </div>

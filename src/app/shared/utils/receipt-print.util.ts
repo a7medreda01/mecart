@@ -41,7 +41,9 @@ export function printReceiptHtml(html: string, paperWidthMm: number, selector = 
   const imagesReady = Promise.all(Array.from(doc.images).filter(img => !img.complete).map(img =>
     new Promise<void>(resolve => { img.onload = img.onerror = () => resolve(); })
   ));
-  const ready = Promise.all([imagesReady, doc.fonts?.ready]);
+  // الخط بيبدأ يتحمل مع أول رسم، فبنطلبه بنفسنا عشان الورقة ماتطلعش بالخط البديل
+  const fontsReady = Promise.all(Array.from(doc.fonts ?? []).map(font => font.load().catch(() => undefined)));
+  const ready = Promise.all([imagesReady, fontsReady]).then(() => doc.fonts?.ready);
   // مانستناش أكتر من ثانيتين لو صورة الـ QR اتأخرت
   const timeout = new Promise<void>(resolve => setTimeout(resolve, 2000));
   const settle = new Promise<void>(resolve => setTimeout(resolve, 150));
