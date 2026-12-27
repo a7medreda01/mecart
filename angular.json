@@ -14,6 +14,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "allowedCommonJsDependencies": ["qrcode-generator"],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {

@@ -103,6 +103,7 @@ export interface PosBootstrap {
     taxRate?: number;
     pricesIncludeTax?: boolean;
     vatNumber?: string | null;
+    siteUrl?: string | null;
     logo?: string;
   };
   branch: { id: number; name: string; phone?: string; address?: string; kitchenPrinterMode: 'device' | 'agent'; kitchenPrinterAddress?: string | null };

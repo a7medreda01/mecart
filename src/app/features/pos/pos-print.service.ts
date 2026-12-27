@@ -3,7 +3,8 @@ import { CHANNEL_LABELS, PosBootstrap, PosBusinessDay, PosOrder, PosOrderLine, P
 import { posStorageKey } from './pos-api.service';
 import { dayLabel, getActiveStoreTimeZone, parseUtcDate, shiftLabel } from '../../shared/utils/date-utils';
 import { INVOICE_CREDIT, printReceiptHtml, RECEIPT_SIDE_MARGIN_MM } from '../../shared/utils/receipt-print.util';
-import { buildZatcaTlvBase64, calculateVatAmount, zatcaQrImageUrl } from '../../shared/utils/zatca-qr';
+import qrcode from 'qrcode-generator';
+import { buildZatcaTlvBase64, calculateVatAmount } from '../../shared/utils/zatca-qr';
 
 export interface ReportOrderRow {
   id: number;
@@ -291,6 +292,17 @@ export class PosPrintService {
         vatTotal: vatAmount
       });
       if (tlv) blocks.push({ k: 'gap' }, { k: 'qr', data: tlv, label: 'فاتورة إلكترونية متوافقة مع الزكاة والضريبة' });
+    }
+    // QR الموقع: العميل يمسحه ويطلب أونلاين
+    const site = boot.store.siteUrl;
+    if (site) {
+      blocks.push(
+        { k: 'line' },
+        { k: 'head', text: 'اطلب أسرع أونلاين', size: 'l' },
+        { k: 'head', text: 'امسح الكود بكاميرا الموبايل', size: 's' },
+        { k: 'qr', data: site, label: site.replace(/^https?:\/\//, '') },
+        { k: 'line' }
+      );
     }
     // أول سطر في التذييل كبير، والباقي تحته أصغر
     const footer = (boot.settings.receiptFooter ?? '').split('\n').map(t => t.trim()).filter(Boolean);
@@ -600,7 +612,7 @@ export class PosPrintService {
       switch (b.k) {
         case 'hr': return '<hr>';
         case 'gap': return b.lines ? `<div style="height:${b.lines * 20}px"></div>` : '<div class="gap"></div>';
-        case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${zatcaQrImageUrl(b.data, 130)}" alt="ZATCA QR" style="width:120px;height:120px;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
+        case 'qr': return `<div style="text-align:center;margin:6px 0"><img src="${this.qrImage(b.data)}" alt="QR" style="width:30mm;height:30mm;display:inline-block" />${b.label ? `<div style="font-size:10px;margin-top:2px">${this.esc(b.label)}</div>` : ''}</div>`;
         case 'row': return `<div class="row z-${b.size ?? 'm'}${b.bold ? ' b' : ''}"><span>${this.esc(b.r)}</span><span class="amt">${this.esc(b.l)}</span></div>`;
         case 'line': return '<div class="line"></div>';
         case 'head': return `<div class="h h-${b.size}">${this.esc(b.text)}</div>`;
@@ -713,6 +725,18 @@ ${width === 58 ? `.rc-tbl{font-size:10px}.rc-tbl th{font-size:8.5px;padding:4px 
     });
     clearTimeout(t);
     if (!res.ok) throw new Error(await res.text());
+  }
+
+  /** بيتولّد على الجهاز عشان يشتغل أوفلاين. */
+  private qrCode(data: string) {
+    const qr = qrcode(0, 'M');
+    qr.addData(data);
+    qr.make();
+    return qr;
+  }
+
+  private qrImage(data: string): string {
+    return this.qrCode(data).createDataURL(8, 0);
   }
 
   /** يرسم الإيصال صورة أبيض وأسود (1 بت) بعرض الطابعة. المتصفح بيتكفل بالحروف العربي. */
@@ -945,17 +969,26 @@ ${width === 58 ? `.rc-tbl{font-size:10px}.rc-tbl th{font-size:8.5px;padding:4px 
         });
         y += totalTableH + 8;
       } else if (b.k === 'qr') {
-        const label = b.label || 'فاتورة إلكترونية متوافقة مع الزكاة والضريبة';
+        const qr = this.qrCode(b.data);
+        const n = qr.getModuleCount();
+        // حوالي 3 سم (8 نقط = 1 مم)، وكل مربع عدد صحيح من النقط عشان يتقري
+        const cell = Math.max(1, Math.floor(Math.min(240, inner) / n));
+        const size = cell * n;
+        const label = b.label;
         const f = font('s', false);
-        const lh = Math.round(f.px * 1.4);
-        const totalH = lh + 12;
+        const totalH = 12 + size + 8 + (label ? Math.round(f.px * 1.4) : 0);
         draws.push({
           y, h: totalH, fn: (ctx, at) => {
+            const x = Math.floor((W - size) / 2), top = Math.round(at) + 12;
+            ctx.fillStyle = '#000';
+            for (let r = 0; r < n; r++)
+              for (let c = 0; c < n; c++)
+                if (qr.isDark(r, c)) ctx.fillRect(x + c * cell, top + r * cell, cell, cell);
+            if (!label) return;
             ctx.font = f.css;
             ctx.direction = 'rtl';
             ctx.textAlign = 'center';
-            ctx.fillStyle = '#000';
-            ctx.fillText(label, W / 2, at + f.px + 4);
+            ctx.fillText(label, W / 2, top + size + 4 + f.px);
           }
         });
         y += totalH;
