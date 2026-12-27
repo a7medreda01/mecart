@@ -260,8 +260,8 @@
                           [ngModel]="user.role === 'Manager' || user.role === 'SuperAdmin' ? user.role : 'Staff'"
                           (ngModelChange)="changeRole(user, $event)"
                         ></app-custom-select>
-                        @if (user.role !== 'Manager' && user.role !== 'SuperAdmin' && user.permissions?.length) {
-                          <span class="perm-count-pill">{{ user.permissions?.length }} صلاحيات</span>
+                        @if (user.role !== 'Manager' && user.role !== 'SuperAdmin' && permCount(user)) {
+                          <span class="perm-count-pill">{{ permCount(user) }} صلاحيات</span>
                         }
                       }
                     </div>
@@ -620,6 +620,37 @@
                       <span>توليد</span>
                     </button>
                   </div>
+                  @if (!(newUser.consoleAccess && newUser.role === 'Manager')) {
+                    <div class="perm-builder mt-3">
+                      <div class="perm-head">
+                        <span>صلاحيات شاشة البيع ({{ newUser.posPermissions.length }})</span>
+                        <div class="perm-bulk">
+                          <button type="button" class="perm-link" (click)="selectAllPosPerms('new')">الكل</button>
+                          <button type="button" class="perm-link" (click)="setPosPerms('new', [])">مسح</button>
+                        </div>
+                      </div>
+                      <div class="perm-presets">
+                        @for (preset of posPermissionPresets; track preset.id) {
+                          <button type="button" class="perm-preset-btn" (click)="setPosPerms('new', preset.permissions)">{{ preset.label }}</button>
+                        }
+                      </div>
+                      <div class="perm-groups">
+                        @for (group of posPermissionGroups; track group.id) {
+                          <div class="perm-group">
+                            <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                            <div class="perm-items">
+                              @for (item of group.items; track item.key) {
+                                <label class="perm-check" [class.checked]="hasPerm(newUser.posPermissions, item.key)">
+                                  <input type="checkbox" [checked]="hasPerm(newUser.posPermissions, item.key)" (change)="togglePosPerm('new', item.key)" />
+                                  <span>{{ item.label }}</span>
+                                </label>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>
@@ -893,6 +924,37 @@
                       <span>توليد</span>
                     </button>
                   </div>
+                  @if (!(editForm.consoleAccess && editForm.role !== 'Staff')) {
+                    <div class="perm-builder mt-3">
+                      <div class="perm-head">
+                        <span>صلاحيات شاشة البيع ({{ editForm.posPermissions.length }})</span>
+                        <div class="perm-bulk">
+                          <button type="button" class="perm-link" (click)="selectAllPosPerms('edit')">الكل</button>
+                          <button type="button" class="perm-link" (click)="setPosPerms('edit', [])">مسح</button>
+                        </div>
+                      </div>
+                      <div class="perm-presets">
+                        @for (preset of posPermissionPresets; track preset.id) {
+                          <button type="button" class="perm-preset-btn" (click)="setPosPerms('edit', preset.permissions)">{{ preset.label }}</button>
+                        }
+                      </div>
+                      <div class="perm-groups">
+                        @for (group of posPermissionGroups; track group.id) {
+                          <div class="perm-group">
+                            <div class="perm-group-title"><i class="bi" [ngClass]="group.icon"></i> {{ group.title }}</div>
+                            <div class="perm-items">
+                              @for (item of group.items; track item.key) {
+                                <label class="perm-check" [class.checked]="hasPerm(editForm.posPermissions, item.key)">
+                                  <input type="checkbox" [checked]="hasPerm(editForm.posPermissions, item.key)" (change)="togglePosPerm('edit', item.key)" />
+                                  <span>{{ item.label }}</span>
+                                </label>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
                 </div>
               }
             </div>

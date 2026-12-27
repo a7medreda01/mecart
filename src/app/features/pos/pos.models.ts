@@ -89,7 +89,7 @@ export interface PosBusinessDaySummary {
   channels: { online: number; delivery: number; takeaway: number; dinein: number };
 }
 
-export interface PosUser { id: number; fullName: string; role: string; isManager: boolean; }
+export interface PosUser { id: number; fullName: string; role: string; isManager: boolean; permissions?: string[]; }
 
 export interface PosBootstrap {
   store: {
@@ -291,7 +291,7 @@ export interface PosDriverRow {
   orders: number; outNow: number; outSince?: string | null; cash: number; commission: number; net: number;
 }
 
-export interface PosStaff { id: number; fullName: string; role: string; }
+export interface PosStaff { id: number; fullName: string; role: string; approve?: string[]; }
 
 export const CHANNEL_LABELS: Record<PosChannel, string> = {
   takeaway: 'تيكاواي',

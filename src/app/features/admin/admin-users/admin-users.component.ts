@@ -11,6 +11,10 @@ import {
   ADMIN_PERMISSION_GROUPS,
   ADMIN_PERMISSION_PRESETS,
   DEFAULT_STAFF_PERMISSIONS,
+  POS_CASHIER_DEFAULTS,
+  POS_CUSTOM_MARKER,
+  POS_PERMISSION_GROUPS,
+  POS_PERMISSION_PRESETS,
   isPosOnlyPermissions
 } from '../../../core/constants/admin-permissions';
 import {
@@ -50,6 +54,8 @@ export class AdminUsersComponent implements OnInit {
 
   readonly permissionGroups = ADMIN_PERMISSION_GROUPS;
   readonly permissionPresets = ADMIN_PERMISSION_PRESETS;
+  readonly posPermissionGroups = POS_PERMISSION_GROUPS;
+  readonly posPermissionPresets = POS_PERMISSION_PRESETS;
 
   editForm = {
     fullName: '',
@@ -62,7 +68,8 @@ export class AdminUsersComponent implements OnInit {
     pin: '',
     password: '',
     showPin: false,
-    permissions: [] as string[]
+    permissions: [] as string[],
+    posPermissions: [] as string[]
   };
 
   createdUser = signal<{
@@ -88,7 +95,8 @@ export class AdminUsersComponent implements OnInit {
     consoleAccess: true,
     posAccess: false,
     branchId: null as number | null,
-    permissions: [...DEFAULT_STAFF_PERMISSIONS] as string[]
+    permissions: [...DEFAULT_STAFF_PERMISSIONS] as string[],
+    posPermissions: [...POS_CASHIER_DEFAULTS]
   };
 
   isPlatform = isPlatformContext();
@@ -194,6 +202,25 @@ export class AdminUsersComponent implements OnInit {
     else this.editForm.permissions = next;
   }
 
+  togglePosPerm(target: 'new' | 'edit', key: string): void {
+    const form = target === 'new' ? this.newUser : this.editForm;
+    form.posPermissions = form.posPermissions.includes(key)
+      ? form.posPermissions.filter(p => p !== key)
+      : [...form.posPermissions, key];
+  }
+
+  setPosPerms(target: 'new' | 'edit', perms: string[]): void {
+    (target === 'new' ? this.newUser : this.editForm).posPermissions = [...perms];
+  }
+
+  selectAllPosPerms(target: 'new' | 'edit'): void {
+    this.setPosPerms(target, this.posPermissionGroups.flatMap(g => g.items.map(i => i.key)));
+  }
+
+  permCount(user: AdminUserItem): number {
+    return (user.permissions || []).filter(p => p !== POS_CUSTOM_MARKER).length;
+  }
+
   roleDisplay(user: AdminUserItem): string {
     if (user.role === 'SuperAdmin') return this.isPlatform ? 'مدير المنصة' : 'مدير';
     if (user.role === 'Manager') return 'مدير';
@@ -255,7 +282,8 @@ export class AdminUsersComponent implements OnInit {
       consoleAccess: true,
       posAccess: false,
       branchId: null,
-      permissions: [...DEFAULT_STAFF_PERMISSIONS]
+      permissions: [...DEFAULT_STAFF_PERMISSIONS],
+      posPermissions: [...POS_CASHIER_DEFAULTS]
     };
     this.showAddModal.set(true);
   }
@@ -292,8 +320,8 @@ export class AdminUsersComponent implements OnInit {
     const effectiveRole = useConsole ? this.newUser.role : 'Staff';
     let finalPermissions: string[] | undefined;
     if (effectiveRole === 'Staff') {
-      const list = new Set<string>(useConsole ? this.newUser.permissions.filter(p => p !== 'pos.sell') : []);
-      if (usePos) list.add('pos.sell');
+      const list = new Set<string>(useConsole ? this.newUser.permissions.filter(p => !p.startsWith('pos.')) : []);
+      if (usePos) ['pos.sell', POS_CUSTOM_MARKER, ...this.newUser.posPermissions].forEach(p => list.add(p));
       finalPermissions = Array.from(list);
     }
 
@@ -426,7 +454,10 @@ export class AdminUsersComponent implements OnInit {
       pin: '',
       password: '',
       showPin: false,
-      permissions: existingPerms.filter(p => p !== 'pos.sell')
+      permissions: existingPerms.filter(p => !p.startsWith('pos.')),
+      posPermissions: hasPosPerm
+        ? existingPerms.filter(p => p.startsWith('pos.') && p !== 'pos.sell' && p !== POS_CUSTOM_MARKER)
+        : [...POS_CASHIER_DEFAULTS]
     };
     this.showEditModal.set(true);
   }
@@ -472,8 +503,8 @@ export class AdminUsersComponent implements OnInit {
     const effectiveRole = useConsole ? this.editForm.role : 'Staff';
     let finalPermissions: string[] | undefined;
     if (effectiveRole === 'Staff') {
-      const list = new Set<string>(useConsole ? this.editForm.permissions.filter(p => p !== 'pos.sell') : []);
-      if (usePos) list.add('pos.sell');
+      const list = new Set<string>(useConsole ? this.editForm.permissions.filter(p => !p.startsWith('pos.')) : []);
+      if (usePos) ['pos.sell', POS_CUSTOM_MARKER, ...this.editForm.posPermissions].forEach(p => list.add(p));
       finalPermissions = Array.from(list);
     }
 

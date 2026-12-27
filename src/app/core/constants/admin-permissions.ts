@@ -104,6 +104,75 @@ export const ADMIN_PERMISSION_PRESETS: PermissionPresetDef[] = [
   }
 ];
 
+/** صلاحيات شاشة البيع التفصيلية. لازم تفضل مطابقة لـ AdminPermissions.cs في الباك إند. */
+export const POS_PERMISSION_GROUPS: PermissionGroupDef[] = [
+  {
+    id: 'pos-orders',
+    title: 'البيع والأوردرات',
+    icon: 'bi-receipt',
+    items: [
+      { key: 'pos.channel.takeaway', label: 'بيع تيك أواي' },
+      { key: 'pos.channel.delivery', label: 'بيع دليفري' },
+      { key: 'pos.channel.dinein', label: 'طلبات الصالة وطلب الحساب' },
+      { key: 'pos.order.accept', label: 'إرسال الأوردر للمطبخ (أونلاين / معلّق)' },
+      { key: 'pos.order.complete', label: 'إنهاء وتسليم الأوردر' },
+      { key: 'pos.order.edit', label: 'تعديل الأوردر' },
+      { key: 'pos.order.pay', label: 'تحصيل الحساب' },
+      { key: 'pos.order.cancel', label: 'إلغاء الأوردر' }
+    ]
+  },
+  {
+    id: 'pos-tables',
+    title: 'الترابيزات',
+    icon: 'bi-grid-3x3-gap',
+    items: [
+      { key: 'pos.table.move', label: 'نقل ترابيزة' },
+      { key: 'pos.table.merge', label: 'دمج ترابيزات' }
+    ]
+  },
+  {
+    id: 'pos-drivers',
+    title: 'الطيارين',
+    icon: 'bi-truck',
+    items: [
+      { key: 'pos.driver.assign', label: 'خروج أوردر مع طيار' },
+      { key: 'pos.driver.change', label: 'تغيير الطيار' },
+      { key: 'pos.driver.return', label: 'تسجيل عودة الطيار' },
+      { key: 'pos.driver.settle', label: 'تسوية الطيار' },
+      { key: 'pos.driver.logs', label: 'سجلات الطيارين' }
+    ]
+  },
+  {
+    id: 'pos-shifts',
+    title: 'الورديات واليوم',
+    icon: 'bi-safe2',
+    items: [
+      { key: 'pos.shift.open', label: 'فتح وردية ويوم العمل' },
+      { key: 'pos.shift.close', label: 'غلق الوردية' },
+      { key: 'pos.day.close', label: 'غلق اليوم (Z-Report)' }
+    ]
+  }
+];
+
+const ALL_POS_ACTIONS = POS_PERMISSION_GROUPS.flatMap(g => g.items.map(i => i.key));
+
+export const POS_CASHIER_DEFAULTS: string[] = ALL_POS_ACTIONS.filter(
+  k => !['pos.order.cancel', 'pos.driver.change', 'pos.driver.settle', 'pos.shift.close', 'pos.day.close'].includes(k)
+);
+
+export const POS_PERMISSION_PRESETS: PermissionPresetDef[] = [
+  { id: 'cashier', label: 'كاشير', permissions: POS_CASHIER_DEFAULTS },
+  {
+    id: 'waiter',
+    label: 'ويتر',
+    permissions: ['pos.channel.dinein', 'pos.order.accept', 'pos.order.complete', 'pos.order.edit', 'pos.table.move', 'pos.table.merge']
+  },
+  { id: 'supervisor', label: 'مشرف (كل الصلاحيات)', permissions: ALL_POS_ACTIONS }
+];
+
+/** علامة إن صلاحيات الـ POS متحددة بالتفصيل (مش صلاحية بتظهر للمستخدم). */
+export const POS_CUSTOM_MARKER = 'pos.custom';
+
 export const DEFAULT_STAFF_PERMISSIONS: string[] = [
   'orders.view',
   'orders.manage',
@@ -132,5 +201,5 @@ export function hasAdminPermission(
 export function isPosOnlyPermissions(perms: string[] | null | undefined): boolean {
   if (!perms) return false;
   const unique = Array.from(new Set(perms.map(p => p.trim().toLowerCase()).filter(Boolean)));
-  return unique.length === 1 && unique[0] === 'pos.sell';
+  return unique.includes('pos.sell') && unique.every(p => p.startsWith('pos.'));
 }

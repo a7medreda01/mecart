@@ -55,7 +55,7 @@
             <button class="staff-btn" [class.on]="pickedStaff()?.id === s.id" (click)="pickStaff(s)">
               <span class="av"><i class="bi" [class.bi-person-badge]="s.role === 'Cashier'" [class.bi-cup-hot]="s.role === 'Waiter'" [class.bi-person-gear]="s.role !== 'Cashier' && s.role !== 'Waiter'"></i></span>
               <span class="name">{{ s.fullName }}</span>
-              <span class="role">{{ s.role === 'Cashier' ? 'كاشير' : s.role === 'Waiter' ? 'ويتر' : 'مدير' }}</span>
+              <span class="role">{{ s.role === 'Cashier' ? 'كاشير' : s.role === 'Waiter' ? 'ويتر' : s.role === 'Staff' ? 'موظف' : 'مدير' }}</span>
             </button>
           } @empty {
             <p class="muted">مفيش موظفين ليهم PIN. ضيف كاشير من لوحة التحكم ← المستخدمين.</p>
@@ -89,7 +89,7 @@
         @if (!businessDay()) {
           <div class="bday-banner">
             <span><i class="bi bi-calendar-check"></i> لم يُفتح يوم العمل بعد لهذا الفرع</span>
-            <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="openBusinessDay()">فتح اليوم</button>
+            @if (can('pos.shift.open')) { <button type="button" class="btn sm primary" [disabled]="busy() || !online()" (click)="openBusinessDay()">فتح اليوم</button> }
           </div>
         } @else {
           <div class="bday-banner open">
@@ -109,12 +109,16 @@
               </div>
             }
           </div>
-          <div class="osp-divider"><span>أو افتح وردية جديدة (درج منفصل)</span></div>
+          @if (can('pos.shift.open')) { <div class="osp-divider"><span>أو افتح وردية جديدة (درج منفصل)</span></div> }
         }
-        <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
-          <input type="number" inputmode="decimal" min="0" class="big-input" placeholder="0" [ngModel]="openingCash()" (ngModelChange)="openingCash.set(num($event))" (keyup.enter)="openShift()" />
-        </label>
-        <button class="btn primary big full" [disabled]="busy() || !online()" (click)="openShift()"><i class="bi bi-unlock"></i> افتح الوردية</button>
+        @if (can('pos.shift.open')) {
+          <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
+            <input type="number" inputmode="decimal" min="0" class="big-input" placeholder="0" [ngModel]="openingCash()" (ngModelChange)="openingCash.set(num($event))" (keyup.enter)="openShift()" />
+          </label>
+          <button class="btn primary big full" [disabled]="busy() || !online()" (click)="openShift()"><i class="bi bi-unlock"></i> افتح الوردية</button>
+        } @else {
+          <p class="muted">مش عندك صلاحية فتح وردية. ادخل على وردية مفتوحة أو اطلب من المسؤول يفتحها.</p>
+        }
         @if (!online()) { <p class="error">فتح الوردية محتاج نت.</p> }
         <button class="btn link full" (click)="logout()">خروج</button>
       </div>
@@ -142,10 +146,12 @@
       </div>
       <nav class="actions">
         <button class="tb" (click)="openOrders('delivery')"><i class="bi bi-receipt"></i><span>الطلبات</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
-        @if (b.modules.drivers && b.channels.includes('delivery') && user()?.role !== 'Waiter') { <button class="tb" (click)="openDrivers()"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
+        @if (b.modules.drivers && b.channels.includes('delivery') && canDrivers()) { <button class="tb" (click)="openDrivers()"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
         <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة" title="الطابعة"><i class="bi bi-printer"></i></button>
         @if (user()?.isManager) {
           <a class="tb icon-only" href="/admin" aria-label="لوحة التحكم" title="لوحة التحكم"><i class="bi bi-gear"></i></a>
+        }
+        @if (can('pos.shift.close')) {
           <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>غلق الوردية</span></button>
         }
         <button class="tb" (click)="switchUser()" title="تبديل المستخدم"><i class="bi bi-arrow-left-right"></i><span>تبديل المستخدم</span></button>
@@ -203,7 +209,7 @@
         <div class="cart-head">
           <div class="switch" role="tablist" aria-label="نوع الطلب">
             @for (ch of b.channels; track ch) {
-              @if (user()?.role !== 'Waiter' || ch === 'dinein') {
+              @if (canChannel(ch)) {
                 <button role="tab" [class.on]="channel() === ch" [attr.aria-selected]="channel() === ch" (click)="setChannel(ch)"><i class="bi" [ngClass]="channelIcons[ch]"></i> {{ channelLabels[ch] }}</button>
               }
             }
@@ -270,11 +276,11 @@
                 </div>
                 <div class="tab-meta">عليها <strong>{{ tab.total | number:'1.0-2' }} {{ currency() }}</strong></div>
                 <div class="tab-actions-grid">
-                  @if (user()?.role !== 'Waiter') { <button class="btn primary sm" (click)="openPay(tab)"><i class="bi bi-cash-coin"></i> الحساب</button> }
-                  @if (!tab.billRequested) { <button class="btn warn sm" (click)="requestBill()"><i class="bi bi-hand-index"></i> طلب الحساب</button> }
-                  <button class="btn sm" (click)="startEditOrder(tab)"><i class="bi bi-pencil-square"></i> تعديل</button>
-                  <button class="btn sm" (click)="tableAction.set(tableAction() === 'move' ? null : 'move')"><i class="bi bi-arrow-left-right"></i> نقل</button>
-                  <button class="btn sm" (click)="tableAction.set(tableAction() === 'merge' ? null : 'merge')"><i class="bi bi-union"></i> دمج</button>
+                  @if (can('pos.order.pay')) { <button class="btn primary sm" (click)="openPay(tab)"><i class="bi bi-cash-coin"></i> الحساب</button> }
+                  @if (!tab.billRequested && canChannel('dinein')) { <button class="btn warn sm" (click)="requestBill()"><i class="bi bi-hand-index"></i> طلب الحساب</button> }
+                  @if (can('pos.order.edit')) { <button class="btn sm" (click)="startEditOrder(tab)"><i class="bi bi-pencil-square"></i> تعديل</button> }
+                  @if (can('pos.table.move')) { <button class="btn sm" (click)="tableAction.set(tableAction() === 'move' ? null : 'move')"><i class="bi bi-arrow-left-right"></i> نقل</button> }
+                  @if (can('pos.table.merge')) { <button class="btn sm" (click)="tableAction.set(tableAction() === 'merge' ? null : 'merge')"><i class="bi bi-union"></i> دمج</button> }
                   <button class="btn sm" (click)="reprint(tab, 'invoice')"><i class="bi bi-printer"></i> الشيك</button>
                   <button class="btn sm link" (click)="clearCart()"><i class="bi bi-plus-circle"></i> طلب جديد</button>
                 </div>
@@ -579,7 +585,7 @@
           }
         }
 
-        @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter' && orders().length) {
+        @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && can('pos.driver.assign') && orders().length) {
           <div class="batch-bar">
             <button type="button" class="batch-sel-all" (click)="toggleSelectAllPreparing()">
               <i class="bi" [class.bi-check-square-fill]="allPreparingSelected()" [class.bi-square]="!allPreparingSelected()"></i>
@@ -600,7 +606,7 @@
           <div class="order-card" role="button" tabindex="0" [class]="'order-card clickable ' + statusClass(o) + (o.src === 'online' ? ' is-online' : '') + (o.isHold ? ' is-hold' : '') + (isOrderSelected(o.id) ? ' is-selected' : '')" (click)="openOrder(o)" (keydown.enter)="openOrder(o)">
             <div class="oc-head">
               <div class="oc-title">
-                @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
+                @if (ordersTab() === 'delivery' && deliverySubTab() === 'preparing' && boot()?.modules?.drivers && can('pos.driver.assign')) {
                   <button type="button" class="oc-chk" [class.on]="isOrderSelected(o.id)" (click)="toggleOrderSelect(o.id, $event)" (keydown.enter)="$event.stopPropagation()" aria-label="تحديد الطلب">
                     <i class="bi" [class.bi-check-lg]="isOrderSelected(o.id)"></i>
                   </button>
@@ -631,16 +637,16 @@
               @if (o.offline) { <span class="oc-chip warn"><i class="bi bi-wifi-off"></i> أوفلاين</span> }
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
-              @if ((o.src === 'online' || o.isHold) && o.st < 4) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
-              @if (canComplete(o)) {
+              @if ((o.src === 'online' || o.isHold) && o.st < 4 && can('pos.order.accept')) { <button class="btn sm primary" (click)="orderAction(o, 'accept')"><i class="bi bi-send"></i> إرسال للمطبخ</button> }
+              @if (canComplete(o) && can('pos.order.complete')) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
               }
               <!-- في التجهيز مفيش زرار طيار ولا فاتورة: الخروج من تحديد الطلبات فوق، والفاتورة بتطبع وقتها -->
-              @if (o.ch === 'delivery' && !o.isHold && o.st === 6 && !o.settled && boot()?.modules?.drivers && user()?.role !== 'Waiter') {
+              @if (o.ch === 'delivery' && !o.isHold && o.st === 6 && !o.settled && boot()?.modules?.drivers && (can('pos.driver.change') || can('pos.driver.assign'))) {
                 <button class="btn sm primary" (click)="openAssign(o)"><i class="bi bi-truck"></i> {{ o.driver ? 'غيّر الطيار' : 'خروج مع طيار' }}</button>
               }
               @if (o.ch === 'dinein' && !o.paid && o.st !== 8) {
-                @if (user()?.role !== 'Waiter') { <button class="btn sm primary" (click)="openPay(o)"><i class="bi bi-cash-coin"></i> الحساب</button> }
+                @if (can('pos.order.pay')) { <button class="btn sm primary" (click)="openPay(o)"><i class="bi bi-cash-coin"></i> الحساب</button> }
               }
               @if (canEdit(o)) {
                 <button class="btn sm" (click)="startEditOrder(o)" title="تعديل"><i class="bi bi-pencil"></i><span>تعديل</span></button>
@@ -721,7 +727,7 @@
               <span class="oc-chip"><i class="bi bi-clock"></i> <span dir="ltr">{{ o.at | date:'dd/MM/yyyy h:mm a' }}</span></span>
             </div>
             <div class="oc-actions" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
-              @if (canComplete(o)) {
+              @if (canComplete(o) && can('pos.order.complete')) {
                 <button class="btn sm primary" [disabled]="busy()" (click)="orderAction(o, 'complete')"><i class="bi bi-check2-circle"></i> خلص</button>
               }
               @if (canEdit(o)) {
@@ -761,7 +767,7 @@
           <div class="assign-approve">
             <p class="muted small">تغيير الطيار محتاج موافقة المدير. اكتب الـ PIN وبعدين اختار الطيار الجديد.</p>
             <div class="chips">
-              @for (m of managers(); track m.id) { <button type="button" class="chip" [class.on]="assignManager() === m.id" (click)="assignManager.set(m.id)">{{ m.fullName }}</button> }
+              @for (m of assignApprovers(); track m.id) { <button type="button" class="chip" [class.on]="assignManager() === m.id" (click)="assignManager.set(m.id)">{{ m.fullName }}</button> }
             </div>
             <label class="field"><span>PIN المدير</span>
               <input type="password" inputmode="numeric" maxlength="6" autocomplete="off" dir="ltr" [ngModel]="assignPin()" (ngModelChange)="assignPin.set($event); assignError.set('')" />
@@ -820,10 +826,10 @@
       <label class="field"><span>السبب</span>
         <input type="text" [ngModel]="cancelReason()" (ngModelChange)="cancelReason.set($event)" />
       </label>
-      @if (!user()?.isManager) {
+      @if (!can('pos.order.cancel')) {
         <p class="muted small">الإلغاء محتاج موافقة المدير.</p>
         <div class="chips">
-          @for (m of managers(); track m.id) { <button class="chip" [class.on]="cancelManager() === m.id" (click)="cancelManager.set(m.id)">{{ m.fullName }}</button> }
+          @for (m of cancelApprovers(); track m.id) { <button class="chip" [class.on]="cancelManager() === m.id" (click)="cancelManager.set(m.id)">{{ m.fullName }}</button> }
         </div>
         <label class="field"><span>PIN المدير</span>
           <input type="password" inputmode="numeric" maxlength="6" dir="ltr" [ngModel]="cancelPin()" (ngModelChange)="cancelPin.set($event)" />
@@ -847,7 +853,7 @@
             <button class="btn sm" (click)="showDriverMenu.set(!showDriverMenu())"><i class="bi bi-three-dots-vertical"></i> خيارات</button>
             @if (showDriverMenu()) {
               <div class="opts-menu">
-                <button (click)="openDriverLogs()"><i class="bi bi-journal-text"></i> سجلات الطيارين</button>
+                @if (can('pos.driver.logs')) { <button (click)="openDriverLogs()"><i class="bi bi-journal-text"></i> سجلات الطيارين</button> }
               </div>
             }
           </div>
@@ -876,7 +882,7 @@
             <div class="dc-right">
               <div class="dc-total">{{ d.cash | number:'1.0-2' }} <small>{{ currency() }}</small></div>
               <div class="dc-acts">
-                @if (d.outNow) {
+                @if (d.outNow && can('pos.driver.return')) {
                   <button class="btn sm warn" [disabled]="busy()" (click)="driverReturn(d)"><i class="bi bi-box-arrow-in-left"></i> عودة</button>
                 }
                 <button class="btn sm primary" [disabled]="!d.orders || d.outNow > 0" [title]="d.outNow > 0 ? 'سجّل عودة الطيار الأول' : ''" (click)="openStatement(d)"><i class="bi bi-cash-coin"></i> كشف وتسوية</button>
@@ -929,10 +935,10 @@
         <div class="s-row"><span>العمولة (تُصرف من الدرج)</span><strong class="minus">− {{ st.commission | number:'1.0-2' }} {{ currency() }}</strong></div>
         <div class="s-row total"><span>الصافي للدرج</span><strong>{{ st.netToDrawer | number:'1.0-2' }} {{ currency() }}</strong></div>
       </div>
-      @if (!user()?.isManager) {
+      @if (!can('pos.driver.settle')) {
         <p class="muted small">التسوية محتاجة موافقة المدير (الـ PIN بتاعه).</p>
         <div class="chips">
-          @for (m of managers(); track m.id) { <button class="chip" [class.on]="settleManager() === m.id" (click)="settleManager.set(m.id)">{{ m.fullName }}</button> }
+          @for (m of settleApprovers(); track m.id) { <button class="chip" [class.on]="settleManager() === m.id" (click)="settleManager.set(m.id)">{{ m.fullName }}</button> }
         </div>
         <label class="field"><span>PIN المدير</span>
           <input type="password" inputmode="numeric" maxlength="6" dir="ltr" [ngModel]="settlePin()" (ngModelChange)="settlePin.set($event)" />
@@ -1125,7 +1131,7 @@
           <input type="checkbox" [ngModel]="printShiftDetailed()" (ngModelChange)="printShiftDetailed.set($event)" />
           <span><i class="bi bi-list-ul"></i> طباعة التقرير مفصّل بالطلبات</span>
         </label>
-        @if (user()?.isManager && businessDay()) {
+        @if (can('pos.day.close') && businessDay()) {
           <label class="print-opt" [class.disabled]="!canCloseDayWithShift()">
             <input type="checkbox" [disabled]="!canCloseDayWithShift()" [ngModel]="closeDayWithShift()" (ngModelChange)="closeDayWithShift.set($event)" />
             <span><i class="bi bi-calendar-x"></i> غلق اليوم مع الوردية (Z-Report)</span>
@@ -1214,7 +1220,7 @@
         </div>
         <div class="cwm-actions">
           <button type="button" class="btn ghost" (click)="closeConfirmOpen.set(false)">العودة للمراجعة</button>
-          @if (user()?.isManager) {
+          @if (can('pos.shift.close')) {
             <button type="button" class="btn danger" [disabled]="busy()" (click)="closeShift(true)">تأكيد الإغلاق</button>
           }
         </div>

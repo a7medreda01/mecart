@@ -184,7 +184,7 @@ export class PosComponent implements OnInit {
   readonly isBatchAssign = signal(false);
   /** تغيير طيار متسجّل على الطلب محتاج موافقة المدير؛ أول خروج مش محتاج. */
   readonly assignNeedsManager = computed(() => {
-    if (this.user()?.isManager) return false;
+    if (this.can('pos.driver.change')) return false;
     if (!this.isBatchAssign()) return !!this.selectedOrder()?.driverId;
     return this.orders().some(o => !!o.driverId && this.selectedOrderIds().includes(o.id));
   });
@@ -369,7 +369,7 @@ export class PosComponent implements OnInit {
   readonly printSettleDetailed = signal(false);
   readonly closeDayWithShift = signal(false);
   readonly branchOpenShiftsCount = signal(1);
-  readonly canCloseDayWithShift = computed(() => !!this.user()?.isManager && !!this.businessDay() && this.branchOpenShiftsCount() <= 1 && !this.dayAlerts().length);
+  readonly canCloseDayWithShift = computed(() => this.can('pos.day.close') && !!this.businessDay() && this.branchOpenShiftsCount() <= 1 && !this.dayAlerts().length);
   readonly denomCounts = signal<Record<string, number | undefined>>({});
   readonly denomTotal = computed(() => this.denoms.reduce((s, d) => s + d * (this.denomCounts()[d] ?? 0), 0));
   readonly revealExpected = signal(false);
@@ -404,7 +404,29 @@ export class PosComponent implements OnInit {
   readonly currency = computed(() => this.boot()?.store.currency || 'ج.م');
   readonly shift = computed(() => this.boot()?.shift ?? null);
   readonly pageSize = computed(() => Math.max(8, this.boot()?.settings.posPageSize || 24));
-  readonly managers = computed(() => this.staff().filter(s => s.role === 'Manager' || s.role === 'SuperAdmin'));
+  readonly cancelApprovers = computed(() => this.approvers('pos.order.cancel'));
+  readonly assignApprovers = computed(() => this.approvers('pos.driver.change'));
+  readonly settleApprovers = computed(() => this.approvers('pos.driver.settle'));
+  readonly canDrivers = computed(() => ['pos.driver.assign', 'pos.driver.return', 'pos.driver.settle', 'pos.driver.logs'].some(p => this.can(p)));
+  /** صلاحياته صالة بس: بيدخل على البيع على طول من غير وردية خاصة بيه. */
+  readonly dineInOnly = computed(() => this.can('pos.channel.dinein') && !this.can('pos.channel.takeaway') && !this.can('pos.channel.delivery') && !this.can('pos.shift.open'));
+
+  /** صلاحيات المستخدم الحالي. السيرفر بيتحقق تاني، ده لإظهار الأزرار بس. */
+  can(permission: string): boolean {
+    const u = this.user();
+    if (!u) return false;
+    if (u.isManager) return true;
+    if (u.permissions) return u.permissions.includes(permission);
+    // نسخة أوفلاين محفوظة من قبل الصلاحيات التفصيلية
+    if (u.role === 'Waiter') return ['pos.channel.dinein', 'pos.order.accept', 'pos.order.complete', 'pos.order.edit', 'pos.table.move', 'pos.table.merge'].includes(permission);
+    return !['pos.order.cancel', 'pos.driver.change', 'pos.driver.settle', 'pos.shift.close', 'pos.day.close'].includes(permission);
+  }
+
+  canChannel(channel: string): boolean { return this.can('pos.channel.' + channel); }
+
+  private approvers(permission: string): PosStaff[] {
+    return this.staff().filter(s => s.approve ? s.approve.includes(permission) : s.role === 'Manager' || s.role === 'SuperAdmin');
+  }
 
   readonly filteredProducts = computed(() => {
     const b = this.boot();
@@ -641,8 +663,8 @@ export class PosComponent implements OnInit {
     const b = this.boot()!;
     this.printer.syncMenu(b.menu?.products ?? []);
     if (!b.channels.includes(this.channel())) this.channel.set(b.channels[0] ?? 'takeaway');
-    if (b.user.role === 'Waiter') this.channel.set('dinein');
-    this.view.set(b.shift || b.user.role === 'Waiter' ? 'sell' : 'shift');
+    if (!this.canChannel(this.channel())) this.channel.set(b.channels.find(c => this.canChannel(c)) ?? this.channel());
+    this.view.set(b.shift || this.dineInOnly() ? 'sell' : 'shift');
   }
 
   isCountedWeighted(l: PosOrderLine): boolean {
@@ -1394,7 +1416,8 @@ export class PosComponent implements OnInit {
     const b = this.boot();
     if (!b) return;
     if (!this.cart().length) { this.flash('السلة فاضية.', 'warn'); return; }
-    if (!this.shift() && this.user()?.role !== 'Waiter') { this.view.set('shift'); return; }
+    if (!this.canChannel(ch)) { this.flash('مش عندك صلاحية تسجيل النوع ده من الطلبات.', 'err'); return; }
+    if (!this.shift() && !this.dineInOnly()) { this.view.set('shift'); return; }
     if (ch === 'delivery' && !isHold) {
       if (!this.custPhone().trim()) { this.flash('اكتب موبايل العميل.', 'err'); return; }
       if (!this.address().trim()) { this.flash('اكتب العنوان.', 'err'); return; }
@@ -1941,7 +1964,7 @@ export class PosComponent implements OnInit {
     this.selectedOrder.set(null);
     this.assignPin.set('');
     this.assignError.set('');
-    this.assignManager.set(this.managers()[0]?.id ?? null);
+    this.assignManager.set(this.assignApprovers()[0]?.id ?? null);
     if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('assign');
     this.assignLoading.set(true);
@@ -1962,7 +1985,7 @@ export class PosComponent implements OnInit {
     this.selectedOrder.set(o);
     this.assignPin.set('');
     this.assignError.set('');
-    this.assignManager.set(this.managers()[0]?.id ?? null);
+    this.assignManager.set(this.assignApprovers()[0]?.id ?? null);
     if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('assign');
     this.assignLoading.set(true);
@@ -2081,7 +2104,7 @@ export class PosComponent implements OnInit {
     this.cancelReason.set('');
     this.cancelPin.set('');
     this.cancelError.set('');
-    this.cancelManager.set(this.managers()[0]?.id ?? null);
+    this.cancelManager.set(this.cancelApprovers()[0]?.id ?? null);
     if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('cancel');
   }
@@ -2090,9 +2113,9 @@ export class PosComponent implements OnInit {
     try {
       const res = await firstValueFrom(this.api.get<{ staff: PosStaff[] }>('staff'));
       this.staff.set(res.staff);
-      const first = this.managers()[0]?.id ?? null;
-      if (!this.cancelManager()) this.cancelManager.set(first);
-      if (!this.assignManager()) this.assignManager.set(first);
+      if (!this.cancelManager()) this.cancelManager.set(this.cancelApprovers()[0]?.id ?? null);
+      if (!this.assignManager()) this.assignManager.set(this.assignApprovers()[0]?.id ?? null);
+      if (!this.settleManager()) this.settleManager.set(this.settleApprovers()[0]?.id ?? null);
     } catch { /* هيكتب PIN المدير */ }
   }
 
@@ -2100,7 +2123,7 @@ export class PosComponent implements OnInit {
     const o = this.selectedOrder();
     if (!o) return;
     if (!this.cancelReason().trim()) { this.cancelError.set('اكتب السبب.'); return; }
-    const isManager = this.user()?.isManager;
+    const isManager = this.can('pos.order.cancel');
     if (!isManager && (!this.cancelManager() || this.cancelPin().length < 4)) { this.cancelError.set('محتاج PIN المدير.'); return; }
     this.busy.set(true);
     try {
@@ -2160,7 +2183,7 @@ export class PosComponent implements OnInit {
     }
     this.settlePin.set('');
     this.settleError.set('');
-    this.settleManager.set(this.managers()[0]?.id ?? null);
+    this.settleManager.set(this.settleApprovers()[0]?.id ?? null);
     if (!this.staff().length) void this.loadStaffQuiet();
     this.panel.set('confirm-settle');
   }
@@ -2168,7 +2191,7 @@ export class PosComponent implements OnInit {
   async confirmSettle(): Promise<void> {
     const st = this.statement();
     if (!st) return;
-    const isManager = this.user()?.isManager;
+    const isManager = this.can('pos.driver.settle');
     if (!isManager && (!this.settleManager() || this.settlePin().length < 4)) {
       this.settleError.set('التسوية محتاجة موافقة المدير (الـ PIN بتاعه).');
       return;
@@ -2505,7 +2528,7 @@ export class PosComponent implements OnInit {
     const tag = (e.target as HTMLElement)?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     const b = this.boot();
-    const ch = (c: PosChannel) => { if (b?.channels.includes(c) && (this.user()?.role !== 'Waiter' || c === 'dinein')) { this.setChannel(c); e.preventDefault(); } };
+    const ch = (c: PosChannel) => { if (b?.channels.includes(c) && this.canChannel(c)) { this.setChannel(c); e.preventDefault(); } };
     switch (e.key) {
       case 'F1': ch('takeaway'); break;
       case 'F2': ch('delivery'); break;
@@ -2557,7 +2580,7 @@ export class PosComponent implements OnInit {
   }
 
   /** التعديل لحد ما الأوردر يخرج من المحل: جديد أو في التجهيز بس. */
-  canEdit(o: PosOrder): boolean { return !o.pending && o.st < 6 && !o.settled; }
+  canEdit(o: PosOrder): boolean { return this.can('pos.order.edit') && !o.pending && o.st < 6 && !o.settled; }
   /** طلب توصيل لسه في التجهيز ومستني يخرج مع طيار. */
   isPreparingDelivery(o: PosOrder): boolean { return o.ch === 'delivery' && !o.isHold && (o.st === 4 || o.st === 5) && !!this.boot()?.modules?.drivers; }
   /** التيكاواي، والتوصيل في متجر من غير طيارين، بيتقفلوا من هنا (التوصيل مع طيار بيتقفل بالتسوية). */
