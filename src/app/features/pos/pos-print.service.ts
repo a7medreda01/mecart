@@ -245,7 +245,6 @@ export class PosPrintService {
     const isVat = !!boot.store.taxEnabled && (boot.store.taxRate ?? 0) > 0;
     const phone = boot.branch.phone || boot.store.phone;
     const blocks: ReceiptBlock[] = [
-      { k: 'gap', lines: 2 },
       { k: 'head', text: boot.store.name, size: 'xl' },
       { k: 'head', text: boot.branch.name, size: 's' }
     ];
@@ -309,8 +308,8 @@ export class PosPrintService {
     if (footer.length) blocks.push({ k: 'gap' });
     footer.forEach((text, i) => blocks.push({ k: 'head', text, size: i ? 'm' : 'l' }));
     if (o.cashier) blocks.push({ k: 'head', text: `الكاشير: ${o.cashier}`, size: 'xs' });
-    // سطرين فاضيين وبعدهم توقيع الشركة بخط صغير جداً
-    blocks.push({ k: 'gap', lines: 2 }, { k: 't', text: INVOICE_CREDIT, size: 'xs', align: 'c' });
+    // مسافة صغيرة وبعدها توقيع الشركة بخط صغير جداً
+    blocks.push({ k: 'gap' }, { k: 't', text: INVOICE_CREDIT, size: 'xs', align: 'c' });
     return blocks;
   }
 
@@ -671,7 +670,7 @@ ${(['invoice', 'kitchen'] as const).map(m => {
 .br{break-after:page;page-break-after:always}
 .t{line-height:1.35;overflow-wrap:anywhere}
 .a-c{text-align:center}.a-r{text-align:right}.a-l{text-align:left}
-.z-xs{font-size:${width === 58 ? 6 : 8}px}.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
+.z-xs{font-size:${width === 58 ? 7 : 10}px}.z-s{font-size:12px}.z-m{font-size:14px}.z-l{font-size:18.5px}.z-xl{font-size:30px}
 .row.z-m{font-size:13.5px}.row.z-l{font-size:17px}.row.z-xl{font-size:22px}
 .b{font-weight:700}
 .row{display:flex;justify-content:space-between;gap:6px;line-height:1.45}
@@ -748,7 +747,7 @@ ${width === 58 ? `.rc-tbl{font-size:10px}.rc-tbl th{font-size:8.5px;padding:4px 
     const inner = W - pad * 2;
     const snap = (v: number) => Math.floor(v) + 0.5;
     const font = (size: string | undefined, bold?: boolean) => {
-      const px = size === 'xl' ? 58 : size === 'l' ? 34 : size === 's' ? 22 : size === 'xs' ? (is58 ? 12 : 16) : 27;
+      const px = size === 'xl' ? 58 : size === 'l' ? 34 : size === 's' ? 22 : size === 'xs' ? (is58 ? 14 : 20) : 27;
       return { css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px };
     };
     const pxFont = (px: number, bold?: boolean) => ({ css: `${bold ? 'bold ' : ''}${px}px Tahoma, Arial, sans-serif`, px });
