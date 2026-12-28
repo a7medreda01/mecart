@@ -1,5 +1,5 @@
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, effect, inject, signal, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterModule, Router, NavigationEnd } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
@@ -10,6 +10,7 @@ import { MobileNavDrawerComponent } from '../../shared/components/mobile-nav-dra
 import { MobileBottomNavComponent } from '../../shared/components/mobile-bottom-nav/mobile-bottom-nav.component';
 import { WhatsAppFabComponent } from '../../shared/components/whatsapp-fab/whatsapp-fab.component';
 import { SettingsService } from '../../core/services/settings.service';
+import { ThemeRuntimeService } from '../../core/services/theme-runtime.service';
 
 @Component({
   selector: 'app-storefront-layout',
@@ -281,10 +282,12 @@ export class StorefrontLayoutComponent implements OnDestroy {
   readonly pixels=inject(MarketingPixelsService);
   readonly settingsService = inject(SettingsService);
   private readonly router = inject(Router);
+  private readonly themes = inject(ThemeRuntimeService);
   private readonly currentUrl = signal<string>(this.router.url || '');
   private readonly navSub: Subscription;
 
   constructor() {
+    effect(() => void this.themes.activate(this.settingsService.settings().storeLayout?.homeTheme));
     this.navSub = this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
       .subscribe(e => this.currentUrl.set(e.urlAfterRedirects || e.url));
@@ -292,6 +295,7 @@ export class StorefrontLayoutComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.navSub.unsubscribe();
+    this.themes.clear();
   }
 
   get skipLinkHref() { return this.currentUrl().split('#')[0] + '#store-main'; }

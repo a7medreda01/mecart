@@ -1,0 +1,42 @@
+{
+  "id": "khayt",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "خيط",
+    "en": "Khayt"
+  },
+  "description": {
+    "ar": "للملابس والأزياء: صور طولية كبيرة بدون إطارات وتصميم هادئ يبرز القطعة.",
+    "en": "For fashion: large portrait photos, no card frames and a quiet, editorial layout."
+  },
+  "categories": [
+    "fashion",
+    "clothing"
+  ],
+  "icon": "bi-handbag",
+  "preset": {
+    "primaryColor": "#1c1b19",
+    "secondaryColor": "#3a362f",
+    "accentColor": "#9c6b4f",
+    "surfaceColor": "#faf9f7",
+    "cardBgColor": "#faf9f7",
+    "borderColor": "#e7e3dc",
+    "navbarBgColor": "#faf9f7",
+    "navbarTextColor": "#1c1b19",
+    "footerBgColor": "#1c1b19",
+    "footerTextColor": "#e9e5de",
+    "btnPrimaryBg": "#1c1b19",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "El Messiri",
+    "borderRadius": "0px",
+    "buttonBorderRadius": "0px",
+    "productCardBorderRadius": "0px",
+    "searchBorderRadius": "0px",
+    "cardShadowStyle": "none"
+  }
+}

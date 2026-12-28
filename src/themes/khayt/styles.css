@@ -1,0 +1,110 @@
+/* Khayt: fashion lookbook. Portrait photos, no card frames, square corners. */
+[data-theme="khayt"] .storefront-wrapper .main-header {
+  border-bottom: 1px solid var(--border-color, #e7e3dc);
+  box-shadow: none;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder :is(.collection, .content-section, .collections-section) {
+  margin-block: 0 40px;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder :is(.collection, .content-section) > header {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 22px;
+  text-align: center;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder :is(.collection, .content-section, .collections-section) h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 500;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder .collection > header a {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder .promo.hero {
+  min-height: 460px;
+  border-radius: 0;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder .collection-card {
+  aspect-ratio: 3 / 4;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-theme="khayt"] .storefront-wrapper .home-builder .collection-card:hover {
+  transform: none;
+}
+
+[data-theme="khayt"] .storefront-wrapper :is(.home-builder .collection-grid, .products-grid) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 14px;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card {
+  --product-image-aspect: 3 / 4;
+  --product-image-radius: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card:hover {
+  box-shadow: none;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card .card-media {
+  background: transparent;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card .card-body {
+  padding: 10px 0 0;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card .product-name {
+  font-weight: 500;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card .brand-line span {
+  padding: 0;
+  background: transparent;
+  color: var(--accent-color, #9c6b4f);
+  letter-spacing: 0.04em;
+}
+
+[data-theme="khayt"] .storefront-wrapper .product-card .btn-cart-square {
+  background: transparent;
+  color: var(--primary-color);
+  border: 1px solid var(--primary-color);
+}
+
+@media (max-width: 900px) {
+  [data-theme="khayt"] .storefront-wrapper :is(.home-builder .collection-grid, .products-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 10px;
+  }
+
+  [data-theme="khayt"] .storefront-wrapper .home-builder .promo.hero {
+    min-height: 360px;
+  }
+
+  [data-theme="khayt"] .storefront-wrapper .home-builder .collections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  [data-theme="khayt"] .storefront-wrapper .home-builder .collection-overlay {
+    padding: 10px;
+  }
+
+  [data-theme="khayt"] .storefront-wrapper .home-builder .collection-label {
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+}

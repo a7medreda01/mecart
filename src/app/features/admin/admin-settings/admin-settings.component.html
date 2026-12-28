@@ -258,6 +258,9 @@
               </button>
             }
           </div>
+          @if(hasThemeStyle){
+            <button type="button" class="btn btn-outline-primary mt-3" (click)="applyThemeStyle()"><i class="bi bi-palette me-1" aria-hidden="true"></i> استخدم ألوان وأشكال الثيم</button>
+          }
         </details>
 
         <details class="settings-card settings-disclosure">

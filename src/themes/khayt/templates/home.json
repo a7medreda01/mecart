@@ -1,0 +1,44 @@
+{
+  "sections": [
+    {
+      "kind": "hero",
+      "eyebrow": "تشكيلة الموسم",
+      "eyebrowEn": "This season",
+      "buttonText": "اكتشف التشكيلة",
+      "buttonTextEn": "Explore the collection"
+    },
+    {
+      "kind": "products",
+      "title": "وصل حديثًا",
+      "titleEn": "New in",
+      "source": "latest",
+      "limit": 8,
+      "buttonText": "كل الجديد",
+      "buttonTextEn": "All new in"
+    },
+    {
+      "kind": "categories_grid",
+      "title": "تسوق المجموعات",
+      "titleEn": "Shop collections",
+      "limit": 6
+    },
+    {
+      "kind": "products",
+      "title": "اختيارنا ليك",
+      "titleEn": "Our picks",
+      "source": "featured",
+      "limit": 8,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    },
+    {
+      "kind": "products",
+      "title": "تخفيضات",
+      "titleEn": "Sale",
+      "source": "offers",
+      "limit": 8,
+      "buttonText": "كل التخفيضات",
+      "buttonTextEn": "All sale items"
+    }
+  ]
+}

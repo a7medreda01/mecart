@@ -1,0 +1,78 @@
+{
+  "sections": [
+    {
+      "kind": "hero",
+      "eyebrow": "طازة من المطبخ",
+      "eyebrowEn": "Fresh from our kitchen",
+      "buttonText": "اطلب دلوقتي",
+      "buttonTextEn": "Order now"
+    },
+    {
+      "kind": "categories",
+      "title": "المنيو",
+      "titleEn": "Our menu",
+      "limit": 12
+    },
+    {
+      "kind": "products",
+      "title": "الأكثر طلبًا",
+      "titleEn": "Most ordered",
+      "source": "bestsellers",
+      "limit": 8,
+      "buttonText": "المنيو كامل",
+      "buttonTextEn": "Full menu"
+    },
+    {
+      "kind": "products",
+      "title": "عروض ووجبات التوفير",
+      "titleEn": "Deals and combos",
+      "source": "offers",
+      "limit": 8,
+      "buttonText": "كل العروض",
+      "buttonTextEn": "All deals"
+    },
+    {
+      "kind": "features",
+      "title": "طلبك يوصلك إزاي",
+      "titleEn": "How ordering works",
+      "items": [
+        {
+          "title": "اختار من المنيو",
+          "titleEn": "Pick your meal",
+          "text": "وضيف ملاحظاتك على الصنف",
+          "textEn": "Add your notes to any item",
+          "icon": "bi-journal-text",
+          "imageUrl": "",
+          "link": "/menu"
+        },
+        {
+          "title": "أكد طلبك",
+          "titleEn": "Confirm the order",
+          "text": "بالطريقة المتاحة في المطعم",
+          "textEn": "Using the available options",
+          "icon": "bi-check2-circle",
+          "imageUrl": "",
+          "link": "/menu"
+        },
+        {
+          "title": "تابع طلبك",
+          "titleEn": "Follow it",
+          "text": "حالة الطلب من حسابك",
+          "textEn": "Order status in your account",
+          "icon": "bi-clock-history",
+          "imageUrl": "",
+          "link": "/account"
+        }
+      ]
+    },
+    {
+      "kind": "products",
+      "title": "جديد في المنيو",
+      "titleEn": "New on the menu",
+      "source": "latest",
+      "limit": 8,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    }
+  ]
+}

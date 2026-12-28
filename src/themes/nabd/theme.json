@@ -1,0 +1,42 @@
+{
+  "id": "nabd",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "نبض",
+    "en": "Nabd"
+  },
+  "description": {
+    "ar": "للإلكترونيات: هيدر داكن وشبكة دقيقة وصور المنتج كاملة على خلفية بيضاء.",
+    "en": "For electronics: dark header, precise grid and full product photos on white."
+  },
+  "categories": [
+    "electronics",
+    "mobile"
+  ],
+  "icon": "bi-cpu",
+  "preset": {
+    "primaryColor": "#1d4ed8",
+    "secondaryColor": "#0f172a",
+    "accentColor": "#06b6d4",
+    "surfaceColor": "#eef1f6",
+    "cardBgColor": "#ffffff",
+    "borderColor": "#dbe1ea",
+    "navbarBgColor": "#0f172a",
+    "navbarTextColor": "#f1f5f9",
+    "footerBgColor": "#0b1120",
+    "footerTextColor": "#cbd5e1",
+    "btnPrimaryBg": "#1d4ed8",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "Readex Pro",
+    "borderRadius": "12px",
+    "buttonBorderRadius": "8px",
+    "productCardBorderRadius": "12px",
+    "searchBorderRadius": "8px",
+    "cardShadowStyle": "none"
+  }
+}

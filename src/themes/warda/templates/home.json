@@ -1,0 +1,78 @@
+{
+  "sections": [
+    {
+      "kind": "hero",
+      "eyebrow": "عناية تليق بيكي",
+      "eyebrowEn": "Care made for you",
+      "buttonText": "اكتشفي الجديد",
+      "buttonTextEn": "Discover what is new"
+    },
+    {
+      "kind": "categories",
+      "title": "تسوقي حسب القسم",
+      "titleEn": "Shop by category",
+      "limit": 12
+    },
+    {
+      "kind": "products",
+      "title": "وصل حديثًا",
+      "titleEn": "New in",
+      "source": "latest",
+      "limit": 8,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    },
+    {
+      "kind": "products",
+      "title": "عروض الدلال",
+      "titleEn": "Treat yourself deals",
+      "source": "offers",
+      "limit": 8,
+      "buttonText": "كل العروض",
+      "buttonTextEn": "All deals"
+    },
+    {
+      "kind": "features",
+      "title": "ليه من عندنا",
+      "titleEn": "Why shop here",
+      "items": [
+        {
+          "title": "اختاري على مهلك",
+          "titleEn": "Take your time",
+          "text": "تفاصيل كل منتج قدامك",
+          "textEn": "Every product detail in one place",
+          "icon": "bi-stars",
+          "imageUrl": "",
+          "link": "/menu"
+        },
+        {
+          "title": "احفظي المفضلة",
+          "titleEn": "Save favorites",
+          "text": "وارجعي لها في أي وقت",
+          "textEn": "Come back to them any time",
+          "icon": "bi-heart",
+          "imageUrl": "",
+          "link": "/account"
+        },
+        {
+          "title": "تابعي طلبك",
+          "titleEn": "Follow your order",
+          "text": "من حسابك",
+          "textEn": "From your account",
+          "icon": "bi-box-seam",
+          "imageUrl": "",
+          "link": "/account"
+        }
+      ]
+    },
+    {
+      "kind": "products",
+      "title": "اختياراتنا",
+      "titleEn": "Our picks",
+      "source": "featured",
+      "limit": 8,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    }
+  ]
+}

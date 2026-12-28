@@ -1,0 +1,42 @@
+{
+  "id": "warda",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "وردة",
+    "en": "Warda"
+  },
+  "description": {
+    "ar": "للتجميل والعطور: ألوان ناعمة وحواف دائرية وكروت متمركزة بزرار إضافة كامل.",
+    "en": "For beauty and fragrance: soft colors, rounded shapes and centered cards with a full-width add button."
+  },
+  "categories": [
+    "beauty",
+    "cosmetics"
+  ],
+  "icon": "bi-flower1",
+  "preset": {
+    "primaryColor": "#a83e63",
+    "secondaryColor": "#5c2038",
+    "accentColor": "#d9a07c",
+    "surfaceColor": "#fcf5f6",
+    "cardBgColor": "#ffffff",
+    "borderColor": "#f1dde2",
+    "navbarBgColor": "#ffffff",
+    "navbarTextColor": "#4a1f30",
+    "footerBgColor": "#3d1826",
+    "footerTextColor": "#f6e3e8",
+    "btnPrimaryBg": "#a83e63",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "Almarai",
+    "borderRadius": "26px",
+    "buttonBorderRadius": "999px",
+    "productCardBorderRadius": "22px",
+    "searchBorderRadius": "999px",
+    "cardShadowStyle": "soft"
+  }
+}

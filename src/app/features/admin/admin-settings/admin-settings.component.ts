@@ -1,4 +1,6 @@
-import { defaultStoreLayout, newHomeSection } from '../../../core/models/store-layout';
+import { HomeSection, defaultStoreLayout, newHomeSection } from '../../../core/models/store-layout';
+import { ThemeRuntimeService } from '../../../core/services/theme-runtime.service';
+import type { ThemeAssets } from '../../../../themes/_sdk/theme.types';
 import { StoreLayoutEditorComponent } from './store-layout-editor.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { CommerceService } from '../../../core/services/commerce.service';
@@ -28,11 +30,19 @@ import { PhoneInputComponent } from '../../../shared/components/phone-input/phon
   styleUrl: './admin-settings.component.scss'
 })
 export class AdminSettingsComponent implements OnInit, OnDestroy {
-  readonly homeThemeOptions = [
+  private readonly themeRuntime = inject(ThemeRuntimeService);
+  private readonly themeCdr = inject(ChangeDetectorRef);
+  private themeRequest = 0;
+  private readonly originalLayouts = [
     { id: 'classic' as const, name: 'الشكل العادي', description: 'واجهة المتجر الحالية بتوازنها البسيط.', icon: 'bi bi-layout-text-window-reverse' },
     { id: 'cards' as const, name: 'شكل الكروت', description: 'أقسام ومنتجات داخل بطاقات بارزة.', icon: 'bi bi-grid-1x2' },
     { id: 'editorial' as const, name: 'مجلة تحريرية', description: 'للعلامات والمجموعات: قصة مصورة ومساحات عرض واسعة.', icon: 'bi bi-journal-richtext' },
     { id: 'discovery' as const, name: 'لوحة اكتشاف', description: 'للمتاجر المتنوعة: بحث سريع وأقسام وعروض واكتشاف منتجات.', icon: 'bi bi-compass' }
+  ];
+
+  readonly homeThemeOptions = [
+    ...this.themeRuntime.themes.map(({ manifest }) => ({ id: manifest.id, name: manifest.name.ar, description: manifest.description.ar, icon: `bi ${manifest.icon}` })),
+    ...this.originalLayouts,
   ];
 
   readonly themeBannerPresets: Record<string, {
@@ -930,32 +940,76 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   get selectedHomeThemeName() { return this.homeThemeOptions.find(t => t.id === (this.layoutOptions.homeTheme || 'classic'))?.name || ''; }
   getThemeLabel(themeId?: string): string { return this.homeThemeOptions.find(t => t.id === (themeId || 'classic'))?.name || 'الشكل العادي'; }
 
-  selectHomeTheme(theme: 'classic' | 'cards' | 'editorial' | 'discovery') {
+  async selectHomeTheme(theme: string) {
     const layout = this.layoutOptions;
     const previous = layout.homeTheme || 'classic';
+    const needsSections = !this.isClassicLayout(theme);
     if (previous === theme && layout.sections.length) {
-      if (theme === 'editorial' || theme === 'discovery') layout.useCustomHome = true;
+      if (needsSections) layout.useCustomHome = true;
       return;
     }
+
+    // A packaged theme is a lazy chunk: load it before touching the layout.
+    let packaged: ThemeAssets | null = null;
+    if (this.themeRuntime.find(theme) && !layout.homeProfiles?.[theme]) {
+      const request = ++this.themeRequest;
+      try { packaged = await this.themeRuntime.load(theme); }
+      catch { this.toast.error('تعذر تحميل الثيم، حاول مرة أخرى.'); return; }
+      if (request !== this.themeRequest || layout !== this.layoutOptions) return;
+    } else {
+      this.themeRequest++;
+    }
+
     layout.homeProfiles ??= {};
     if (previous !== theme) layout.homeProfiles[previous] = structuredClone({useCustomHome: layout.useCustomHome, sections: layout.sections});
     const saved = layout.homeProfiles[theme];
     if (saved) {
       layout.useCustomHome = saved.useCustomHome;
       layout.sections = structuredClone(saved.sections);
+    } else if (packaged) {
+      layout.sections = this.sectionsFromTemplate(packaged);
     } else if (theme === 'editorial' || theme === 'discovery') {
       const hero = newHomeSection('hero'); hero.title = this.settings()!.restaurantName; hero.subtitle = this.settings()!.description; hero.imageUrl = this.settings()!.heroBannerDesktopUrl; hero.mobileImageUrl = this.settings()!.heroBannerMobileUrl;
       const categories = newHomeSection('categories');
       const products = newHomeSection('products'); products.title = theme === 'editorial' ? 'اختياراتنا لك' : 'اكتشف الجديد'; products.source = 'latest';
       const banner = newHomeSection('banner'); banner.title = theme === 'editorial' ? 'قصة مجموعتنا' : 'اختيارات تستحق التجربة';
       layout.sections = theme === 'editorial' ? [hero, products, banner, categories] : [categories, hero, products, banner];
-      layout.useCustomHome = true;
     } else { layout.sections = []; layout.useCustomHome = false; }
     delete layout.homeProfiles[theme];
-    if (theme === 'editorial' || theme === 'discovery') layout.useCustomHome = true;
+    if (needsSections) layout.useCustomHome = true;
     layout.homeTheme = theme;
     this.onColorChange();
+    // Zoneless app: the await above runs outside the click handler, so mark the view dirty.
+    this.themeCdr.markForCheck();
   }
+
+  private isClassicLayout(theme: string) { return theme === 'classic' || theme === 'cards'; }
+
+  private sectionsFromTemplate(assets: ThemeAssets): HomeSection[] {
+    const store = this.settings()!;
+    return assets.home.map(template => {
+      const section: HomeSection = { ...newHomeSection(template.kind), ...structuredClone(template) };
+      // A theme ships no store content: an untitled hero takes the store identity.
+      if (template.kind === 'hero') {
+        section.title = template.title || store.restaurantName;
+        section.subtitle = template.subtitle || store.description;
+        section.imageUrl = template.imageUrl || store.heroBannerDesktopUrl || '';
+        section.mobileImageUrl = template.mobileImageUrl || store.heroBannerMobileUrl || '';
+      }
+      return section;
+    });
+  }
+
+  /** Copies the theme's suggested colors, font and shapes into the store identity (saved with the form). */
+  applyThemeStyle() {
+    const preset = this.themeRuntime.find(this.layoutOptions.homeTheme)?.manifest.preset;
+    if (!preset) return;
+    this.settings.update(s => s ? { ...s, ...preset } : s);
+    this.onColorChange();
+    this.toast.success('تم تطبيق ألوان وأشكال الثيم. راجعها ثم احفظ.');
+  }
+
+  get hasThemeStyle() { return !!this.themeRuntime.find(this.layoutOptions.homeTheme); }
 
   onHomeSearchToggle(enabled: boolean) {
     this.layoutOptions.showHomeSearch = enabled;

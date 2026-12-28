@@ -71,7 +71,7 @@
 
       <div class="d-flex flex-wrap gap-3 mb-3">
         <label class="check">
-          <input type="checkbox" [disabled]="layout.homeTheme === 'editorial' || layout.homeTheme === 'discovery'" [(ngModel)]="layout.useCustomHome" (ngModelChange)="changed()">
+          <input type="checkbox" [disabled]="!!layout.homeTheme && layout.homeTheme !== 'classic' && layout.homeTheme !== 'cards'" [(ngModel)]="layout.useCustomHome" (ngModelChange)="changed()">
           <strong>استخدام السكشنات المخصصة بدل ترتيب الرئيسية الافتراضي</strong>
         </label>
         <label class="check">

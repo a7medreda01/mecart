@@ -119,7 +119,8 @@ export interface StoreLayout {
     useBrandColors?: boolean;
     homeProfiles?: Record<string, { useCustomHome: boolean; sections: HomeSection[] }>;
     /** Presentation is deliberately separate from homepage section configuration. */
-    homeTheme?: 'classic' | 'cards' | 'editorial' | 'discovery';
+    /** One of the four original layouts, or the id of a packaged theme in src/themes. */
+    homeTheme?: string;
     showCustomerServicePhone?: boolean;
     showHomeSearch?: boolean;
     showMobileBottomNav?: boolean;

@@ -1,0 +1,19 @@
+{
+  "sections": [
+    { "kind": "categories", "title": "تسوق حسب القسم", "titleEn": "Shop by category", "limit": 12 },
+    { "kind": "hero", "eyebrow": "طلبك لحد باب البيت", "eyebrowEn": "Delivered to your door", "buttonText": "ابدأ التسوق", "buttonTextEn": "Start shopping" },
+    { "kind": "products", "title": "عروض النهارده", "titleEn": "Today's deals", "source": "offers", "limit": 12, "buttonText": "كل العروض", "buttonTextEn": "All deals" },
+    {
+      "kind": "features",
+      "title": "ليه تشتري مننا",
+      "titleEn": "Why shop with us",
+      "items": [
+        { "title": "توصيل سريع", "titleEn": "Fast delivery", "text": "في المواعيد المتاحة لمنطقتك", "textEn": "Within your area's time slots", "icon": "bi-truck", "imageUrl": "", "link": "/menu" },
+        { "title": "الدفع بالطريقة المناسبة", "titleEn": "Pay your way", "text": "طرق الدفع المتاحة في المتجر", "textEn": "The store's payment options", "icon": "bi-wallet2", "imageUrl": "", "link": "/menu" },
+        { "title": "تابع طلبك", "titleEn": "Track your order", "text": "حالة الطلب من حسابك", "textEn": "Order status in your account", "icon": "bi-box-seam", "imageUrl": "", "link": "/account" }
+      ]
+    },
+    { "kind": "products", "title": "وصل حديثًا", "titleEn": "New arrivals", "source": "latest", "limit": 12, "buttonText": "عرض الكل", "buttonTextEn": "View all" },
+    { "kind": "products", "title": "الأكثر طلبًا", "titleEn": "Best sellers", "source": "bestsellers", "limit": 12, "buttonText": "عرض الكل", "buttonTextEn": "View all" }
+  ]
+}

@@ -1,0 +1,126 @@
+/* Warda: beauty. Soft, rounded and centered. */
+[data-theme="warda"] .storefront-wrapper .main-header {
+  border-bottom: 1px solid var(--border-color, #f1dde2);
+  box-shadow: none;
+}
+
+[data-theme="warda"] .storefront-wrapper .home-builder :is(.collection, .content-section) {
+  margin-block: 0 36px;
+}
+
+[data-theme="warda"] .storefront-wrapper .home-builder :is(.collection, .content-section) > header {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-block-end: 18px;
+  text-align: center;
+}
+
+[data-theme="warda"] .storefront-wrapper .home-builder :is(.collection, .content-section) h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.4vw, 1.7rem);
+  font-weight: 700;
+  color: var(--secondary-color, #5c2038);
+}
+
+[data-theme="warda"] .storefront-wrapper .items-grid.categories {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+[data-theme="warda"] .storefront-wrapper .items-grid.categories .info-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 108px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme="warda"] .storefront-wrapper .items-grid.categories .info-card img {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: 1;
+  padding: 4px;
+  object-fit: cover;
+  border: 2px solid var(--accent-color, #d9a07c);
+  border-radius: 50%;
+  background: var(--card-bg, #fff);
+}
+
+[data-theme="warda"] .storefront-wrapper .items-grid.categories .info-card h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+[data-theme="warda"] .storefront-wrapper :is(.home-builder .collection-grid, .products-grid) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card {
+  --product-image-fit: contain;
+  --product-image-padding: 10px;
+  --product-image-radius: 16px;
+  text-align: center;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .card-body {
+  padding: 8px 14px 14px;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .product-name {
+  text-align: center;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .pricing-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .current-price {
+  justify-content: center;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .btn-cart-square {
+  width: 100%;
+  height: 38px;
+  transform: none;
+  border-radius: 999px;
+}
+
+[data-theme="warda"] .storefront-wrapper .product-card .card-qty-stepper {
+  justify-self: center;
+}
+
+@media (max-width: 900px) {
+  [data-theme="warda"] .storefront-wrapper :is(.home-builder .collection-grid, .products-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  [data-theme="warda"] .storefront-wrapper .items-grid.categories {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 12px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  [data-theme="warda"] .storefront-wrapper .items-grid.categories .info-card {
+    flex: 0 0 84px;
+    width: 84px;
+  }
+
+  [data-theme="warda"] .storefront-wrapper .items-grid.categories .info-card img {
+    width: 76px;
+    height: 76px;
+  }
+}

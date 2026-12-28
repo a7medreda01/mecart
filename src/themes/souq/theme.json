@@ -1,0 +1,33 @@
+{
+  "id": "souq",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "name": { "ar": "سوق", "en": "Souq" },
+  "description": {
+    "ar": "للسوبرماركت والبقالة: أقسام سريعة وعروض وشبكة منتجات كثيفة.",
+    "en": "For supermarkets and grocery: fast category rail, deals and a dense product grid."
+  },
+  "author": { "name": "RunX", "url": "https://mecart.app" },
+  "categories": ["supermarket", "grocery"],
+  "icon": "bi-basket2",
+  "preset": {
+    "primaryColor": "#0f7a4a",
+    "secondaryColor": "#14532d",
+    "accentColor": "#f59e0b",
+    "surfaceColor": "#f4f6f3",
+    "cardBgColor": "#ffffff",
+    "borderColor": "#e3e8e1",
+    "navbarBgColor": "#ffffff",
+    "navbarTextColor": "#17291f",
+    "footerBgColor": "#0d2b1d",
+    "footerTextColor": "#d7e6dc",
+    "btnPrimaryBg": "#0f7a4a",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "Cairo",
+    "borderRadius": "14px",
+    "buttonBorderRadius": "10px",
+    "productCardBorderRadius": "12px",
+    "searchBorderRadius": "12px",
+    "cardShadowStyle": "none"
+  }
+}

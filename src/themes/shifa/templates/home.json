@@ -1,0 +1,78 @@
+{
+  "sections": [
+    {
+      "kind": "features",
+      "title": "خدمتنا ليك",
+      "titleEn": "How we serve you",
+      "items": [
+        {
+          "title": "توصيل للبيت",
+          "titleEn": "Home delivery",
+          "text": "في المناطق المتاحة",
+          "textEn": "In available areas",
+          "icon": "bi-truck",
+          "imageUrl": "",
+          "link": "/menu"
+        },
+        {
+          "title": "تابع طلبك",
+          "titleEn": "Track your order",
+          "text": "من حسابك في أي وقت",
+          "textEn": "Any time from your account",
+          "icon": "bi-box-seam",
+          "imageUrl": "",
+          "link": "/account"
+        },
+        {
+          "title": "دوّر بسرعة",
+          "titleEn": "Find it fast",
+          "text": "بالاسم أو بالقسم",
+          "textEn": "By name or category",
+          "icon": "bi-search",
+          "imageUrl": "",
+          "link": "/menu"
+        }
+      ]
+    },
+    {
+      "kind": "hero",
+      "eyebrow": "صحتك وعنايتك",
+      "eyebrowEn": "Health and care",
+      "buttonText": "تصفح المنتجات",
+      "buttonTextEn": "Browse products"
+    },
+    {
+      "kind": "categories",
+      "title": "الأقسام",
+      "titleEn": "Categories",
+      "limit": 12
+    },
+    {
+      "kind": "products",
+      "title": "عروض العناية",
+      "titleEn": "Care offers",
+      "source": "offers",
+      "limit": 10,
+      "buttonText": "كل العروض",
+      "buttonTextEn": "All offers"
+    },
+    {
+      "kind": "products",
+      "title": "الأكثر طلبًا",
+      "titleEn": "Best sellers",
+      "source": "bestsellers",
+      "limit": 10,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    },
+    {
+      "kind": "products",
+      "title": "وصل حديثًا",
+      "titleEn": "New arrivals",
+      "source": "latest",
+      "limit": 10,
+      "buttonText": "عرض الكل",
+      "buttonTextEn": "View all"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "sufra",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "سفرة",
+    "en": "Sufra"
+  },
+  "description": {
+    "ar": "للمطاعم والكافيهات: منيو بصور جانبية وأقسام على هيئة أزرار وألوان دافئة.",
+    "en": "For restaurants and cafes: menu rows with side photos, category chips and warm colors."
+  },
+  "categories": [
+    "restaurant",
+    "cafe"
+  ],
+  "icon": "bi-cup-hot",
+  "preset": {
+    "primaryColor": "#a63d1a",
+    "secondaryColor": "#5b2410",
+    "accentColor": "#d99a2b",
+    "surfaceColor": "#faf5ee",
+    "cardBgColor": "#fffdfa",
+    "borderColor": "#ecdfd0",
+    "navbarBgColor": "#fffdfa",
+    "navbarTextColor": "#3b2416",
+    "footerBgColor": "#2e170c",
+    "footerTextColor": "#f1e2d3",
+    "btnPrimaryBg": "#a63d1a",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "Tajawal",
+    "borderRadius": "20px",
+    "buttonBorderRadius": "999px",
+    "productCardBorderRadius": "18px",
+    "searchBorderRadius": "999px",
+    "cardShadowStyle": "soft"
+  }
+}

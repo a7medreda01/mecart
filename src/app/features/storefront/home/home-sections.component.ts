@@ -14,24 +14,7 @@ import { HomeSection } from '../../../core/models/store-layout';
 import { Product } from '../../../core/models/models';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { ProductDetailModalComponent } from '../../../shared/components/product-detail-modal/product-detail-modal.component';
-import { SectionHeroComponent } from './sections/section-hero.component';
-import { SectionClassicHeroComponent } from './sections/section-classic-hero.component';
-import { SectionProductsComponent } from './sections/section-products.component';
-import { SectionBannerComponent } from './sections/section-banner.component';
-import { SectionFeaturesComponent } from './sections/section-features.component';
-import { SectionBrandsComponent } from './sections/section-brands.component';
-import { SectionCategoriesComponent } from './sections/section-categories.component';
-import { SectionProductCarouselComponent } from './sections/section-product-carousel.component';
-import { SectionTestimonialsComponent } from './sections/section-testimonials.component';
-import { SectionHeroSliderComponent } from './sections/section-hero-slider.component';
-import { SectionCategoriesGridComponent } from './sections/section-categories-grid.component';
-import { SectionCountdownComponent } from './sections/section-countdown.component';
-import { SectionNewsletterComponent } from './sections/section-newsletter.component';
-import { SectionStatsComponent } from './sections/section-stats.component';
-import { SectionCtaFullComponent } from './sections/section-cta-full.component';
-import { SectionVideoComponent } from './sections/section-video.component';
-import { SectionVideoCarouselComponent } from './sections/section-video-carousel.component';
-import { SectionMarkdownComponent } from './sections/section-markdown.component';
+import { SectionRendererComponent } from './sections/section-renderer.component';
 
 @Component({
   selector: 'app-home-sections',
@@ -41,12 +24,7 @@ import { SectionMarkdownComponent } from './sections/section-markdown.component'
     HomeSkeletonComponent,
     CommonModule, FormsModule, ImageUrlPipe,
     ProductDetailModalComponent,
-    SectionHeroComponent, SectionClassicHeroComponent, SectionProductsComponent, SectionBannerComponent,
-    SectionFeaturesComponent, SectionBrandsComponent, SectionCategoriesComponent,
-    SectionProductCarouselComponent, SectionTestimonialsComponent,
-    SectionHeroSliderComponent, SectionCategoriesGridComponent,
-    SectionCountdownComponent, SectionNewsletterComponent, SectionStatsComponent,
-    SectionCtaFullComponent, SectionVideoComponent, SectionVideoCarouselComponent, SectionMarkdownComponent
+    SectionRendererComponent
   ],
   templateUrl: './home-sections.component.html',
   styleUrl: './home-sections.component.scss'
@@ -104,6 +82,7 @@ export class HomeSectionsComponent {
   }
 
   ngOnInit() {
+    if (!this.catalog.categories().length) this.catalog.loadCategories().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.load();
   }
 

@@ -1,0 +1,110 @@
+/* Souq: dense grocery layout. Colors and radii come from the store identity variables. */
+
+[data-theme="souq"] .storefront-wrapper .main-header {
+  border-bottom: 3px solid var(--primary-color);
+  box-shadow: none;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder {
+  padding-block: 8px 24px;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder .section-outer-wrap {
+  margin-block-end: 14px;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder :is(.collection, .content-section) {
+  margin-block: 0;
+  padding: 14px;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #e3e8e1);
+  border-radius: var(--radius-box, 14px);
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder :is(.collection, .content-section) > header {
+  margin-block-end: 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 4px solid var(--accent-color, #f59e0b);
+  text-align: start;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder :is(.collection, .content-section) h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder .collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+[data-theme="souq"] .storefront-wrapper .items-grid.categories {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  grid-auto-columns: 86px;
+  justify-content: start;
+  gap: 10px;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+  padding-block-end: 4px;
+}
+
+[data-theme="souq"] .storefront-wrapper .items-grid.categories .info-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  scroll-snap-align: start;
+}
+
+[data-theme="souq"] .storefront-wrapper .items-grid.categories .info-card img {
+  width: 76px;
+  height: 76px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--border-color, #e3e8e1);
+}
+
+[data-theme="souq"] .storefront-wrapper .items-grid.categories .info-card h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder .promo.hero {
+  min-height: 190px;
+  margin: 0;
+}
+
+[data-theme="souq"] .storefront-wrapper .home-builder .promo-copy h2 {
+  font-size: clamp(1.3rem, 3vw, 2rem);
+}
+
+[data-theme="souq"] .storefront-wrapper .product-card .btn-cart-square {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+}
+
+@media (max-width: 575px) {
+  [data-theme="souq"] .storefront-wrapper .home-builder .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-theme="souq"] .storefront-wrapper .home-builder :is(.collection, .content-section) {
+    padding: 10px;
+  }
+}

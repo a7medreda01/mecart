@@ -14,59 +14,7 @@
   @if(error()){<div class="home-error" role="alert">{{ language.text('تعذر تحميل الرئيسية.', 'Could not load the homepage.') }} <button type="button" (click)="load()">{{ language.text('إعادة المحاولة', 'Try again') }}</button></div>}
   @for(row of sections(); track row.config.id){
     @let s = row.config;
-    @switch (s.kind) {
-      @case ('hero') {
-        <app-section-hero [s]="s" [settings]="settings.settings()"></app-section-hero>
-      }
-      @case ('products') {
-        <app-section-products [s]="s" [settings]="settings.settings()" [products]="row.products" (selectProduct)="open($event)"></app-section-products>
-      }
-      @case ('banner') {
-        <app-section-banner [s]="s" [settings]="settings.settings()" [products]="row.products" (selectProduct)="open($event)"></app-section-banner>
-      }
-      @case ('features') {
-        <app-section-features [s]="s" [settings]="settings.settings()"></app-section-features>
-      }
-      @case ('brands') {
-        <app-section-brands [s]="s" [settings]="settings.settings()"></app-section-brands>
-      }
-      @case ('categories') {
-        <app-section-categories [s]="s" [settings]="settings.settings()"></app-section-categories>
-      }
-      @case ('product_carousel') {
-        <app-section-product-carousel [s]="s" [settings]="settings.settings()" [products]="row.products" (selectProduct)="open($event)"></app-section-product-carousel>
-      }
-      @case ('testimonials') {
-        <app-section-testimonials [s]="s" [settings]="settings.settings()"></app-section-testimonials>
-      }
-      @case ('hero_slider') {
-        <app-section-hero-slider [s]="s" [settings]="settings.settings()"></app-section-hero-slider>
-      }
-      @case ('categories_grid') {
-        <app-section-categories-grid [s]="s" [settings]="settings.settings()"></app-section-categories-grid>
-      }
-      @case ('countdown') {
-        <app-section-countdown [s]="s" [settings]="settings.settings()"></app-section-countdown>
-      }
-      @case ('newsletter') {
-        <app-section-newsletter [s]="s" [settings]="settings.settings()"></app-section-newsletter>
-      }
-      @case ('stats') {
-        <app-section-stats [s]="s" [settings]="settings.settings()"></app-section-stats>
-      }
-      @case ('cta_full') {
-        <app-section-cta-full [s]="s" [settings]="settings.settings()"></app-section-cta-full>
-      }
-      @case ('video_carousel') {
-        <app-section-video-carousel [s]="s" [settings]="settings.settings()"></app-section-video-carousel>
-      }
-      @case ('video') {
-        <app-section-video [s]="s" [settings]="settings.settings()"></app-section-video>
-      }
-      @case ('markdown') {
-        <app-section-markdown [s]="s" [settings]="settings.settings()"></app-section-markdown>
-      }
-    }
+    <app-section-renderer [s]="s" [settings]="settings.settings()" [products]="row.products" (selectProduct)="open($event)" />
   }
   @if(loadingProduct()){<div class="product-opening" role="status">جاري تحميل تفاصيل المنتج...</div>}
   @if(selected()){<app-product-detail-modal [product]="selected()!" (closeModal)="selected.set(null)"></app-product-detail-modal>}

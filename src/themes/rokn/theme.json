@@ -1,0 +1,42 @@
+{
+  "id": "rokn",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "ركن",
+    "en": "Rokn"
+  },
+  "description": {
+    "ar": "للأثاث والديكور: مساحات واسعة وصور أفقية كبيرة وألوان طبيعية هادئة.",
+    "en": "For furniture and decor: generous space, large landscape photos and quiet natural colors."
+  },
+  "categories": [
+    "furniture",
+    "home"
+  ],
+  "icon": "bi-lamp",
+  "preset": {
+    "primaryColor": "#4f5d43",
+    "secondaryColor": "#2f3829",
+    "accentColor": "#b08455",
+    "surfaceColor": "#f5f2ec",
+    "cardBgColor": "#ffffff",
+    "borderColor": "#e4ded3",
+    "navbarBgColor": "#f5f2ec",
+    "navbarTextColor": "#2f3829",
+    "footerBgColor": "#2f3829",
+    "footerTextColor": "#e8e4d8",
+    "btnPrimaryBg": "#4f5d43",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "Alexandria",
+    "borderRadius": "6px",
+    "buttonBorderRadius": "4px",
+    "productCardBorderRadius": "6px",
+    "searchBorderRadius": "4px",
+    "cardShadowStyle": "none"
+  }
+}

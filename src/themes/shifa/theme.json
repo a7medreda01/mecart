@@ -1,0 +1,42 @@
+{
+  "id": "shifa",
+  "version": "1.0.0",
+  "engine": "^1.0",
+  "author": {
+    "name": "RunX",
+    "url": "https://mecart.app"
+  },
+  "name": {
+    "ar": "شفا",
+    "en": "Shifa"
+  },
+  "description": {
+    "ar": "للصيدليات ومنتجات العناية: تصميم هادئ وواضح بكروت محددة وصور كاملة.",
+    "en": "For pharmacies and care products: calm, clear layout with outlined cards and uncropped photos."
+  },
+  "categories": [
+    "pharmacy",
+    "health"
+  ],
+  "icon": "bi-heart-pulse",
+  "preset": {
+    "primaryColor": "#0b6e83",
+    "secondaryColor": "#0a3d4a",
+    "accentColor": "#2fae8f",
+    "surfaceColor": "#f3f8f9",
+    "cardBgColor": "#ffffff",
+    "borderColor": "#d6e6ea",
+    "navbarBgColor": "#ffffff",
+    "navbarTextColor": "#0a3d4a",
+    "footerBgColor": "#0a2f39",
+    "footerTextColor": "#d5e9ed",
+    "btnPrimaryBg": "#0b6e83",
+    "btnPrimaryText": "#ffffff",
+    "fontFamily": "IBM Plex Sans Arabic",
+    "borderRadius": "10px",
+    "buttonBorderRadius": "8px",
+    "productCardBorderRadius": "10px",
+    "searchBorderRadius": "8px",
+    "cardShadowStyle": "none"
+  }
+}

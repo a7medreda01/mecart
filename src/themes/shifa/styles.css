@@ -1,0 +1,134 @@
+/* Shifa: calm pharmacy layout. Outlined cards, uncropped packaging photos. */
+[data-theme="shifa"] .storefront-wrapper .main-header {
+  border-top: 4px solid var(--primary-color);
+  border-bottom: 1px solid var(--border-color, #d6e6ea);
+  box-shadow: none;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder :is(.collection, .content-section) {
+  margin-block: 0 22px;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder :is(.collection, .content-section) > header {
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--border-color, #d6e6ea);
+  text-align: start;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder :is(.collection, .content-section) h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .content-section:has(.items-grid:not(.categories)) > header {
+  display: none;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) .info-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: center;
+  column-gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #d6e6ea);
+  border-radius: var(--radius-box, 10px);
+  background: var(--card-bg, #fff);
+  box-shadow: none;
+  text-align: start;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) .info-card i {
+  grid-row: span 2;
+  align-self: center;
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--primary-color);
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) .info-card :is(h3, p) {
+  margin: 0;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) .info-card h3 {
+  font-size: 0.95rem;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) .info-card p {
+  font-size: 0.8rem;
+}
+
+[data-theme="shifa"] .storefront-wrapper .items-grid.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+[data-theme="shifa"] .storefront-wrapper .items-grid.categories .info-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border: 1px solid var(--border-color, #d6e6ea);
+  border-radius: var(--radius-box, 10px);
+  background: var(--card-bg, #fff);
+  box-shadow: none;
+}
+
+[data-theme="shifa"] .storefront-wrapper .items-grid.categories .info-card img {
+  width: 64px;
+  height: 64px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+[data-theme="shifa"] .storefront-wrapper .items-grid.categories .info-card h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+[data-theme="shifa"] .storefront-wrapper .home-builder .collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+[data-theme="shifa"] .storefront-wrapper .product-card {
+  --product-image-fit: contain;
+  --product-image-padding: 10px;
+  --product-image-radius: 6px;
+}
+
+[data-theme="shifa"] .storefront-wrapper .product-card .card-media {
+  border-block-end: 1px solid var(--border-color, #d6e6ea);
+}
+
+[data-theme="shifa"] .storefront-wrapper .product-card .btn-cart-square {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+@media (max-width: 700px) {
+  [data-theme="shifa"] .storefront-wrapper .home-builder .items-grid:not(.categories) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-theme="shifa"] .storefront-wrapper .items-grid.categories {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  [data-theme="shifa"] .storefront-wrapper .home-builder .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
