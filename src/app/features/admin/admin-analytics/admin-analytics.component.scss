@@ -32,17 +32,12 @@
 .donut {
   position: relative;
   flex: none;
-  width: 190px;
+  width: 220px;
   aspect-ratio: 1;
 
   svg { width: 100%; height: 100%; overflow: visible; }
 
-  path {
-    fill: color-mix(in srgb, var(--c) 14%, #ffffff);
-    stroke: var(--c);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-  }
+  path { stroke-width: 7; stroke-linejoin: round; }
 }
 
 .donut-mid {
@@ -59,14 +54,13 @@
 .key {
   flex: none;
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  border: 1.5px solid var(--c, var(--al-brand));
-  background: color-mix(in srgb, var(--c, var(--al-brand)) 14%, #ffffff);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c, var(--al-brand));
 
-  &.hatch { border-color: var(--al-line-2); background: var(--al-hatch); }
-  &.solid { background: var(--al-brand); }
+  &.hatch { background: var(--al-brand-e); }
+  &.solid { background: var(--al-grad); }
 }
 
 .legend {
@@ -160,20 +154,18 @@
   position: relative;
   width: min(100%, 34px);
   min-height: 4px;
-  border: 1px solid var(--al-line);
-  border-bottom: 0;
-  border-radius: 7px 7px 0 0;
-  background: var(--al-hatch), #f9f9fb;
+  border-radius: 10px;
+  background: var(--al-hatch);
 }
 
 .day-orders {
   position: absolute;
-  inset-inline: -1px;
+  inset-inline: 0;
   bottom: 0;
   min-height: 4px;
   max-height: 100%;
-  border-radius: 3px 3px 0 0;
-  background: var(--al-brand);
+  border-radius: 10px;
+  background: var(--al-grad);
 }
 
 .day-val {
@@ -186,9 +178,10 @@
 }
 
 .day.now {
-  .day-bar { background: var(--al-brand-s); border: 1.5px solid var(--al-brand); border-bottom: 0; }
-  .day-orders { inset-inline: -1.5px; }
-  .day-val, .day-name { color: var(--al-ink); font-weight: 600; }
+  .day-bar { background: var(--al-brand-e); }
+  .day-orders { box-shadow: var(--al-glow); }
+  .day-name, .day-num { color: var(--al-ink); font-weight: 600; }
+  .day-val { color: var(--al-brand-t); font-weight: 700; }
 }
 
 .day-name { display: block; margin-top: 8px; font-size: 0.7rem; color: var(--al-muted); white-space: nowrap; }
@@ -207,11 +200,10 @@
   height: 44px;
 
   i {
-    border: 1px solid var(--al-line);
-    border-radius: 9px;
-    background: var(--al-hatch), #f9f9fb;
+    border-radius: 14px;
+    background: var(--al-hatch);
 
-    &.on { background: var(--al-brand-s); border: 1.5px solid var(--al-brand); }
+    &.on { background: var(--al-grad); }
   }
 }
 

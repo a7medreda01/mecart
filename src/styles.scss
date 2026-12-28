@@ -1080,9 +1080,9 @@ body:has(.ui-modal-backdrop) {
   .config-card,
   .test-card {
     background: var(--al-surface);
-    border: 1px solid var(--al-line) !important;
+    border: 0 !important;
     border-radius: var(--al-r-card) !important;
-    box-shadow: var(--al-shadow) !important;
+    box-shadow: var(--al-lift) !important;
   }
 
   /* 3) Unified Tables & RTL Select Arrows */

@@ -29,7 +29,7 @@
 .btn-logout { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; background: none; font-size: 13px; color: var(--al-muted); text-align: start; cursor: pointer; border-radius: 999px; }
 .btn-logout:hover { background: var(--al-bad-s); color: var(--al-bad); }
 .admin-main { margin-right: 248px; width: calc(100% - 248px); min-width: 0; }
-.admin-topbar { min-height: 66px; padding: 12px 28px; display: flex; justify-content: space-between; align-items: center; gap: 14px; background: rgba(255, 255, 255, 0.94); border-bottom: 1px solid var(--al-line-soft); position: sticky; top: 0; z-index: 1020; backdrop-filter: blur(12px); }
+.admin-topbar { min-height: 66px; padding: 12px 28px; display: flex; justify-content: space-between; align-items: center; gap: 14px; background: color-mix(in srgb, var(--al-bg) 88%, transparent); position: sticky; top: 0; z-index: 1020; backdrop-filter: blur(12px); }
 .topbar-context { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topbar-user { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .breadcrumb-root { color: var(--al-subtle); font-size: 13px; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }.breadcrumb-current { font-size: 14px; font-weight: 800; color: var(--al-ink); white-space: nowrap; }.breadcrumb-separator { font-size: 11px; color: var(--al-line-2); }
@@ -586,7 +586,7 @@
   padding: 0 18px;
   border-radius: 999px;
   border: 0;
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   font-weight: 700;
   font-size: 13.5px;
@@ -599,4 +599,27 @@
     opacity: 0.65;
     cursor: not-allowed;
   }
+}
+
+/* الشريط العلوي: دواير بيضا على خلفية الصفحة */
+.topbar-user { gap: 8px; }
+
+.btn-order-alert-toggle,
+.btn-store-link,
+.btn-mobile-nav-toggle {
+  width: 42px;
+  height: 42px;
+  background: var(--al-surface);
+  box-shadow: var(--al-lift);
+
+  &:hover { background: var(--al-brand-s); color: var(--al-brand-t); }
+}
+
+@media (max-width: 900px) {
+  .breadcrumb-current { font-size: 19px; font-weight: 700; }
+}
+
+@media (max-width: 600px) {
+  .btn-order-alert-toggle { width: 42px; height: 42px; }
+  .breadcrumb-current { max-width: 48vw; }
 }

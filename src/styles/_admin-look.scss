@@ -3,69 +3,80 @@
 // المتغيرات --al-* اسمها خاص باللوحة، فمفيش حاجة منها بتأثر على واجهة المتجر.
 
 :root {
-  --al-brand: #0a3d62;
+  --al-brand: #1a72b4;
+  --al-brand-l: #2489d6;
   --al-on-brand: #ffffff;
-  --al-brand-t: #0a3d62;
+  --al-brand-t: #1a72b4;
 }
 
 :root,
 .platform-workspace,
 .platform-login {
   // درجات لون المتجر
-  --al-brand-h: color-mix(in srgb, var(--al-brand) 88%, #000000);
-  --al-brand-s: color-mix(in srgb, var(--al-brand) 8%, #ffffff);
-  --al-brand-e: color-mix(in srgb, var(--al-brand) 24%, #ffffff);
-  --al-ring: color-mix(in srgb, var(--al-brand) 16%, transparent);
+  --al-brand-h: color-mix(in srgb, var(--al-brand) 90%, #000000);
+  --al-brand-s: color-mix(in srgb, var(--al-brand) 9%, #ffffff);
+  --al-brand-e: color-mix(in srgb, var(--al-brand) 22%, #ffffff);
+  --al-ring: color-mix(in srgb, var(--al-brand) 18%, transparent);
+  --al-grad: linear-gradient(180deg, var(--al-brand-l), var(--al-brand));
+  --al-glow: 0 8px 18px -6px color-mix(in srgb, var(--al-brand) 55%, transparent);
+
+  // ألوان الشارتات والكروت الملونة
+  --al-a1: #5b78ee;
+  --al-a2: #a55fd8;
+  --al-a3: #f29a4e;
+  --al-a4: #35b3c9;
 
   // الخلفيات
-  --al-bg: color-mix(in srgb, var(--al-brand) 1%, #fcfcfd);
+  --al-bg: color-mix(in srgb, var(--al-brand) 2%, #f0f1f6);
   --al-surface: #ffffff;
-  --al-surface-2: #fafafb;
-  --al-track: #f3f3f5;
+  --al-surface-2: #f6f7fa;
+  --al-track: #eff1f6;
 
   // الحدود
-  --al-line-soft: #f0f0f2;
-  --al-line: #ececf0;
-  --al-line-2: #dcdce2;
+  --al-line-soft: #f0f1f5;
+  --al-line: #e8eaf0;
+  --al-line-2: #d8dbe5;
 
   // النصوص
-  --al-ink: #1d1d21;
-  --al-text: #45454d;
-  --al-muted: #6a6a74;
-  --al-subtle: #92929c;
+  --al-ink: #191b24;
+  --al-text: #424655;
+  --al-muted: #666b7a;
+  --al-subtle: #8c91a0;
 
   // الحالات
-  --al-good: #1c7a56;
-  --al-good-s: #e3f4ec;
-  --al-good-e: #c4e5d6;
-  --al-warn: #855c00;
-  --al-warn-s: #fbf2d3;
-  --al-warn-e: #efdfa6;
-  --al-bad: #b3304b;
-  --al-bad-s: #fbe7ea;
-  --al-bad-e: #f2c9d1;
-  --al-info: #3553a8;
-  --al-info-s: #e6ecfb;
-  --al-info-e: #cad6f5;
-  --al-note: #69509c;
-  --al-note-s: #eeeaf7;
-  --al-note-e: #dad1ec;
+  --al-good: #0d7f50;
+  --al-good-s: #e0f7ea;
+  --al-good-e: #c3ebd5;
+  --al-warn: #a35200;
+  --al-warn-s: #fff0dd;
+  --al-warn-e: #ffdcb3;
+  --al-bad: #c62f4b;
+  --al-bad-s: #ffe9ec;
+  --al-bad-e: #fccdd5;
+  --al-info: #3b58d6;
+  --al-info-s: #e9eeff;
+  --al-info-e: #cdd8ff;
+  --al-note: #7a40c2;
+  --al-note-s: #f3ebfd;
+  --al-note-e: #e0cff7;
 
   // الأشكال
-  --al-r-card: 16px;
-  --al-r-btn: 10px;
-  --al-r-chip: 7px;
+  --al-r-card: 20px;
+  --al-r-btn: 12px;
+  --al-r-chip: 8px;
 
   // تخطيط الأعمدة في الشارتات
-  --al-hatch: repeating-linear-gradient(135deg, #dfdfe5 0 1.5px, transparent 1.5px 6px);
+  --al-hatch: linear-gradient(180deg, color-mix(in srgb, var(--al-brand) 12%, #ffffff), color-mix(in srgb, var(--al-brand) 7%, #ffffff));
 
   --al-shadow: none;
-  --al-shadow-pop: 0 16px 44px rgba(29, 29, 33, 0.14);
+  --al-lift: 0 1px 2px rgba(25, 27, 36, 0.03), 0 10px 26px -12px rgba(44, 54, 96, 0.12);
+  --al-shadow-pop: 0 18px 48px rgba(30, 36, 66, 0.18);
 }
 
 .platform-workspace,
 .platform-login {
   --al-brand: #6555d9;
+  --al-brand-l: #8d80ee;
   --al-on-brand: #ffffff;
   --al-brand-t: #5747c9;
 }

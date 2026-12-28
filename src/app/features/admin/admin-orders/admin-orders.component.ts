@@ -16,11 +16,16 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime } from '../../../shared/utils/date-utils';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { COUNTRIES_LIST } from '../../../shared/components/phone-input/phone-countries.data';
+import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
+
+interface OrderStep { status: OrderStatus; label: string; icon: string; }
+
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent, SheetDirective],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent, SheetDirective, TapOpenDirective],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss'
 })
@@ -123,6 +128,8 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   selectedOrder = signal<Order | null>(null);
   invoiceOrder = signal<Order | null>(null);
   updatingStatus = signal<OrderStatus | null>(null);
+  updatingOrderId = signal<number | null>(null);
+  readonly manualStates: OrderStatus[] = ['Confirmed', 'Preparing', 'ReadyForPickup', 'OutForDelivery', 'Completed', 'Cancelled'];
   savingWeights = signal<boolean>(false);
   resendingWa = signal<boolean>(false);
 
@@ -446,25 +453,83 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** مراحل الطلب بالترتيب: التوصيل بيخرج مع مندوب، والاستلام بيستنى العميل. */
+  flowSteps(order: Order): OrderStep[] {
+    return [
+      { status: 'Placed', label: 'استلام', icon: 'bi-inbox' },
+      { status: 'Confirmed', label: 'تأكيد', icon: 'bi-check2-circle' },
+      { status: 'Preparing', label: 'تجهيز', icon: 'bi-box-seam' },
+      order.orderType === 'Delivery'
+        ? { status: 'OutForDelivery', label: 'توصيل', icon: 'bi-scooter' }
+        : { status: 'ReadyForPickup', label: 'جاهز', icon: 'bi-bag-check' },
+      { status: 'Completed', label: 'تسليم', icon: 'bi-flag' }
+    ];
+  }
+
+  stepIndex(order: Order): number {
+    const at: Partial<Record<OrderStatus, number>> = { Placed: 0, AwaitingConfirmation: 0, Confirmed: 1, Preparing: 2, OutForDelivery: 3, Completed: 4 };
+    if (order.status === 'ReadyForPickup') return order.orderType === 'Delivery' ? 2 : 3;
+    return at[order.status] ?? 0;
+  }
+
+  /** الخطوة الجاية للطلب، أو null لو الطلب خلص */
+  nextStep(order: Order): OrderStep | null {
+    switch (order.status) {
+      case 'Placed':
+      case 'AwaitingConfirmation':
+        return { status: 'Confirmed', label: 'تأكيد الطلب', icon: 'bi-check2-circle' };
+      case 'Confirmed':
+        return { status: 'Preparing', label: 'ابدأ التجهيز', icon: 'bi-box-seam' };
+      case 'Preparing':
+        return order.orderType === 'Delivery'
+          ? { status: 'OutForDelivery', label: 'خرج للتوصيل', icon: 'bi-scooter' }
+          : { status: 'ReadyForPickup', label: 'جاهز للاستلام', icon: 'bi-bag-check' };
+      case 'ReadyForPickup':
+        return order.orderType === 'Delivery'
+          ? { status: 'OutForDelivery', label: 'خرج للتوصيل', icon: 'bi-scooter' }
+          : { status: 'Completed', label: 'تم التسليم', icon: 'bi-flag' };
+      case 'OutForDelivery':
+        return { status: 'Completed', label: 'تم التسليم', icon: 'bi-flag' };
+      default:
+        return null;
+    }
+  }
+
+  customerWhatsAppUrl(order: Order): string {
+    const country = this.settingsService.settings().countryCode || 'EG';
+    const dial = (COUNTRIES_LIST.find(c => c.code === country)?.dialCode || '').replace('+', '');
+    let phone = (order.customerPhone || '').replace(/\D/g, '').replace(/^00/, '');
+    if (phone.startsWith('0')) phone = dial + phone.slice(1);
+    else if (dial && !phone.startsWith(dial) && phone.length <= 10) phone = dial + phone;
+    const text = `مرحبًا ${order.customerName}، بخصوص طلبك رقم #${order.orderNumber}`;
+    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  }
+
   updateOrderStatus(orderId: number, status: OrderStatus) {
     if (this.updatingStatus()) return;
-    if (this.selectedOrder()?.status === status) {
+    const open = this.selectedOrder()?.id === orderId;
+    if (open && this.selectedOrder()?.status === status) {
       this.toast.info(`الطلب بالفعل في حالة «${this.getStatusLabel(status)}»`);
       return;
     }
 
     this.updatingStatus.set(status);
+    this.updatingOrderId.set(orderId);
     this.toast.info(`جاري تغيير حالة الطلب إلى «${this.getStatusLabel(status)}»...`);
 
     this.adminService.updateOrderStatus(orderId, status).subscribe({
       next: updated => {
         this.updatingStatus.set(null);
+        this.updatingOrderId.set(null);
         this.toast.success(`تم تحديث حالة الطلب #${updated.orderNumber} إلى «${this.getStatusLabel(status)}»`);
-        this.selectedOrder.set(updated);
-        this.loadOrders();
+        if (open) this.selectedOrder.set(updated);
+        // من غير فلتر حالة بنحدّث الكارت مكانه بدل ما القايمة كلها تتحمّل من جديد
+        if (this.selectedStatus) this.loadOrders();
+        else this.orders.update(list => list.map(o => (o.id === orderId ? { ...o, status: updated.status, outForDeliveryAt: updated.outForDeliveryAt } : o)));
       },
       error: () => {
         this.updatingStatus.set(null);
+        this.updatingOrderId.set(null);
         this.toast.error('حدث خطأ أثناء تحديث حالة الطلب.');
       }
     });
@@ -519,7 +584,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
       Placed: 'تم استلام الطلب',
       AwaitingConfirmation: 'بانتظار التأكيد',
       Confirmed: 'تم التأكيد',
-      Preparing: 'قيد التجهيز والتوريد',
+      Preparing: 'قيد التجهيز',
       ReadyForPickup: 'جاهز للاستلام',
       OutForDelivery: 'خرج للتوصيل',
       Completed: 'تم التسليم بنجاح',

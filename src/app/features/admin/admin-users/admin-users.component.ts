@@ -22,11 +22,12 @@ import {
   CustomSelectOption
 } from '../../../shared/components/custom-select/custom-select.component';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, CustomSelectComponent, SheetDirective],
+  imports: [CommonModule, FormsModule, CustomSelectComponent, SheetDirective, TapOpenDirective],
   templateUrl: './admin-users.component.html',
   styleUrls: ['./admin-users.component.scss']
 })

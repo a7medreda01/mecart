@@ -62,7 +62,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 1.25rem;
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   border: none;
   border-radius: var(--radius-md);
@@ -143,7 +143,7 @@
     }
 
     &.active {
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       box-shadow: var(--al-shadow);
 
@@ -286,14 +286,14 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
     }
   }
 }
 
 .btn-save-settings {
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   border: none;
   border-radius: var(--radius-md);
@@ -345,7 +345,7 @@
   border: 1px solid var(--al-line-2);
 
   .wa-mock-header {
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
     padding: 0.85rem 1rem;
     display: flex;
@@ -475,7 +475,7 @@
   input { flex: 1; }
   .btn-save-inline {
     padding: 0.6rem 1rem;
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
     border: none;
     border-radius: var(--radius-md);
@@ -850,7 +850,7 @@
     }
 
     .btn-connect-account {
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       border: none;
       padding: 0.35rem 0.75rem;
@@ -864,7 +864,7 @@
       justify-content: center;
       transition: all 0.15s ease;
 
-      &:hover { background: var(--al-brand); }
+      &:hover { background: var(--al-grad); }
     }
 
     .btn-account-restart,
@@ -1241,7 +1241,7 @@
       border-radius: var(--al-r-btn) !important;
       font-size: 0.82rem !important;
       font-weight: 600;
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       border: none;
       display: inline-flex;
@@ -1724,7 +1724,7 @@
       padding: 0.6rem 1rem;
       border-radius: var(--al-r-btn);
       border: none;
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       font-size: 0.86rem;
       font-weight: 600;
@@ -1791,7 +1791,7 @@
       padding: 0.55rem 1.5rem;
       border-radius: var(--al-r-btn);
       border: none;
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       font-size: 0.88rem;
       font-weight: 600;

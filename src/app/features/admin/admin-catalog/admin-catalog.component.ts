@@ -25,12 +25,13 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { compressImage } from '../../../core/utils/image-compressor.util';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
 import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, CustomSelectComponent, SheetDirective],
+  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, CustomSelectComponent, SheetDirective, TapOpenDirective],
   templateUrl: './admin-catalog.component.html',
   styleUrl: './admin-catalog.component.scss'
 })

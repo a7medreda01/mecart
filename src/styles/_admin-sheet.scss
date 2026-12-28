@@ -30,8 +30,8 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
   text-align: start;
   color: var(--al-text);
   background: var(--al-surface);
-  border: 1px solid var(--al-line);
-  border-radius: 20px;
+  border: 0;
+  border-radius: 26px;
   box-shadow: var(--al-shadow-pop);
   touch-action: pan-y;
   animation: al-sheet-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -87,15 +87,15 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
 
 .sheet-x {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   margin-inline-start: auto;
   padding: 0;
-  border: 1px solid var(--al-line);
-  border-radius: var(--al-r-btn);
-  background: var(--al-surface);
+  border: 0;
+  border-radius: 50%;
+  background: var(--al-track);
   color: var(--al-text);
   font-size: 0.8rem;
   cursor: pointer;
@@ -133,7 +133,7 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--al-line);
-  border-radius: var(--al-r-btn);
+  border-radius: 999px;
   background: var(--al-surface);
   color: var(--al-text);
   font: inherit;
@@ -142,7 +142,7 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
   cursor: pointer;
 
   &:hover { background: var(--al-surface-2); }
-  &.main { border-color: transparent; background: var(--al-brand); color: var(--al-on-brand); }
+  &.main { border-color: transparent; background: var(--al-grad); color: var(--al-on-brand); }
   &.main:hover { filter: brightness(0.95); }
   &.main.danger { background: var(--al-bad); color: #fff; }
 }
@@ -176,8 +176,7 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
     min-width: 0;
     max-height: calc(100dvh - 28px);
     border: 0;
-    border-top: 1px solid var(--al-line);
-    border-radius: 20px 20px 0 0;
+    border-radius: 28px 28px 0 0;
     background: var(--al-surface);
     box-shadow: var(--al-shadow-pop);
     touch-action: pan-y;

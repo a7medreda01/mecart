@@ -62,9 +62,9 @@ export class AdminAnalyticsComponent implements OnInit {
     const total = Math.max(1, raw.reduce((s, r) => s + Number(r.total || 0), 0));
     const meta: Record<string, { label: string; icon: string; color: string }> = {
       online: { label: 'أونلاين', icon: 'bi-globe', color: 'var(--al-brand)' },
-      delivery: { label: 'توصيل (دليفري)', icon: 'bi-truck', color: 'var(--al-info)' },
-      takeaway: { label: 'استلام (تيكاواي)', icon: 'bi-bag', color: 'var(--al-note)' },
-      dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#c79a2b' }
+      delivery: { label: 'توصيل (دليفري)', icon: 'bi-truck', color: 'var(--al-a2)' },
+      takeaway: { label: 'استلام (تيكاواي)', icon: 'bi-bag', color: 'var(--al-a3)' },
+      dinein: { label: 'صالة', icon: 'bi-cup-hot', color: 'var(--al-a4)' }
     };
     return raw.map(r => {
       const m = meta[r.channel] || { label: r.channel, icon: 'bi-circle', color: 'var(--al-subtle)' };
@@ -101,7 +101,7 @@ export class AdminAnalyticsComponent implements OnInit {
   readonly channelArcs = computed(() => {
     const rows = this.channelRows().filter(r => r.total > 0);
     const total = rows.reduce((s, r) => s + r.total, 0);
-    const outer = 94, inner = 68, gap = rows.length > 1 ? 3 : 0;
+    const outer = 92, inner = 64, gap = rows.length > 1 ? 4 : 0;
     const at = (radius: number, deg: number) => {
       const rad = ((deg - 90) * Math.PI) / 180;
       return `${(100 + radius * Math.cos(rad)).toFixed(2)} ${(100 + radius * Math.sin(rad)).toFixed(2)}`;

@@ -124,7 +124,7 @@ interface ChannelsSettings {
     .tags button { border: 1px dashed var(--al-subtle); background: var(--al-surface-2); border-radius: 8px; padding: 3px 8px; font-size: 0.8rem; }
     .hint { color: var(--al-muted); font-size: 0.85rem; }
     .save-row { margin-top: 16px; }
-    .save { border: 0; border-radius: 10px; padding: 10px 22px; background: var(--al-brand); color: var(--al-on-brand); font-weight: 600; }
+    .save { border: 0; border-radius: 10px; padding: 10px 22px; background: var(--al-grad); color: var(--al-on-brand); font-weight: 600; }
     .save:disabled { opacity: 0.6; }
   `]
 })

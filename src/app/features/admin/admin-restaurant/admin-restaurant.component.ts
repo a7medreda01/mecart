@@ -8,6 +8,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { shiftLabel } from '../../../shared/utils/date-utils';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
 import { ConfirmService } from '../../../core/services/confirm.service';
 
 type Tab = 'dashboard' | 'branches' | 'tables' | 'drivers' | 'devices' | 'shifts' | 'settings';
@@ -20,7 +21,7 @@ interface Device { id: number; name: string; branchId: number; isActive: boolean
 @Component({
   selector: 'app-admin-restaurant',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, CustomSelectComponent, SheetDirective],
+  imports: [CommonModule, FormsModule, DecimalPipe, CustomSelectComponent, SheetDirective, TapOpenDirective],
   templateUrl: './admin-restaurant.component.html',
   styleUrls: ['./admin-restaurant.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

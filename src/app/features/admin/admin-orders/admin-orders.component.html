@@ -85,43 +85,47 @@
         }
       </div>
     } @else {
-      <div class="al-card">
+      <div class="orders-list">
         @for (ord of orders(); track ord.id) {
           @let ch = channelBadge(ord);
           @let payBadge = getPaymentBadge(ord);
-          <div class="order-row" [class.terminal-order]="isTerminalStatus(ord.status)" (click)="viewOrder(ord)">
-            <div class="or-id">
-              <span class="ord-num" dir="ltr">#{{ ord.orderNumber }}</span>
-              <span class="or-sub">{{ formatOrderTime(ord.createdAt) }}</span>
-            </div>
+          @let next = nextStep(ord);
+          <article class="order-row" [class.terminal-order]="isTerminalStatus(ord.status)" (appTapOpen)="viewOrder(ord)">
+            <span class="or-ico" [ngClass]="ch.cls" aria-hidden="true"><i class="bi" [ngClass]="ch.icon"></i></span>
 
             <div class="or-cust">
-              <strong>{{ ord.customerName }}</strong>
-              <span class="or-sub">
-                {{ ord.orderType === 'Delivery' ? (ord.deliveryZoneName || 'دليفري') : 'استلام' }} · {{ ord.orderLines.length }} صنف
-                @if (ord.orderLines[0]; as l) { · {{ l.productNameAr }}@if (l.preparationOptionNameAr) { ({{ l.preparationOptionNameAr }}) } @if (ord.orderLines.length > 1) { <span dir="ltr">+{{ ord.orderLines.length - 1 }}</span> } }
-              </span>
+              <button type="button" class="tap-title" (click)="viewOrder(ord)" [attr.aria-label]="'فتح طلب ' + ord.customerName + ' رقم ' + ord.orderNumber">{{ ord.customerName }}</button>
+              <span class="or-sub"><b dir="ltr">#{{ ord.orderNumber }}</b> · {{ formatOrderTime(ord.createdAt) }} · {{ ord.orderType === 'Delivery' && ord.deliveryZoneName && ch.cls === 'ch-delivery' ? ord.deliveryZoneName : ch.label }}</span>
             </div>
 
-            <div class="or-tags">
-              <span class="al-chip"><i class="bi" [ngClass]="ch.icon"></i> {{ ch.label }}</span>
-              <span class="payment-pill" [ngClass]="payBadge.cssClass"><i class="bi" [ngClass]="payBadge.icon"></i> {{ payBadge.label }}</span>
-              @if (ord.scheduledFor) {
-                <span class="al-chip warn" title="طلب مجدول لموعد لاحق"><i class="bi bi-alarm"></i> مجدول: {{ formatScheduledDate(ord.scheduledFor) }}</span>
-              }
+            <div class="or-money">
+              <span class="or-price">{{ ord.finalTotal || ord.estimatedTotal }} <small>{{ currencySymbol }}</small></span>
+              <span class="or-pay" [ngClass]="payBadge.cssClass"><i class="bi" [ngClass]="payBadge.icon"></i> {{ payBadge.label }}</span>
             </div>
 
             <div class="or-state">
               <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">{{ getStatusLabel(ord.status) }}</span>
-              <span class="or-timer" [ngClass]="getTimerClass(ord.createdAt, ord.status)" title="الوقت المنقضي على الطلب"><i class="bi bi-stopwatch"></i> {{ getElapsedTime(ord.createdAt) }}</span>
+              @if (!isTerminalStatus(ord.status)) {
+                <span class="or-timer" [ngClass]="getTimerClass(ord.createdAt, ord.status)" title="الوقت المنقضي على الطلب"><i class="bi bi-stopwatch"></i> {{ getElapsedTime(ord.createdAt) }}</span>
+              }
               @if (ord.status === 'OutForDelivery' && ord.outForDeliveryAt) {
                 <span class="or-timer" [ngClass]="getTimerClass(ord.outForDeliveryAt, ord.status)" title="مدة خروج الطلب للتوصيل"><i class="bi bi-scooter"></i> خرج منذ {{ getElapsedTime(ord.outForDeliveryAt) }}</span>
               }
+              @if (ord.scheduledFor) {
+                <span class="al-chip warn" title="طلب مجدول لموعد لاحق"><i class="bi bi-alarm"></i> {{ formatScheduledDate(ord.scheduledFor) }}</span>
+              }
             </div>
 
-            <span class="or-price">{{ ord.finalTotal || ord.estimatedTotal }} <small>{{ currencySymbol }}</small></span>
-            <button type="button" class="or-open" (click)="$event.stopPropagation(); viewOrder(ord)" [attr.aria-label]="'فتح الطلب ' + ord.orderNumber"><i class="bi bi-chevron-left"></i></button>
-          </div>
+            <div class="or-foot">
+              <span class="or-items"><b>{{ ord.orderLines.length }} صنف</b>@if (ord.orderLines[0]; as l) { · {{ l.productNameAr }}@if (ord.orderLines.length > 1) { <span dir="ltr">+{{ ord.orderLines.length - 1 }}</span> } }</span>
+              @if (next) {
+                <button type="button" class="or-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(ord.id, next.status)">
+                  @if (updatingOrderId() === ord.id) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi" [ngClass]="next.icon"></i> }
+                  <span>{{ next.label }}</span>
+                </button>
+              }
+            </div>
+          </article>
         }
       </div>
     }
@@ -225,323 +229,156 @@
     </div>
   }
 
-  <!-- Order Details & Weight Management Modal -->
-  @if (selectedOrder()) {
-    <div appSheet [sheetBusy]="savingWeights() || !!updatingStatus()" [sheetKey]="selectedOrder()" [sheetModel]="[qtyInputs, weightInputs]" (sheetClose)="closeModal()">
-      <div class="order-details-dialog" style="--sheet-w: 720px">
-        <!-- Modal Header -->
-        <div class="modal-header order-modal-header">
-          <div class="modal-header-top flex-between">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <span class="ord-num-large" dir="ltr">#{{ selectedOrder()!.orderNumber }}</span>
-              <span class="badge-status" [ngClass]="'status-' + selectedOrder()!.status.toLowerCase()">
-                {{ getStatusLabel(selectedOrder()!.status) }}
-              </span>
-            </div>
-            <button type="button" class="sheet-x" (click)="closeModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+  <!-- تفاصيل الطلب -->
+  @if (selectedOrder(); as o) {
+    @let pay = getPaymentBadge(o);
+    @let next = nextStep(o);
+    @let steps = flowSteps(o);
+    @let at = stepIndex(o);
+    <div appSheet [sheetBusy]="savingWeights() || !!updatingStatus()" [sheetKey]="o" [sheetModel]="[qtyInputs, weightInputs]" (sheetClose)="closeModal()">
+      <div class="order-details-dialog" style="--sheet-w: 640px">
+        <div class="modal-header">
+          <div class="od-title">
+            <span class="od-num">طلب <b dir="ltr">#{{ o.orderNumber }}</b></span>
+            <span class="od-when">{{ formatOrderTime(o.createdAt) }} · من {{ getElapsedTime(o.createdAt) }}</span>
           </div>
-          <div class="modal-header-meta-strip">
-            <span class="meta-chip" [class.delivery]="selectedOrder()!.orderType === 'Delivery'" [class.pickup]="selectedOrder()!.orderType === 'Pickup'">
-              <i class="bi" [class.bi-scooter]="selectedOrder()!.orderType === 'Delivery'" [class.bi-shop]="selectedOrder()!.orderType === 'Pickup'"></i>
-              {{ selectedOrder()!.orderType === 'Delivery' ? (selectedOrder()!.deliveryZoneName ? 'توصيل: ' + selectedOrder()!.deliveryZoneName : 'توصيل دليفري') : 'استلام من الفرع' }}
-            </span>
-            @let modalPayBadge = getPaymentBadge(selectedOrder()!);
-            <span class="meta-chip">
-              <i class="bi" [ngClass]="modalPayBadge.icon"></i>
-              {{ modalPayBadge.label }}
-            </span>
-            <span class="meta-chip meta-chip--time">
-              <i class="bi bi-clock"></i>
-              {{ formatOrderTime(selectedOrder()!.createdAt) }} · {{ getElapsedTime(selectedOrder()!.createdAt) }}
-            </span>
-          </div>
+          <span class="badge-status" [ngClass]="'status-' + o.status.toLowerCase()">{{ getStatusLabel(o.status) }}</span>
+          <button type="button" class="sheet-x" (click)="closeModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
-        <div class="modal-body order-modal-body">
-          @if (selectedOrder()!.scheduledFor) {
-            <div class="modal-scheduled-alert mb-3">
-              <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-alarm-fill fs-4 text-warning"></i>
-                <div>
-                  <strong class="d-block text-dark">طلب مجدول لتوقيت لاحق</strong>
-                  <div class="sched-sub text-muted small">
-                    موعد التجهيز والتسليم المطلوب:
-                    <strong class="text-primary">{{ formatScheduledDate(selectedOrder()!.scheduledFor) }}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div class="modal-body od-body">
+          @if (o.status !== 'Cancelled' && o.status !== 'Rejected') {
+            <ol class="od-card od-steps" aria-label="مراحل الطلب">
+              @for (s of steps; track s.status; let i = $index) {
+                <li [class.done]="i < at || at === steps.length - 1" [class.now]="i === at" [attr.aria-current]="i === at ? 'step' : null">
+                  <span class="od-dot"><i class="bi" [ngClass]="i < at ? 'bi-check-lg' : s.icon"></i></span>
+                  <span class="od-step-name">{{ s.label }}</span>
+                </li>
+              }
+            </ol>
           }
 
-          <!-- Customer Info Card -->
-          <div class="detail-grid-box mb-3">
-            <div class="detail-row">
-              <span class="lbl"><i class="bi bi-person-fill text-primary"></i> العميل</span>
-              <strong class="val">{{ selectedOrder()!.customerName }}</strong>
+          @if (o.scheduledFor) {
+            <div class="od-note"><i class="bi bi-alarm"></i><span><strong>طلب مجدول</strong> مطلوب {{ formatScheduledDate(o.scheduledFor) }}</span></div>
+          }
+
+          <section class="od-card">
+            <div class="od-cust">
+              <span class="od-avatar" aria-hidden="true">{{ (o.customerName || 'ع').trim().charAt(0) }}</span>
+              <div class="od-who">
+                <strong>{{ o.customerName }}</strong>
+                <a [href]="'tel:' + o.customerPhone" dir="ltr">{{ o.customerPhone }}</a>
+              </div>
+              @if (o.customerPhone) {
+                <a class="od-round" [href]="'tel:' + o.customerPhone" aria-label="اتصال بالعميل" title="اتصال"><i class="bi bi-telephone"></i></a>
+                <a class="od-round wa" [href]="customerWhatsAppUrl(o)" target="_blank" rel="noopener noreferrer" aria-label="واتساب العميل" title="واتساب"><i class="bi bi-whatsapp"></i></a>
+              }
             </div>
-            <div class="detail-row">
-              <span class="lbl"><i class="bi bi-telephone-fill text-success"></i> الموبايل</span>
-              <a class="val phone-link" [href]="'tel:' + selectedOrder()!.customerPhone" dir="ltr">{{ selectedOrder()!.customerPhone }}</a>
+
+            <div class="od-line">
+              <i class="bi" [ngClass]="o.orderType === 'Delivery' ? 'bi-geo-alt' : 'bi-shop'"></i>
+              <div>
+                <strong>{{ o.orderType === 'Delivery' ? (o.deliveryZoneName ? 'توصيل · ' + o.deliveryZoneName : 'توصيل') : channelBadge(o).label === 'صالة' ? 'صالة' : 'استلام من الفرع' }}</strong>
+                @if (o.deliveryAddress) { <span>{{ o.deliveryAddress }}</span> }
+              </div>
             </div>
-            @if (selectedOrder()!.deliveryAddress) {
-              <div class="detail-row full-width">
-                <span class="lbl"><i class="bi bi-geo-alt-fill text-danger"></i> عنوان التوصيل</span>
-                <span class="val">{{ selectedOrder()!.deliveryAddress }}</span>
+
+            @if (o.deliveryLatitude != null && o.deliveryLongitude != null) {
+              <div class="od-loc">
+                <a [href]="getGoogleMapsUrl(o)" target="_blank" rel="noopener noreferrer"><i class="bi bi-map"></i> الخريطة</a>
+                <button type="button" (click)="copyOrderLocationLink(o)"><i class="bi bi-copy"></i> نسخ الرابط</button>
+                <a [href]="getDriverWhatsAppShareUrl(o)" target="_blank" rel="noopener noreferrer"><i class="bi bi-send"></i> للمندوب</a>
               </div>
             }
-            @if (selectedOrder()!.deliveryLatitude != null && selectedOrder()!.deliveryLongitude != null) {
-              <div class="detail-row full-width order-location-row">
-                <span class="lbl"><i class="bi bi-pin-map-fill text-primary"></i> لوكيشن الخريطة</span>
-                <div class="order-location-actions">
-                  <a
-                    [href]="getGoogleMapsUrl(selectedOrder()!)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn-loc-chip btn-loc-chip--map"
-                  >
-                    <i class="bi bi-map-fill"></i>
-                    <span>فتح في الخريطة</span>
-                  </a>
-                  <button
-                    type="button"
-                    class="btn-loc-chip btn-loc-chip--copy"
-                    (click)="copyOrderLocationLink(selectedOrder()!)"
-                  >
-                    <i class="bi bi-copy"></i>
-                    <span>نسخ الرابط للمندوب</span>
+
+            @if (o.driverName) {
+              <div class="od-line"><i class="bi bi-scooter"></i><div><strong>{{ o.driverName }}</strong>@if (o.driverPhone) { <a [href]="'tel:' + o.driverPhone" dir="ltr">{{ o.driverPhone }}</a> }</div></div>
+            }
+
+            @if (o.notes) {
+              <div class="od-note"><i class="bi bi-chat-left-text"></i><span><strong>ملاحظة العميل</strong> {{ o.notes }}</span></div>
+            }
+          </section>
+
+          <section class="od-card">
+            <h5 class="od-head">الأصناف <span class="al-chip">{{ o.orderLines.length }}</span></h5>
+            @for (l of o.orderLines; track l.id) {
+              <div class="od-item">
+                @if (l.productImageUrl) {
+                  <button type="button" class="od-thumb" (click)="openProductImagePreview(l.productImageUrl, l.productNameAr)" [attr.aria-label]="'صورة ' + l.productNameAr">
+                    <img [src]="l.productImageUrl | imageUrl:'product':l.productId" alt="" />
                   </button>
-                  <a
-                    [href]="getDriverWhatsAppShareUrl(selectedOrder()!)"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn-loc-chip btn-loc-chip--wa"
-                  >
-                    <i class="bi bi-whatsapp"></i>
-                    <span>إرسال للمندوب</span>
-                  </a>
-                </div>
-              </div>
-            }
-            @if (selectedOrder()!.notes) {
-              <div class="detail-row full-width notes-row">
-                <span class="lbl"><i class="bi bi-chat-left-text-fill text-warning"></i> ملاحظات العميل</span>
-                <span class="val">{{ selectedOrder()!.notes }}</span>
-              </div>
-            }
-          </div>
-
-          <!-- Items Breakdown & Weights -->
-          <div class="modal-items-section mb-3">
-            <div class="section-head-row">
-              <h5 class="section-title mb-0"><i class="bi bi-basket3-fill me-1 text-primary"></i> أصناف الطلب ({{ selectedOrder()!.orderLines.length }})</h5>
-            </div>
-
-            <div class="items-card-list">
-              @for (l of selectedOrder()!.orderLines; track l.id) {
-                <div class="order-line-card">
-                  <!-- Line Header: Clean Single-Row Layout -->
-                  <div class="line-main-row">
-                    <div class="line-info-box">
-                      @if (l.productImageUrl) {
-                        <button type="button" class="order-line-thumb" (click)="openProductImagePreview(l.productImageUrl, l.productNameAr)" title="اضغط لعرض الصورة">
-                          <img [src]="l.productImageUrl | imageUrl:'product':l.productId" [alt]="l.productNameAr" />
-                          <span class="thumb-qty-badge" dir="ltr">×{{ l.quantityUnits }}</span>
-                        </button>
-                      } @else {
-                        <span class="qty-badge-prominent" dir="ltr">×{{ l.quantityUnits }}</span>
-                      }
-                      <div class="line-title-stack">
-                        <strong class="item-name-prominent">{{ l.productNameAr }}</strong>
-                        <div class="line-sub-pills">
-                          @if (!isLineByWeight(l)) {
-                            <span class="unit-price-hint">
-                              @if (l.quantityUnits > 1) {
-                                {{ l.quantityUnits }} × {{ getLineUnitPrice(l) }} {{ currencySymbol }}
-                              } @else {
-                                {{ getLineUnitPrice(l) }} {{ currencySymbol }}
-                              }
-                            </span>
-                          } @else {
-                            @if (l.actualWeightGrams || l.estimatedWeightGrams) {
-                              <span class="weight-tag-badge recorded">{{ l.actualWeightGrams || l.estimatedWeightGrams }} جم</span>
-                            }
-                            <span class="unit-price-hint weight">{{ l.unitPriceSnapshot }} {{ currencySymbol }} / كجم</span>
-                          }
-                          @if (l.preparationOptionNameAr) {
-                            <span class="prep-pill"><i class="bi bi-fire me-1"></i> {{ l.preparationOptionNameAr }}</span>
-                          }
-                        </div>
-                      </div>
-                    </div>
-
-                    <div class="line-price-box">
-                      <strong class="item-price-prominent">{{ l.finalLineTotal || l.estimatedLineTotal }} <small>{{ currencySymbol }}</small></strong>
-                    </div>
-                  </div>
-
-                  @if (l.modifiers && l.modifiers.length > 0) {
-                    <div class="line-modifiers-row mt-2 d-flex align-items-center gap-1 flex-wrap">
-                      <span class="modifier-lbl text-muted small"><i class="bi bi-plus-lg me-1"></i> الإضافات:</span>
+                } @else {
+                  <span class="od-thumb" aria-hidden="true"><i class="bi bi-bag"></i></span>
+                }
+                <div class="od-item-main">
+                  <strong>{{ l.productNameAr }}</strong>
+                  <span class="od-item-sub">
+                    <b class="od-qty" dir="ltr">×{{ l.quantityUnits }}</b>
+                    @if (isLineByWeight(l)) {
+                      @if (l.actualWeightGrams || l.estimatedWeightGrams) { <span>{{ l.actualWeightGrams || l.estimatedWeightGrams }} جم</span> }
+                      <span>{{ l.unitPriceSnapshot }} {{ currencySymbol }} / كجم</span>
+                    } @else {
+                      <span>{{ getLineUnitPrice(l) }} {{ currencySymbol }}</span>
+                    }
+                  </span>
+                  @if (l.preparationOptionNameAr || l.modifiers?.length) {
+                    <span class="od-tags">
+                      @if (l.preparationOptionNameAr) { <span class="al-chip warn">{{ l.preparationOptionNameAr }}</span> }
                       @for (mod of l.modifiers; track mod.id) {
-                        <span class="modifier-pill-tag">
-                          {{ mod.modifierOptionNameAr }}
-                          @if ((mod.quantity || 1) > 1) {
-                            <span class="badge bg-light text-dark border ms-1 me-1">×{{ mod.quantity }}{{ mod.unitLabelAr ? ' ' + mod.unitLabelAr : '' }}</span>
-                          }
-                          (+{{ (mod.totalPrice != null ? mod.totalPrice : (mod.priceSnapshot * (mod.quantity || 1))) | number:'1.2-2' }} {{ currencySymbol }})
-                        </span>
+                        <span class="al-chip">+ {{ mod.modifierOptionNameAr }}@if ((mod.quantity || 1) > 1) { ×{{ mod.quantity }}{{ mod.unitLabelAr ? ' ' + mod.unitLabelAr : '' }} } ({{ (mod.totalPrice != null ? mod.totalPrice : (mod.priceSnapshot * (mod.quantity || 1))) | number:'1.0-2' }})</span>
                       }
-                    </div>
+                    </span>
                   }
-
-                  @if (l.specialInstructions) {
-                    <div class="instructions-box mt-2">
-                      <i class="bi bi-chat-quote-fill me-1 text-warning"></i>
-                      <span><strong>ملاحظة:</strong> {{ l.specialInstructions }}</span>
-                    </div>
-                  }
-
+                  @if (l.specialInstructions) { <span class="od-item-note"><i class="bi bi-chat-left-text"></i> {{ l.specialInstructions }}</span> }
                 </div>
-              }
-            </div>
-          </div>
-
-          <!-- Order Price Summary Breakdown -->
-          <div class="order-summary-box mb-3">
-            <div class="summary-line flex-between">
-              <span class="text-muted">المجموع الفرعي للأصناف</span>
-              <strong class="text-dark">{{ selectedOrder()!.finalSubtotal || selectedOrder()!.estimatedSubtotal }} {{ currencySymbol }}</strong>
-            </div>
-
-            @if (selectedOrder()!.orderType === 'Delivery') {
-              <div class="summary-line flex-between">
-                <span class="text-muted">
-                  <i class="bi bi-scooter text-primary me-1"></i>
-                  رسوم التوصيل ({{ selectedOrder()!.deliveryZoneName || 'دليفري' }})
-                </span>
-                <strong class="text-dark">{{ selectedOrder()!.deliveryFee || 0 }} {{ currencySymbol }}</strong>
+                <span class="od-item-price">{{ l.finalLineTotal || l.estimatedLineTotal }} <small>{{ currencySymbol }}</small></span>
               </div>
             }
+          </section>
 
-            @if (selectedOrder()!.discountAmount && selectedOrder()!.discountAmount > 0) {
-              <div class="summary-line flex-between text-success">
-                <span>
-                  <i class="bi bi-tag-fill me-1"></i>
-                  الخصم ({{ selectedOrder()!.discountDescription || 'خصم' }})
-                </span>
-                <strong>-{{ selectedOrder()!.discountAmount }} {{ currencySymbol }}</strong>
-              </div>
+          <section class="od-card">
+            <h5 class="od-head">الحساب <span class="or-pay" [ngClass]="pay.cssClass"><i class="bi" [ngClass]="pay.icon"></i> {{ pay.label }}</span></h5>
+            <div class="od-sum"><span>الأصناف</span><b>{{ o.finalSubtotal || o.estimatedSubtotal }} {{ currencySymbol }}</b></div>
+            @if (o.orderType === 'Delivery') {
+              <div class="od-sum"><span>التوصيل</span><b>{{ o.deliveryFee || 0 }} {{ currencySymbol }}</b></div>
             }
+            @if (o.discountAmount && o.discountAmount > 0) {
+              <div class="od-sum good"><span>{{ o.discountDescription || 'خصم' }}</span><b><span dir="ltr">-{{ o.discountAmount }}</span> {{ currencySymbol }}</b></div>
+            }
+            <div class="od-sum total"><span>{{ o.paymentStatus === 'Paid' ? 'الإجمالي المدفوع' : 'الإجمالي المستحق' }}</span><b>{{ o.finalTotal || o.estimatedTotal }} <small>{{ currencySymbol }}</small></b></div>
+          </section>
 
-            <div class="summary-line flex-between">
-              <span class="text-muted">طريقة وحالة الدفع</span>
-              <span class="payment-pill" [ngClass]="getPaymentBadge(selectedOrder()!).cssClass">
-                <i class="bi" [ngClass]="getPaymentBadge(selectedOrder()!).icon"></i>
-                {{ getPaymentBadge(selectedOrder()!).label }}
-              </span>
-            </div>
-
-            <div class="summary-line flex-between final-line">
-              <span class="final-lbl">{{ selectedOrder()!.paymentStatus === 'Paid' ? 'الإجمالي المدفوع أونلاين' : (selectedOrder()!.finalTotal ? 'الإجمالي النهائي المعتمد' : 'إجمالي الفاتورة المستحق') }}</span>
-              <strong class="final-val">{{ selectedOrder()!.finalTotal || selectedOrder()!.estimatedTotal }} {{ currencySymbol }}</strong>
-            </div>
+          <div class="od-tools">
+            <button type="button" [disabled]="resendingWa()" (click)="resendNotification(o.id)">
+              <span class="od-tool-ico" style="--c: #1fa855">@if (resendingWa()) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi bi-whatsapp"></i> }</span>
+              {{ resendingWa() ? 'جاري الإرسال' : 'إشعار العميل' }}
+            </button>
+            <button type="button" (click)="openInvoiceModal(o)"><span class="od-tool-ico" style="--c: var(--al-a1)"><i class="bi bi-share"></i></span>مشاركة الفاتورة</button>
+            <button type="button" (click)="printOrder(o)"><span class="od-tool-ico" style="--c: var(--al-a3)"><i class="bi bi-printer"></i></span>طباعة البون</button>
           </div>
 
-          <!-- WhatsApp & Invoice Actions -->
-          <div class="quick-tools-row mb-3">
-            <button type="button" class="btn-tool-wa" [disabled]="resendingWa()" (click)="resendNotification(selectedOrder()!.id)">
-              @if (resendingWa()) {
-                <span class="spinner-border spinner-border-sm"></span>
-                <span>جاري الإرسال...</span>
-              } @else {
-                <i class="bi bi-whatsapp text-success"></i>
-                <span>إشعار واتساب</span>
-              }
-            </button>
-            <button type="button" class="btn-tool-share" (click)="openInvoiceModal(selectedOrder()!)">
-              <i class="bi bi-share text-primary"></i>
-              <span>مشاركة الفاتورة</span>
-            </button>
-            <button type="button" class="btn-tool-print" (click)="printOrder(selectedOrder()!)" title="طباعة فورية للبون">
-              <i class="bi bi-printer"></i>
-              <span>طباعة البون</span>
-            </button>
-          </div>
-
-          <!-- Status Change Section -->
-          <div class="status-change-section">
-            <div class="d-flex align-items-center justify-content-between mb-2">
-              <span class="status-title-lbl mb-0">تحديث مرحلة الطلب:</span>
-              @if (updatingStatus()) {
-                <span class="status-updating-pill">
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري تحديث الحالة...</span>
-                </span>
+          <details class="od-card od-change" [open]="!next">
+            <summary>تغيير الحالة يدويًا <i class="bi bi-chevron-down"></i></summary>
+            <div class="od-states">
+              @for (s of manualStates; track s) {
+                <button type="button" class="btn-st" [class.is-current]="o.status === s" [class.danger]="s === 'Cancelled'" [disabled]="!!updatingStatus() || o.status === s" (click)="updateOrderStatus(o.id, s)">
+                  @if (updatingStatus() === s) { <span class="spinner-border spinner-border-sm"></span> } @else if (o.status === s) { <i class="bi bi-check-lg"></i> }
+                  {{ s === 'Cancelled' ? 'إلغاء الطلب' : getStatusLabel(s) }}
+                </button>
               }
             </div>
-            <div class="status-action-btns">
-              <button type="button" class="btn-st st-confirmed" [class.is-current]="selectedOrder()!.status === 'Confirmed'" [class.is-loading]="updatingStatus() === 'Confirmed'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'Confirmed')">
-                @if (updatingStatus() === 'Confirmed') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري التأكيد...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'Confirmed') { <i class="bi bi-check-circle-fill"></i> }
-                  <span>تأكيد الطلب</span>
-                }
-              </button>
-
-              <button type="button" class="btn-st st-preparing" [class.is-current]="selectedOrder()!.status === 'Preparing'" [class.is-loading]="updatingStatus() === 'Preparing'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'Preparing')">
-                @if (updatingStatus() === 'Preparing') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري التحديث...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'Preparing') { <i class="bi bi-check-circle-fill"></i> }
-                  <span>قيد التجهيز</span>
-                }
-              </button>
-
-              <button type="button" class="btn-st st-ready" [class.is-current]="selectedOrder()!.status === 'ReadyForPickup'" [class.is-loading]="updatingStatus() === 'ReadyForPickup'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'ReadyForPickup')">
-                @if (updatingStatus() === 'ReadyForPickup') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري التحديث...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'ReadyForPickup') { <i class="bi bi-check-circle-fill"></i> }
-                  <span>جاهز للاستلام</span>
-                }
-              </button>
-
-              <button type="button" class="btn-st st-delivery" [class.is-current]="selectedOrder()!.status === 'OutForDelivery'" [class.is-loading]="updatingStatus() === 'OutForDelivery'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'OutForDelivery')">
-                @if (updatingStatus() === 'OutForDelivery') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري التحديث...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'OutForDelivery') { <i class="bi bi-check-circle-fill"></i> }
-                  <span>خرج للتوصيل</span>
-                }
-              </button>
-
-              <button type="button" class="btn-st st-completed" [class.is-current]="selectedOrder()!.status === 'Completed'" [class.is-loading]="updatingStatus() === 'Completed'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'Completed')">
-                @if (updatingStatus() === 'Completed') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري الحفظ...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'Completed') { <i class="bi bi-check-circle-fill"></i> }
-                  <span>تم التسليم</span>
-                }
-              </button>
-
-              <button type="button" class="btn-st st-cancelled" [class.is-current]="selectedOrder()!.status === 'Cancelled'" [class.is-loading]="updatingStatus() === 'Cancelled'" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(selectedOrder()!.id, 'Cancelled')">
-                @if (updatingStatus() === 'Cancelled') {
-                  <span class="spinner-border spinner-border-sm"></span>
-                  <span>جاري الإلغاء...</span>
-                } @else {
-                  @if (selectedOrder()!.status === 'Cancelled') { <i class="bi bi-x-circle-fill"></i> }
-                  <span>إلغاء الطلب</span>
-                }
-              </button>
-            </div>
-          </div>
+          </details>
         </div>
+
+        @if (next) {
+          <div class="modal-footer od-foot">
+            <button type="button" class="od-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(o.id, next.status)">
+              @if (updatingStatus()) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi" [ngClass]="next.icon"></i> }
+              <span>{{ updatingStatus() ? 'جاري التحديث...' : next.label }}</span>
+            </button>
+          </div>
+        }
       </div>
     </div>
   }

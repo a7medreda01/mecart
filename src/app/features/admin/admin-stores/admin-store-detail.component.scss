@@ -249,7 +249,7 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   display: inline-flex;
   align-items: center;
@@ -638,7 +638,7 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background: var(--al-brand);
+      background: var(--al-grad);
       border-color: var(--al-brand);
       color: var(--al-on-brand);
     }
@@ -699,7 +699,7 @@
     font-weight: 600;
     border-radius: var(--al-r-btn);
     border: none;
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
     cursor: pointer;
     display: inline-flex;
@@ -709,7 +709,7 @@
     transition: background 0.15s ease;
 
     &:hover:not(:disabled) {
-      background: var(--al-brand);
+      background: var(--al-grad);
     }
 
     &:disabled {
@@ -947,11 +947,11 @@
   font-size: 13px;
 }
 .btn-primary {
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
 }
 .btn-primary:hover:not(:disabled) {
-  background: var(--al-brand);
+  background: var(--al-grad);
 }
 .btn-outline {
   background: var(--al-surface);
@@ -1163,7 +1163,7 @@
 .store-tab-btn { border: none; background: transparent; padding: 10px 16px; border-radius: var(--al-r-btn); font-weight: 600; font-size: 13.5px; color: var(--al-text); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; outline: none; transition: background .15s, color .15s; }
 .store-tab-btn:hover { background: var(--al-surface-2); color: var(--al-ink); }
 .store-tab-btn:focus-visible { box-shadow: 0 0 0 2px var(--al-brand); }
-.store-tab-btn.active { background: var(--al-ink); color: #ffffff; box-shadow: var(--al-shadow); }
+.store-tab-btn.active { background: var(--al-grad); color: var(--al-on-brand); box-shadow: var(--al-shadow); }
 .store-tab-btn.danger-tab { color: var(--al-bad); }
 .store-tab-btn.danger-tab:hover { background: var(--al-bad-s); }
 .store-tab-btn.danger-tab.active { background: var(--al-bad); color: #fff; box-shadow: var(--al-shadow); }
@@ -1232,7 +1232,7 @@
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       font-size: 12px;
       font-weight: 700;
@@ -1290,7 +1290,7 @@
   transition: background .18s ease, box-shadow .18s ease;
   .knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 21px; height: 21px; border-radius: 50%; background: var(--al-surface);
     box-shadow: var(--al-shadow); transition: inset-inline-start .18s ease; }
-  &[aria-checked="true"] { background: var(--al-brand); .knob { inset-inline-start: 24px; } }
+  &[aria-checked="true"] { background: var(--al-grad); .knob { inset-inline-start: 24px; } }
   &:disabled { cursor: not-allowed; }
   &:focus-visible { outline: 3px solid var(--al-brand-e); outline-offset: 2px; }
 }

@@ -65,9 +65,9 @@
   } @else {
     <!-- Tab 1: Products List Table & Mobile Cards -->
     @if (activeTab === 'products') {
-    <div class="catalog-card glass-panel">
+    <div class="catalog-card glass-panel al-stack">
       <!-- Search & Category Filter Bar -->
-      <div class="adm-toolbar mb-0" style="border: 0; border-bottom: 1px solid var(--al-line-soft); border-radius: 0; box-shadow: none;">
+      <div class="adm-toolbar flush">
         <div class="adm-toolbar-start">
           <div class="adm-search">
             <i class="bi bi-search adm-search-ico"></i>
@@ -118,6 +118,7 @@
             @for (prod of filteredProducts(); track prod.id; let i = $index) {
               <tr
                 [attr.data-product-id]="prod.id"
+                (appTapOpen)="openEditProductModal(prod)"
                 [class.is-moving]="movingProductId() === prod.id || dragProduct()?.id === prod.id"
                 [class.drop-before]="dropSpot()?.id === prod.id && !dropSpot()?.after"
                 [class.drop-after]="dropSpot()?.id === prod.id && dropSpot()?.after"
@@ -141,10 +142,10 @@
                       <div class="prod-table-thumb-placeholder"><i class="bi bi-image"></i></div>
                     }
                     <div class="prod-cell">
-                      <span class="prod-name-ar">{{ prod.nameAr }}</span>
+                      <button type="button" class="tap-title prod-name-ar" (click)="openEditProductModal(prod)">{{ prod.nameAr }}</button>
                       <div class="d-flex align-items-center gap-2 mt-1">
                         @if (prod.nameEn) { <small class="text-muted">{{ prod.nameEn }}</small> }
-                        @if (prod.preparationTimeMinutes > 0) { <span class="prep-pill" title="مدة التجهيز والتوريد المتوقعة">
+                        @if (prod.preparationTimeMinutes > 0) { <span class="prep-pill" title="مدة التجهيز المتوقعة">
                           <i class="bi bi-clock-history me-1"></i>{{ prod.preparationTimeMinutes }} دقيقة
                         </span> }
                       </div>
@@ -223,56 +224,40 @@
       <!-- Mobile Cards List (shown instead of table on small screens) -->
       <div class="mobile-catalog-list">
         @for (prod of filteredProducts(); track prod.id) {
-          <div
+          <article
             class="mobile-product-card"
             [attr.data-product-id]="prod.id"
+            (appTapOpen)="openEditProductModal(prod)"
             [class.is-moving]="movingProductId() === prod.id || dragProduct()?.id === prod.id"
             [class.drop-before]="dropSpot()?.id === prod.id && !dropSpot()?.after"
             [class.drop-after]="dropSpot()?.id === prod.id && dropSpot()?.after"
+            [class.is-off]="!prod.isAvailable"
           >
-            <div class="mobile-card-top">
-              <div class="prod-cell-with-img">
-                <button type="button" class="drag-handle" [disabled]="!canDragProducts()" (pointerdown)="startProductDrag($event, prod)" [title]="productSearch().trim() ? 'امسح البحث عشان تغيّر الترتيب' : 'اسحب لتغيير الترتيب'" [attr.aria-label]="'سحب ' + prod.nameAr + ' لتغيير ترتيبه'">
-                  <i class="bi bi-grip-vertical"></i>
-                </button>
-                @if (prod.imageUrl) {
-                  <img [src]="prod.imageUrl | imageUrl:'product'" [alt]="prod.nameAr" class="prod-card-thumb" />
-                } @else {
-                  <div class="prod-card-thumb-placeholder"><i class="bi bi-image"></i></div>
-                }
-                <div class="mobile-card-name">
-                  <span class="prod-name-ar">{{ prod.nameAr }}</span>
-                  @if (prod.nameEn) { <small class="prod-name-en">{{ prod.nameEn }}</small> }
-                </div>
-              </div>
-              <div class="mobile-card-actions">
-                <button class="btn-icon edit" (click)="openEditProductModal(prod)" title="تعديل">
-                  <i class="bi bi-pencil-square"></i>
-                </button>
-                <button class="btn-icon del" (click)="deleteProduct(prod)" title="حذف">
-                  <i class="bi bi-trash3"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="mobile-card-meta">
-              <span class="cat-pill">{{ prod.categoryNameAr || 'عام' }}</span>
-              @if (prod.pricingType === 'ByWeight') {
-                <span class="pricing-pill weight"><i class="bi bi-speedometer2 me-1"></i> بالوزن</span>
-              } @else if (prod.openPrice) {
-                <span class="pricing-pill fixed"><i class="bi bi-pencil-square me-1"></i> سعر مفتوح</span>
+            <div class="mpc-top">
+              @if (prod.imageUrl) {
+                <img [src]="prod.imageUrl | imageUrl:'product'" alt="" class="mpc-thumb" />
+              } @else {
+                <span class="mpc-thumb" aria-hidden="true"><i class="bi bi-image"></i></span>
               }
-              @if (prod.preparationTimeMinutes > 0) { <span class="prep-pill"><i class="bi bi-clock-history me-1"></i>{{ prod.preparationTimeMinutes }} د</span> }
-            </div>
-
-            <div class="mobile-card-footer">
-              <div class="price-info">
+              <div class="mpc-main">
+                <button type="button" class="tap-title" (click)="openEditProductModal(prod)">{{ prod.nameAr }}</button>
+                <span class="mpc-sub">{{ prod.categoryNameAr || 'عام' }}@if (prod.preparationTimeMinutes > 0) { · {{ prod.preparationTimeMinutes }} د }@if (prod.openPrice) { · سعر مفتوح }</span>
                 @if (prod.pricingType === 'ByWeight') {
-                  <strong class="price-text">{{ prod.pricePerKg || prod.pricePerUnit }} {{ currencySymbol }} <span class="unit-text">/ كجم</span></strong>
+                  <strong class="mpc-price">{{ prod.pricePerKg || prod.pricePerUnit }} <small>{{ currencySymbol }} / كجم</small></strong>
                 } @else if (!prod.openPrice || prod.pricePerUnit) {
-                  <strong class="price-text">{{ prod.pricePerUnit }} {{ currencySymbol }}</strong>
+                  <strong class="mpc-price">{{ prod.pricePerUnit }} <small>{{ currencySymbol }}</small></strong>
                 }
               </div>
+              <button type="button" class="drag-handle" [disabled]="!canDragProducts()" (pointerdown)="startProductDrag($event, prod)" [title]="productSearch().trim() ? 'امسح البحث عشان تغيّر الترتيب' : 'اسحب لتغيير الترتيب'" [attr.aria-label]="'سحب ' + prod.nameAr + ' لتغيير ترتيبه'">
+                <i class="bi bi-grip-vertical"></i>
+              </button>
+            </div>
+
+            <div class="mpc-foot">
+              <button type="button" role="switch" class="web-toggle" [class.on]="prod.isAvailable" [attr.aria-checked]="prod.isAvailable" [attr.aria-label]="'توفر ' + prod.nameAr" (click)="toggleAvailability(prod)">
+                <span class="web-switch" aria-hidden="true"></span>
+                <span>{{ prod.isAvailable ? 'متوفر' : 'غير متوفر' }}</span>
+              </button>
               <button
                 type="button"
                 role="switch"
@@ -286,18 +271,9 @@
                 <span class="web-switch" aria-hidden="true"></span>
                 <span>الويبسايت</span>
               </button>
-              <button
-                type="button"
-                class="badge-toggle"
-                [class.available]="prod.isAvailable"
-                [class.unavailable]="!prod.isAvailable"
-                (click)="toggleAvailability(prod)"
-              >
-                <i class="bi" [class.bi-check-circle-fill]="prod.isAvailable" [class.bi-x-circle-fill]="!prod.isAvailable"></i>
-                <span>{{ prod.isAvailable ? 'متوفر' : 'غير متوفر' }}</span>
-              </button>
+              <button type="button" class="card-del" (click)="deleteProduct(prod)" [attr.aria-label]="'حذف ' + prod.nameAr" title="حذف"><i class="bi bi-trash3"></i></button>
             </div>
-          </div>
+          </article>
         }
       </div>
 
@@ -355,28 +331,19 @@
     </div>
   } @else if (activeTab === 'categories') {
     <!-- Tab 2: Categories List Table & Mobile Cards -->
-    <div class="catalog-card glass-panel">
+    <div class="catalog-card glass-panel al-stack">
       <!-- Search Categories Bar -->
-      <div class="search-filter-bar mb-3 p-3 rounded-3 bg-light d-flex align-items-center justify-content-between gap-3 flex-wrap">
-        <div class="position-relative flex-grow-1" style="max-width: 420px;">
-          <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-          <input
-            type="text"
-            class="form-control ps-5"
-            placeholder="ابحث باسم القسم أو الوصف..."
-            [ngModel]="categorySearch()"
-            (ngModelChange)="categorySearch.set($event)"
-            style="padding-right: 2.2rem;"
-          />
-          @if (categorySearch()) {
-            <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y me-2 text-muted p-0" (click)="categorySearch.set('')">
-              <i class="bi bi-x-circle-fill"></i>
-            </button>
-          }
+      <div class="adm-toolbar flush">
+        <div class="adm-toolbar-start">
+          <div class="adm-search">
+            <i class="bi bi-search adm-search-ico"></i>
+            <input type="text" placeholder="ابحث باسم القسم أو الوصف..." [ngModel]="categorySearch()" (ngModelChange)="categorySearch.set($event)" />
+            @if (categorySearch()) {
+              <button type="button" class="adm-search-clear" (click)="categorySearch.set('')" title="مسح"><i class="bi bi-x-lg"></i></button>
+            }
+          </div>
         </div>
-        <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 rounded-pill">
-          {{ filteredCategories().length }} من أصل {{ categories().length }} قسم
-        </span>
+        <span class="adm-count-pill">{{ filteredCategories().length }} من {{ categories().length }} قسم</span>
       </div>
 
       <!-- Desktop Table -->
@@ -394,7 +361,7 @@
           </thead>
           <tbody>
             @for (cat of filteredCategories(); track cat.id) {
-              <tr>
+              <tr (appTapOpen)="openEditCategoryModal(cat)">
                 <td>
                   <div class="cat-cell-with-img">
                     @if (cat.imageUrl) {
@@ -451,51 +418,26 @@
       <!-- Mobile Categories Cards List -->
       <div class="mobile-catalog-list">
         @for (cat of filteredCategories(); track cat.id) {
-          <div class="mobile-product-card">
-            <div class="mobile-card-top">
-              <div class="cat-cell-with-img">
-                @if (cat.imageUrl) {
-                  <img [src]="cat.imageUrl | imageUrl:'category'" [alt]="cat.nameAr" class="cat-card-thumb" />
-                } @else {
-                  <div class="cat-card-thumb-placeholder"><i class="bi bi-folder-fill"></i></div>
-                }
-                <div class="mobile-card-name">
-                  <span class="cat-badge-name">{{ cat.nameAr }}</span>
-                  @if (cat.nameEn) { <small class="prod-name-en">{{ cat.nameEn }}</small> }
-                </div>
-              </div>
-              <div class="mobile-card-actions">
-                <button class="btn-icon edit" (click)="openEditCategoryModal(cat)" title="تعديل">
-                  <i class="bi bi-pencil-square"></i>
-                </button>
-                <button class="btn-icon del" (click)="deleteCategory(cat)" title="حذف">
-                  <i class="bi bi-trash3"></i>
-                </button>
+          <article class="mobile-product-card" [class.is-off]="!cat.isActive" (appTapOpen)="openEditCategoryModal(cat)">
+            <div class="mpc-top">
+              @if (cat.imageUrl) {
+                <img [src]="cat.imageUrl | imageUrl:'category'" alt="" class="mpc-thumb" />
+              } @else {
+                <span class="mpc-thumb" aria-hidden="true"><i class="bi bi-folder"></i></span>
+              }
+              <div class="mpc-main">
+                <button type="button" class="tap-title" (click)="openEditCategoryModal(cat)">{{ cat.nameAr }}</button>
+                <span class="mpc-sub">{{ getCategoryProductCount(cat.id) }} صنف@if (cat.description) { · {{ cat.description }} }</span>
               </div>
             </div>
-
-            @if (cat.description) {
-              <p class="text-muted small mb-1">{{ cat.description }}</p>
-            }
-
-            <div class="mobile-card-footer">
-              <span class="count-badge-pill">
-                <i class="bi bi-box-seam me-1 text-primary"></i>
-                {{ getCategoryProductCount(cat.id) }} صنف
-              </span>
-
-              <button
-                type="button"
-                class="badge-toggle"
-                [class.available]="cat.isActive"
-                [class.unavailable]="!cat.isActive"
-                (click)="toggleCategoryStatus(cat)"
-              >
-                <i class="bi" [class.bi-check-circle-fill]="cat.isActive" [class.bi-x-circle-fill]="!cat.isActive"></i>
+            <div class="mpc-foot">
+              <button type="button" role="switch" class="web-toggle" [class.on]="cat.isActive" [attr.aria-checked]="cat.isActive" [attr.aria-label]="'تفعيل ' + cat.nameAr" (click)="toggleCategoryStatus(cat)">
+                <span class="web-switch" aria-hidden="true"></span>
                 <span>{{ cat.isActive ? 'مفعل' : 'معطل' }}</span>
               </button>
+              <button type="button" class="card-del" (click)="deleteCategory(cat)" [attr.aria-label]="'حذف ' + cat.nameAr" title="حذف"><i class="bi bi-trash3"></i></button>
             </div>
-          </div>
+          </article>
         }
       </div>
     </div>

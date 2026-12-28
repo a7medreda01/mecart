@@ -110,7 +110,7 @@
   padding: 0 1rem;
   border: 0;
   border-radius: var(--al-r-btn);
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   font-size: 0.86rem;
   font-weight: 600;
@@ -118,7 +118,7 @@
   transition: background-color 0.15s ease, transform 0.1s ease;
 
   &:hover:not(:disabled) {
-    background: var(--al-brand);
+    background: var(--al-grad);
   }
 
   &:active:not(:disabled) {
@@ -357,7 +357,7 @@
 
 .ws-storage-fill {
   height: 100%;
-  background: var(--al-brand);
+  background: var(--al-grad);
   border-radius: 999px;
   transition: width 0.3s ease;
 
@@ -703,17 +703,14 @@
 .mobile-users-list {
   display: none;
   flex-direction: column;
-  border: 1px solid var(--al-line);
-  border-radius: var(--al-r-card);
-  background: var(--al-surface);
-  overflow: hidden;
+  gap: 12px;
 }
 
 .mobile-user-card {
-  padding: 14px 16px;
-  border-top: 1px solid var(--al-line-soft);
-
-  &:first-child { border-top: 0; }
+  padding: 16px;
+  border-radius: var(--al-r-card);
+  background: var(--al-surface);
+  box-shadow: var(--al-lift);
 
   display: flex;
   flex-direction: column;
@@ -745,7 +742,7 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .desktop-users-table {
     display: none;
   }
@@ -939,7 +936,7 @@
   }
 
   input:checked + .atc-slider {
-    background: var(--al-brand);
+    background: var(--al-grad);
 
     &::before {
       transform: translateX(-18px);

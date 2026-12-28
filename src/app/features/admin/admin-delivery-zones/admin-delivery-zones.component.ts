@@ -9,12 +9,13 @@ import { DeliveryZone } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
 import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-delivery-zones',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent, SheetDirective],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent, SheetDirective, TapOpenDirective],
   templateUrl: './admin-delivery-zones.component.html',
   styleUrl: './admin-delivery-zones.component.scss'
 })

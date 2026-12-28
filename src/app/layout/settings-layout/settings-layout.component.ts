@@ -212,7 +212,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
       width: 38px;
       height: 38px;
       border-radius: 11px;
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       display: grid;
       place-items: center;
@@ -327,7 +327,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
       padding: 0 14px;
       border: 0;
       border-radius: var(--al-r-btn);
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       font-size: 13px;
       font-weight: 600;
@@ -442,7 +442,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
         border-color: var(--al-brand-e);
 
         .nav-icon-box {
-          background: var(--al-brand);
+          background: var(--al-grad);
           color: var(--al-on-brand);
         }
 

@@ -353,8 +353,8 @@ tr.is-moving,
 
 tr.drop-before > td { box-shadow: inset 0 3px 0 var(--al-brand); }
 tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
-.mobile-product-card.drop-before { box-shadow: inset 0 4px 0 var(--al-brand); }
-.mobile-product-card.drop-after { box-shadow: inset 0 -4px 0 var(--al-brand); }
+.mobile-product-card.drop-before { box-shadow: 0 -5px 0 -1px var(--al-brand); }
+.mobile-product-card.drop-after { box-shadow: 0 5px 0 -1px var(--al-brand); }
 
 .drag-chip {
   position: fixed;
@@ -366,7 +366,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
   white-space: nowrap;
   padding: 0.4rem 0.9rem;
   border-radius: var(--al-r-chip);
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   font-size: 0.85rem;
   font-weight: 600;
@@ -419,7 +419,6 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
   }
 }
 
-.mobile-card-footer .web-toggle { margin-top: 0; margin-inline-start: auto; }
 
 .web-field {
   display: flex;
@@ -537,111 +536,62 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
 .mobile-catalog-list {
   display: none;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   width: 100%;
 }
 
 .mobile-product-card {
-  border-top: 1px solid var(--al-line-soft);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  box-shadow: var(--al-shadow);
   width: 100%;
   min-width: 0;
+  padding: 14px;
+  border-radius: var(--al-r-card);
+  background: var(--al-surface);
+  box-shadow: var(--al-lift);
 
-  .mobile-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.75rem;
-    width: 100%;
-  }
-
-  .mobile-card-name {
-    flex: 1;
-    min-width: 0;
-
-    .prod-name-ar {
-      font-weight: 700;
-      color: var(--ink);
-      font-size: 1rem;
-      display: block;
-      line-height: 1.35;
-      word-break: break-word;
-    }
-    .prod-name-en {
-      font-size: 0.8rem;
-      color: var(--muted);
-      display: block;
-      margin-top: 0.15rem;
-    }
-  }
-
-  .mobile-card-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    flex-shrink: 0;
-
-    .btn-icon {
-      min-width: 40px;
-      min-height: 40px;
-      border-radius: var(--radius-control);
-      border: 1px solid var(--line);
-      background: var(--surface);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
-
-      &.edit {
-        color: var(--info);
-        &:hover { border-color: var(--al-brand-e); background: var(--al-brand-s); }
-      }
-      &.del {
-        color: var(--danger);
-        &:hover { border-color: var(--al-bad-e); background: var(--al-bad-s); }
-      }
-    }
-  }
-
-  .mobile-card-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    align-items: center;
-  }
-
-  .mobile-card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    
-    gap: 0.5rem;
-    width: 100%;
-
-    .price-info {
-      display: flex;
-      flex-direction: column;
-      gap: 0.1rem;
-    }
-
-    .price-label {
-      font-size: 0.74rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .price-text {
-      color: var(--al-ink);
-      font-size: 1.05rem;
-      font-weight: 600;
-    }
-  }
+  &.is-off .mpc-thumb { filter: grayscale(1); opacity: 0.6; }
 }
+
+.mpc-top { display: flex; align-items: center; gap: 14px; }
+
+.mpc-thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  object-fit: cover;
+  background: var(--al-track);
+  color: var(--al-subtle);
+  font-size: 1.4rem;
+}
+
+.mpc-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  .tap-title { font-size: 1rem; font-weight: 600; line-height: 1.55; color: var(--al-ink); }
+}
+
+.mpc-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--al-muted); }
+.mpc-price { font-size: 1.12rem; font-weight: 700; line-height: 1.7; color: var(--al-brand-t); font-variant-numeric: tabular-nums; small { font-size: 0.76rem; font-weight: 500; color: var(--al-muted); } }
+
+.mpc-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--al-line-soft);
+
+  .web-toggle { min-height: 40px; margin: 0; font-size: 0.82rem; }
+}
+
+tr.tap-open .tap-title:hover { color: var(--al-brand-t); }
 
 /* ===== Modal ===== */
 .form-row {
@@ -1105,7 +1055,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
       transition: all 0.2s ease;
 
       &:hover:not(:disabled) {
-        background: var(--al-brand);
+        background: var(--al-grad);
         color: var(--al-on-brand);
         border-color: var(--al-brand);
         transform: translateY(-1px);
@@ -1328,7 +1278,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
       transform: translateY(-2px);
 
       .plus-icon-wrapper {
-        background: var(--al-brand);
+        background: var(--al-grad);
         color: var(--al-on-brand);
         transform: scale(1.1);
       }
@@ -1716,7 +1666,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
   }
 
   &.active {
-    background: var(--al-brand);
+    background: var(--al-grad);
     border-color: var(--al-brand);
     color: var(--al-on-brand);
   }
@@ -1864,7 +1814,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
       font-size: 11px;
       font-weight: 600;
       color: var(--al-on-brand);
-      background: var(--al-brand);
+      background: var(--al-grad);
       border-radius: var(--al-r-chip);
     }
   }
@@ -1906,7 +1856,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
           right: 2px;
           width: 18px;
           height: 18px;
-          background: var(--al-brand);
+          background: var(--al-grad);
           color: var(--al-on-brand);
           border-radius: 50%;
           display: flex;
@@ -1944,7 +1894,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
   transition: all 0.15s ease;
 
   &.active {
-    background: var(--al-brand);
+    background: var(--al-grad);
     border-color: var(--al-brand);
     color: var(--al-on-brand);
   }
@@ -2053,7 +2003,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
     transition: all 0.15s ease;
 
     &.active {
-      background: var(--al-brand);
+      background: var(--al-grad);
       color: var(--al-on-brand);
       box-shadow: var(--al-shadow);
     }
@@ -2089,7 +2039,7 @@ tr.drop-after > td { box-shadow: inset 0 -3px 0 var(--al-brand); }
   transition: all 0.15s ease;
 
   &.is-primary {
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
     border: 1px solid var(--al-brand);
 

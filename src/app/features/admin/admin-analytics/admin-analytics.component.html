@@ -22,10 +22,10 @@
     </div>
 
     <div class="adm-actions">
-      <div class="adm-tabs" role="tablist" aria-label="الفترة">
-        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'today'" (click)="setPeriod('today')">اليوم</button>
-        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'week'" (click)="setPeriod('week')">7 أيام</button>
-        <button type="button" class="adm-tab" [class.active]="activePeriod() === 'month'" (click)="setPeriod('month')">الشهر</button>
+      <div class="adm-seg" role="group" aria-label="الفترة">
+        <button type="button" [class.active]="activePeriod() === 'today'" (click)="setPeriod('today')">اليوم</button>
+        <button type="button" [class.active]="activePeriod() === 'week'" (click)="setPeriod('week')">7 أيام</button>
+        <button type="button" [class.active]="activePeriod() === 'month'" (click)="setPeriod('month')">الشهر</button>
       </div>
 
       @if (hasPos() && branches().length > 1) {
@@ -63,46 +63,46 @@
     @if (activeTab() !== 'traffic') {
       @if (hasPos() && posDash(); as pd) {
         <section class="al-kpis" aria-label="ملخص الأداء">
-        <div class="al-kpi">
-          <span class="al-kpi-label">إجمالي المبيعات</span>
+        <div class="al-kpi hero">
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-brand)"><i class="bi bi-wallet2"></i></span>إجمالي المبيعات</span>
           <strong class="al-num">{{ pd.sales | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
           <span class="al-kpi-foot"><span>رسوم التوصيل</span><span class="al-chip">{{ pd.deliveryFees || 0 | number:'1.0-0' }} {{ currencySymbol }}</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">عدد الطلبات</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-a1)"><i class="bi bi-bag-check"></i></span>عدد الطلبات</span>
           <strong class="al-num">{{ pd.orders | number }} <small>طلب</small></strong>
           <span class="al-kpi-foot"><span class="al-chip">كول سنتر {{ callCenterOrdersCount() }}</span><span class="al-chip brand">ويبسايت {{ websiteOrdersCount() }}</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">متوسط الفاتورة</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-a3)"><i class="bi bi-receipt"></i></span>متوسط الفاتورة</span>
           <strong class="al-num">{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
           <span class="al-kpi-foot"><span>لكل طلب</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">طلبات ملغية</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-bad)"><i class="bi bi-x-circle"></i></span>طلبات ملغية</span>
           <strong class="al-num">{{ pd.cancelled?.count || 0 }} <small>طلب</small></strong>
           <span class="al-kpi-foot"><span>قيمتها</span><span class="al-chip" [class.bad]="pd.cancelled?.count">{{ pd.cancelled?.total || 0 | number:'1.0-0' }} {{ currencySymbol }}</span></span>
         </div>
         </section>
       } @else if (salesReport(); as sr) {
         <section class="al-kpis" aria-label="ملخص المبيعات">
-        <div class="al-kpi">
-          <span class="al-kpi-label">إجمالي الإيرادات الفعلية</span>
+        <div class="al-kpi hero">
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-brand)"><i class="bi bi-wallet2"></i></span>إجمالي الإيرادات الفعلية</span>
           <strong class="al-num">{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
           <span class="al-kpi-foot"><span>رسوم التوصيل</span><span class="al-chip">{{ sr.totalDeliveryFees | number:'1.0-2' }} {{ currencySymbol }}</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">الطلبات الناجحة</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-a1)"><i class="bi bi-bag-check"></i></span>الطلبات الناجحة</span>
           <strong class="al-num">{{ sr.totalOrders - sr.cancelledOrdersCount | number }} <small>طلب</small></strong>
           <span class="al-kpi-foot"><span>من {{ sr.totalOrders | number }} طلب</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">متوسط الفاتورة</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-a3)"><i class="bi bi-receipt"></i></span>متوسط الفاتورة</span>
           <strong class="al-num">{{ nonPosAvgTicket() | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
           <span class="al-kpi-foot"><span>لكل طلب ناجح</span></span>
         </div>
         <div class="al-kpi">
-          <span class="al-kpi-label">طلبات ملغية</span>
+          <span class="al-kpi-label"><span class="al-kpi-ico" style="--c: var(--al-bad)"><i class="bi bi-x-circle"></i></span>طلبات ملغية</span>
           <strong class="al-num">{{ sr.cancelledOrdersCount }} <small>طلب</small></strong>
           <span class="al-kpi-foot"><span>من {{ sr.totalOrders | number }} طلب</span></span>
         </div>
@@ -118,7 +118,7 @@
             <div class="al-card-body channels">
               <div class="donut">
                 <svg viewBox="0 0 200 200" aria-hidden="true">
-                  @for (a of channelArcs(); track a.channel) { <path [attr.d]="a.d" [style.--c]="a.color" /> }
+                  @for (a of channelArcs(); track a.channel) { <path [attr.d]="a.d" [style.fill]="a.color" [style.stroke]="a.color" /> }
                 </svg>
                 <div class="donut-mid"><strong class="al-num">{{ channelTotal() | number:'1.0-0' }}</strong><span class="al-note">{{ currencySymbol }}</span></div>
               </div>

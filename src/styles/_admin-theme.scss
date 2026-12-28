@@ -79,6 +79,11 @@
     overflow-x: auto;
     scrollbar-width: none;
 
+    // مساحة للتوهّج تحت التبويب المختار
+    max-width: calc(100% + 24px);
+    margin: -4px -12px -14px;
+    padding: 4px 12px 14px;
+
     &::-webkit-scrollbar {
       display: none;
     }
@@ -90,7 +95,7 @@
     gap: 0.38rem;
     height: 36px;
     padding: 0 0.95rem;
-    border: 1px solid var(--al-line);
+    border: 1px solid transparent;
     border-radius: 999px;
     background: var(--al-surface);
     color: var(--adm-text);
@@ -112,13 +117,13 @@
     }
 
     &.active {
-      background: var(--al-ink);
-      border-color: var(--al-ink);
-      color: #ffffff;
+      background: var(--al-grad);
+      color: var(--al-on-brand);
+      box-shadow: var(--al-glow);
 
       .adm-tab-count {
-        background: rgba(255, 255, 255, 0.18);
-        color: #ffffff;
+        background: color-mix(in srgb, var(--al-on-brand) 20%, transparent);
+        color: var(--al-on-brand);
       }
     }
   }
@@ -160,13 +165,13 @@
     gap: 0.38rem;
     height: var(--adm-ctrl-h);
     padding: 0 1.1rem;
-    border-radius: var(--adm-radius-ctrl);
+    border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
-    border: 1px solid var(--adm-border);
+    border: 1px solid transparent;
     background: var(--adm-surface);
     color: var(--adm-text);
     transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -187,13 +192,13 @@
     }
 
     &.adm-btn-primary {
-      background: var(--adm-accent);
-      border-color: var(--adm-accent);
+      background: var(--al-grad);
+      border: 0;
+      box-shadow: var(--al-glow);
       color: var(--al-on-brand);
 
       &:hover:not(:disabled) {
-        background: var(--adm-accent-hover);
-        border-color: var(--adm-accent-hover);
+        filter: brightness(1.05);
         color: var(--al-on-brand);
       }
     }
@@ -214,9 +219,9 @@
     padding: 0.6rem 0.75rem;
     margin-bottom: 1rem;
     background: var(--adm-surface);
-    border: 1px solid var(--adm-border);
+    border: 0;
     border-radius: var(--adm-radius);
-    box-shadow: var(--adm-shadow);
+    box-shadow: var(--al-lift);
   }
 
   .adm-toolbar-start {
@@ -250,8 +255,8 @@
       padding-block: 0;
       padding-inline-start: 2.15rem;
       padding-inline-end: 2rem;
-      border: 1px solid var(--adm-border);
-      border-radius: var(--adm-radius-ctrl);
+      border: 1px solid transparent;
+      border-radius: 999px;
       background: var(--adm-surface-alt);
       color: var(--adm-ink);
       font-size: 0.83rem;
@@ -318,9 +323,9 @@
   // Consistent surface card
   .adm-card {
     background: var(--adm-surface);
-    border: 1px solid var(--adm-border);
+    border: 0;
     border-radius: var(--adm-radius);
-    box-shadow: var(--adm-shadow);
+    box-shadow: var(--al-lift);
   }
 
   // Tighten topbar & content padding slightly for sharper SaaS density
@@ -328,36 +333,145 @@
     padding: 22px 24px 40px;
   }
 
+  // اختيار واحد من اتنين تلاتة (الفترة مثلًا)
+  .adm-seg {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--al-surface);
+    box-shadow: var(--al-lift);
+
+    button {
+      flex: 1;
+      height: 34px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--al-text);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &.active { background: var(--al-brand-s); color: var(--al-brand-t); font-weight: 600; }
+      &:focus-visible { outline: 2px solid var(--al-brand); outline-offset: 1px; }
+    }
+  }
+
+  // شريط بحث جوه كارت الجدول
+  .adm-toolbar.flush { margin: 0; border-bottom: 1px solid var(--al-line-soft); border-radius: 0; box-shadow: none; }
+
+  .card-del {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--al-bad-s);
+    color: var(--al-bad);
+    font-size: 0.95rem;
+    cursor: pointer;
+
+    &:hover { background: var(--al-bad-e); }
+    &:focus-visible { outline: 2px solid var(--al-bad); outline-offset: 2px; }
+  }
+
+  // على الموبايل كل عنصر كارت لوحده بدل كارت واحد طويل
+  @mixin stack {
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+
+    > .adm-toolbar.flush { margin-bottom: 12px; border: 0; border-radius: var(--al-r-card); box-shadow: var(--al-lift); }
+  }
+
+  @media (max-width: 900px) { .al-stack { @include stack; } }
+  @media (max-width: 991.98px) { .al-stack.lg { @include stack; } }
+
+  // كارت بيفتح لما تدوس عليه
+  .tap-open {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .tap-title {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--al-brand); outline-offset: 3px; border-radius: 4px; }
+  }
+
+  @media (max-width: 900px) {
+    // اسم الصفحة مكتوب في الشريط العلوي، فمش محتاج يتكرر
+    .admin-content .adm-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .tap-open:active { transform: scale(0.985); }
+  }
+
   @media (max-width: 767.98px) {
-    .admin-content {
-      padding: 14px 12px 28px;
+    .admin-content { padding: 6px 14px 32px; }
+
+    .adm-head { gap: 10px; margin-bottom: 12px; }
+
+    .adm-head-start { width: 100%; gap: 0; }
+
+    // التبويبات بتوصل لحرف الشاشة عشان يبان إنها بتتمرر
+    .adm-tabs { width: calc(100% + 28px); max-width: none; margin-inline: -14px; padding-inline: 14px; }
+    .adm-tab { height: 40px; padding: 0 15px; font-size: 0.85rem; }
+
+    .adm-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+    .adm-actions > .adm-btn-primary { flex: 1; }
+    .adm-actions:has(> .adm-seg) {
+      > .adm-seg { flex: 1 0 calc(100% - 60px); button { height: 38px; } }
+      > .adm-btn-icon { order: 1; }
+      > app-custom-select { order: 2; }
+      > .adm-btn-primary { order: 3; }
+    }
+    .adm-btn { height: 44px; font-size: 0.88rem; }
+    .adm-btn.adm-btn-icon { width: 44px; }
+
+    // زرار أيقونة لوحده يفضل جنب التبويبات
+    .adm-head:has(> .adm-actions > .adm-btn-icon:only-child) {
+      flex-wrap: nowrap;
+
+      .adm-head-start { flex: 1; width: auto; }
+      .adm-tabs { width: calc(100% + 14px); margin-inline-end: 0; padding-inline-end: 6px; }
+      .adm-actions { width: auto; }
     }
 
-    .adm-head {
-      gap: 0.6rem;
-    }
-
-    .adm-head-start {
-      width: 100%;
-      gap: 0.55rem;
-    }
-
-    .adm-tabs {
-      width: 100%;
-    }
-
-    .adm-toolbar {
-      padding: 0.55rem;
-    }
-
-    .adm-toolbar-start {
-      flex-basis: 100%;
-    }
+    .adm-toolbar { padding: 12px; gap: 10px; margin-bottom: 12px; }
+    .adm-toolbar-start { display: contents; }
+    .adm-count-pill { margin-inline-start: auto; }
 
     .adm-search {
       max-width: none;
       flex: 1 0 100%;
       min-width: 0;
+
+      input { height: 46px; font-size: 1rem; }
     }
   }
 }

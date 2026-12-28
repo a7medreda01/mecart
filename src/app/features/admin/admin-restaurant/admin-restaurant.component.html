@@ -17,7 +17,7 @@
     </div>
 
     <div class="adm-actions">
-      <a class="adm-btn adm-btn-primary" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
+      <a class="adm-btn" [href]="posUrl()" target="_blank" rel="noopener noreferrer">
         <i class="bi bi-display"></i>
         <span>POS</span>
       </a>
@@ -137,13 +137,12 @@
       </div>
       <div class="grid-cards">
         @for (b of branches(); track trackId($index, b)) {
-          <div class="entity" [class.off]="!b.isActive">
-            <div class="e-head"><h4><i class="bi bi-shop"></i> {{ b.name }}</h4>@if (!b.isActive) { <span class="tag off">موقوف</span> }</div>
+          <div class="entity" [class.off]="!b.isActive" (appTapOpen)="openBranch(b)">
+            <div class="e-head"><h4><i class="bi bi-shop"></i> <button type="button" class="tap-title" (click)="openBranch(b)">{{ b.name }}</button></h4>@if (!b.isActive) { <span class="tag off">موقوف</span> } <i class="bi bi-chevron-left e-go" aria-hidden="true"></i></div>
             @if (b.phone) { <p class="e-line"><i class="bi bi-telephone"></i> {{ b.phone }}</p> }
             @if (b.address) { <p class="e-line"><i class="bi bi-geo-alt"></i> {{ b.address }}</p> }
             <p class="e-line"><i class="bi bi-printer"></i> {{ b.kitchenPrinterMode === 'agent' ? ('طابعة مطبخ: ' + (b.kitchenPrinterAddress || '—')) : 'التجهيز من طابعة الجهاز' }}</p>
             <div class="e-meta"><span>{{ b.devices }} جهاز</span><span>{{ b.tables }} ترابيزة</span><span>{{ b.zones }} منطقة</span>@if (b.latitude) { <span><i class="bi bi-pin-map"></i> على الخريطة</span> }</div>
-            <button class="btn sm" (click)="openBranch(b)"><i class="bi bi-pencil-square"></i> تعديل</button>
           </div>
         }
       </div>
@@ -163,11 +162,10 @@
       </div>
       <div class="tables-grid">
         @for (t of tables(); track trackId($index, t)) {
-          <div class="tbl-card">
-            <strong>{{ t.label }}</strong>
+          <div class="tbl-card" (appTapOpen)="openTable(t)">
+            <button type="button" class="tap-title" (click)="openTable(t)" [attr.aria-label]="'تعديل ترابيزة ' + t.label">{{ t.label }}</button>
             <span class="muted small"><i class="bi bi-people"></i> {{ t.seats }}</span>
             <div class="tbl-actions">
-              <button (click)="openTable(t)" aria-label="تعديل"><i class="bi bi-pencil-square"></i></button>
               <button class="del" (click)="deleteTable(t)" aria-label="حذف"><i class="bi bi-trash3"></i></button>
             </div>
           </div>
@@ -185,14 +183,13 @@
       </div>
       <div class="grid-cards">
         @for (d of drivers(); track trackId($index, d)) {
-          <div class="entity" [class.off]="!d.isActive">
-            <div class="e-head"><h4><i class="bi bi-person-badge"></i> {{ d.name }}</h4>@if (!d.isActive) { <span class="tag off">موقوف</span> }</div>
+          <div class="entity" [class.off]="!d.isActive" (appTapOpen)="openDriver(d)">
+            <div class="e-head"><h4><i class="bi bi-person-badge"></i> <button type="button" class="tap-title" (click)="openDriver(d)">{{ d.name }}</button></h4>@if (!d.isActive) { <span class="tag off">موقوف</span> } <i class="bi bi-chevron-left e-go" aria-hidden="true"></i></div>
             <p class="e-line"><i class="bi bi-telephone"></i> <span dir="ltr">{{ d.phone }}</span></p>
             <p class="e-line"><i class="bi bi-cash-coin"></i> عمولة: {{ isPercentCommission(d.commissionType) ? (d.commissionValue + '% من التوصيل') : (d.commissionValue + ' ثابت/أوردر') }}</p>
             <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
             @if (d.openOrders) { <p class="e-line warn"><i class="bi bi-hourglass-split"></i> {{ d.openOrders }} أوردر مفتوح</p> }
             <div class="e-actions">
-              <button class="btn sm" (click)="openDriver(d)"><i class="bi bi-pencil-square"></i> تعديل</button>
               <button class="btn sm ghost" (click)="openSettlements(d)"><i class="bi bi-clock-history"></i> التسويات</button>
             </div>
           </div>
@@ -210,13 +207,12 @@
       </div>
       <div class="grid-cards">
         @for (d of devices(); track trackId($index, d)) {
-          <div class="entity" [class.off]="!d.isActive">
-            <div class="e-head"><h4><i class="bi bi-tablet"></i> {{ d.name }}</h4>
+          <div class="entity" [class.off]="!d.isActive" (appTapOpen)="openDevice(d)">
+            <div class="e-head"><h4><i class="bi bi-tablet"></i> <button type="button" class="tap-title" (click)="openDevice(d)">{{ d.name }}</button></h4>
               <span class="tag" [class.on]="online(d)" [class.off]="!d.isActive">{{ !d.isActive ? 'موقوف' : online(d) ? 'متصل' : 'غير متصل' }}</span>
             </div>
             <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
             <p class="e-line muted small">آخر ظهور: {{ d.lastSeenAt ? (d.lastSeenAt | date:'short') : 'لسه' }}</p>
-            <button class="btn sm" (click)="openDevice(d)"><i class="bi bi-pencil-square"></i> تعديل / إيقاف</button>
           </div>
         } @empty { <p class="empty-sm">مفيش أجهزة متسجلة.</p> }
       </div>

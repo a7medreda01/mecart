@@ -211,7 +211,7 @@
             </thead>
             <tbody>
               @for (user of users(); track user.id) {
-                <tr [class.is-inactive]="!user.isActive">
+                <tr [class.is-inactive]="!user.isActive" (appTapOpen)="openEditModal(user)" [tapOff]="isPlatform || user.id === auth.currentAdmin()?.userId">
                   <!-- Identity -->
                   <td>
                     <div class="user-cell">
@@ -333,7 +333,7 @@
       <!-- Mobile User Cards (< 768px) -->
       <div class="mobile-users-list">
         @for (user of users(); track user.id) {
-          <article class="mobile-user-card" [class.is-inactive]="!user.isActive">
+          <article class="mobile-user-card" [class.is-inactive]="!user.isActive" (appTapOpen)="openEditModal(user)" [tapOff]="isPlatform || user.id === auth.currentAdmin()?.userId">
             <div class="muc-top">
               <div class="user-cell">
                 <div

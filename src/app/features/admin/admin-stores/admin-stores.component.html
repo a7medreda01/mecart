@@ -26,7 +26,7 @@
         </thead>
         <tbody>
           @for (store of pagedStores(); track store.id) {
-            <tr>
+            <tr (appTapOpen)="storeLink.click()">
               <!-- Store Name & Business Domain -->
               <td class="py-3 px-4">
                 <div class="d-flex align-items-center gap-3">
@@ -39,7 +39,7 @@
                     @else { <i class="bi bi-shop text-indigo"></i> }
                   </div>
                   <div>
-                    <a class="fw-bold" style="color:var(--al-ink)" [routerLink]="['/admin/stores',store.id]">{{store.name}}</a>
+                    <a #storeLink class="fw-bold" style="color:var(--al-ink)" [routerLink]="['/admin/stores',store.id]">{{store.name}}</a>
                     <span class="badge {{ getDomainBadgeClass(store.businessDomain) }} mt-1">
                       {{ getDomainLabel(store.businessDomain) }}
                     </span>
@@ -295,7 +295,7 @@
 
         <div class="modal-actions">
           <button type="button" class="btn btn-light px-4 py-2" (click)="closeCreateModal()" [disabled]="isCreating()">إلغاء</button>
-          <button type="submit" class="btn btn-success fw-bold px-4 py-2" style="background: var(--al-brand); color: var(--al-on-brand); border: none;" [disabled]="isCreating()">
+          <button type="submit" class="btn btn-success fw-bold px-4 py-2" style="background: var(--al-grad); color: var(--al-on-brand); border: none;" [disabled]="isCreating()">
             @if (isCreating()) {
               <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> جاري التأسيس والزرع...
             } @else {

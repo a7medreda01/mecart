@@ -45,9 +45,9 @@
       [count]="6"
     ></app-loading-state>
   } @else {
-    <div class="zones-card glass-panel">
+    <div class="zones-card glass-panel al-stack lg">
       <!-- Search & Branch Filter Bar -->
-      <div class="adm-toolbar mb-0" style="border: 0; border-bottom: 1px solid var(--al-line-soft); border-radius: 0; box-shadow: none;">
+      <div class="adm-toolbar flush">
         <div class="adm-toolbar-start">
           <div class="adm-search">
             <i class="bi bi-search adm-search-ico"></i>
@@ -135,13 +135,13 @@
         </thead>
         <tbody>
           @for (zone of filteredZones(); track zone.id) {
-            <tr [class.selected-row]="isSelected(zone.id)">
+            <tr [class.selected-row]="isSelected(zone.id)" (appTapOpen)="openEditZoneModal(zone)">
               <td class="chk-col">
                 <input type="checkbox" class="zone-chk" [checked]="isSelected(zone.id)" (change)="toggleSelect(zone.id)" [attr.aria-label]="'تحديد ' + zone.name" />
               </td>
               <td class="zone-col">
                 <div class="zone-name-line">
-                  <strong class="zone-title-main">{{ zone.name }}</strong>
+                  <button type="button" class="tap-title zone-title-main" (click)="openEditZoneModal(zone)">{{ zone.name }}</button>
                   @if (zone.nameEn) {
                     <span class="text-muted small">({{ zone.nameEn }})</span>
                   }
@@ -204,66 +204,28 @@
         </label>
       }
       @for (zone of filteredZones(); track zone.id) {
-        <div class="zone-mobile-card" [class.selected]="isSelected(zone.id)">
-          <div class="zone-card-top">
-            <div class="zone-info">
-              <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                <input type="checkbox" class="zone-chk" [checked]="isSelected(zone.id)" (change)="toggleSelect(zone.id)" [attr.aria-label]="'تحديد ' + zone.name" />
-                @if (zone.level === 'Macro') {
-                  <span class="level-pill macro">منطقة كبرى</span>
-                } @else if (zone.level === 'Sub') {
-                  <span class="level-pill sub">فرعية</span>
-                } @else {
-                  <span class="level-pill micro">حي / حلقة</span>
-                }
-                <span class="status-pill" [class.active]="zone.isActive" [class.inactive]="!zone.isActive">
-                  {{ zone.isActive ? 'مفعلة' : 'معطلة' }}
-                </span>
-              </div>
-              <strong class="zone-name">{{ zone.name }}</strong>
-              @if (zone.city && zone.city !== zone.name) {
-                <span class="city-name">{{ zone.city }}</span>
-              }
+        <article class="zone-mobile-card" [class.selected]="isSelected(zone.id)" [class.is-off]="!zone.isActive" (appTapOpen)="openEditZoneModal(zone)">
+          <div class="zmc-top">
+            <span class="zmc-ico" [ngClass]="zone.level === 'Macro' ? 'macro' : zone.level === 'Sub' ? 'sub' : 'micro'" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+            <div class="zmc-main">
+              <button type="button" class="tap-title" (click)="openEditZoneModal(zone)">{{ zone.name }}</button>
+              <span class="zmc-sub">{{ zone.level === 'Macro' ? 'منطقة كبرى' : zone.level === 'Sub' ? 'فرعية' : 'حي' }}@if (zone.city && zone.city !== zone.name) { · {{ zone.city }} }@if (zone.parentZoneName) { · تابعة لـ {{ zone.parentZoneName }} }</span>
             </div>
-            <div class="zone-top-actions">
-              <button class="btn-icon edit" (click)="openEditZoneModal(zone)" title="تعديل" aria-label="تعديل">
-                <i class="bi bi-pencil-square"></i>
-              </button>
-              <button class="btn-icon del" (click)="deleteZone(zone)" title="حذف" aria-label="حذف">
-                <i class="bi bi-trash3"></i>
-              </button>
-            </div>
+            <span class="zmc-fee"><b>{{ zone.deliveryFee }} <small>{{ currencySymbol }}</small></b><span>التوصيل</span></span>
           </div>
 
-          <div class="zone-metrics-grid">
-            <div class="metric-item">
-              <span class="m-label">التوصيل</span>
-              <span class="m-val highlight">{{ zone.deliveryFee }} {{ currencySymbol }}</span>
-            </div>
-            <div class="metric-item">
-              <span class="m-label">الحد الأدنى</span>
-              <span class="m-val">{{ zone.minimumOrder }} {{ currencySymbol }}</span>
-            </div>
-            <div class="metric-item">
-              <span class="m-label">الوقت</span>
-              <span class="m-val">{{ zone.estimatedDeliveryTimeMinutes }} د</span>
-            </div>
+          <div class="zmc-facts">
+            <span><i class="bi bi-basket"></i> أدنى طلب {{ zone.minimumOrder }} {{ currencySymbol }}</span>
+            <span><i class="bi bi-clock"></i> {{ zone.estimatedDeliveryTimeMinutes }} دقيقة</span>
+            @if (branches().length > 0 && branchNameOf(zone)) { <span><i class="bi bi-shop"></i> {{ branchNameOf(zone) }}</span> }
           </div>
 
-          @if (zone.parentZoneName || (branches().length > 0 && branchNameOf(zone))) {
-            <div class="parent-zone-row d-flex align-items-center gap-2 flex-wrap">
-              @if (zone.parentZoneName) {
-                <span>
-                  <span class="text-muted small">تابعة لـ:</span>
-                  <span class="parent-badge ms-1">{{ zone.parentZoneName }}</span>
-                </span>
-              }
-              @if (branches().length > 0 && branchNameOf(zone)) {
-                <span class="parent-badge"><i class="bi bi-shop me-1"></i>{{ branchNameOf(zone) }}</span>
-              }
-            </div>
-          }
-        </div>
+          <div class="zmc-foot">
+            <label class="zmc-check"><input type="checkbox" class="zone-chk" [checked]="isSelected(zone.id)" (change)="toggleSelect(zone.id)" [attr.aria-label]="'تحديد ' + zone.name" /> تحديد</label>
+            <span class="status-pill" [class.active]="zone.isActive" [class.inactive]="!zone.isActive">{{ zone.isActive ? 'مفعلة' : 'معطلة' }}</span>
+            <button type="button" class="card-del" (click)="deleteZone(zone)" [attr.aria-label]="'حذف ' + zone.name" title="حذف"><i class="bi bi-trash3"></i></button>
+          </div>
+        </article>
       }
     </div>
   </div>

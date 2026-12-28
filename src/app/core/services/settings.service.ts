@@ -281,6 +281,7 @@ export class SettingsService {
       root.style.setProperty('--primary-rgb', this.hexToRgb(primary));
       const tones = brandTones(primary);
       root.style.setProperty('--al-brand', tones.fill);
+      root.style.setProperty('--al-brand-l', tones.light);
       root.style.setProperty('--al-on-brand', tones.on);
       root.style.setProperty('--al-brand-t', tones.text);
     }

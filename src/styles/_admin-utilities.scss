@@ -16,7 +16,7 @@
   .text-success { color: var(--al-good); } .text-danger { color: var(--al-bad); }
   .small, small { font-size: .8rem; } .fw-bold { font-weight: 700; }
   .fs-3 { font-size: 1.7rem; } .fs-6 { font-size: 1rem; }
-  .card { background: var(--al-surface); border: 1px solid var(--al-line); border-radius: 16px; }
+  .card { background: var(--al-surface); border: 0; border-radius: var(--al-r-card); box-shadow: var(--al-lift); }
   .table-responsive { overflow-x: auto; }
   .table { width: 100%; border-collapse: collapse; text-align: start; }
   .table th { background: var(--al-surface-2); color: var(--al-muted); font-size: .78rem; font-weight: 600; white-space: nowrap; }
@@ -30,12 +30,12 @@
   .input-group { display: flex; align-items: stretch; }
   .input-group .form-control { min-width: 0; }
   .input-group-text { display: flex; align-items: center; padding: 10px; background: var(--al-surface-2); border: 1px solid var(--al-line); border-radius: 8px; white-space: nowrap; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--al-line); background: var(--al-surface); padding: 9px 16px; border-radius: var(--al-r-btn); cursor: pointer; font-size: .85rem; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--al-line); background: var(--al-surface); padding: 9px 16px; border-radius: 999px; cursor: pointer; font-size: .85rem; }
   .btn:hover { filter: brightness(.96); }
   .btn:disabled { opacity: .5; cursor: wait; }
-  .btn-primary { background: var(--al-brand); color: var(--al-on-brand); border-color: var(--al-brand); }
-  .btn-secondary { background: var(--al-brand); color: var(--al-on-brand); border-color: var(--al-brand); }
-  .btn-success { background: var(--al-brand); color: var(--al-on-brand); border-color: var(--al-brand); }
+  .btn-primary { background: var(--al-grad); color: var(--al-on-brand); border-color: transparent; background-origin: border-box; }
+  .btn-secondary { background: var(--al-grad); color: var(--al-on-brand); border-color: transparent; background-origin: border-box; }
+  .btn-success { background: var(--al-grad); color: var(--al-on-brand); border-color: transparent; background-origin: border-box; }
   .btn-outline-danger { color: var(--al-bad); }
   .btn-close { background: none; border: 0; cursor: pointer; width: 32px; height: 32px; }
   .btn-close:empty::before { content: '×'; font-size: 1.6rem; }

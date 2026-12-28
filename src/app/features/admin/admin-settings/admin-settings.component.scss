@@ -205,7 +205,7 @@
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
   }
 
@@ -346,7 +346,7 @@
 
     &.active {
       color: var(--al-on-brand);
-      background: var(--al-brand);
+      background: var(--al-grad);
       box-shadow: var(--al-shadow);
 
       i {
@@ -777,7 +777,7 @@
   color: var(--al-ink);
 }
 .settings-tabs-bar.settings-page-nav .tab-btn.active {
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   border-color: var(--al-brand);
   box-shadow: var(--al-shadow);
@@ -827,11 +827,11 @@
 .package-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--al-brand);
+  background: var(--al-grad);
   transition: width 0.2s ease;
 }
 .package-progress-fill.is-processing {
-  background: var(--al-brand);
+  background: var(--al-grad);
   background-size: 200% 100%;
   animation: package-progress-shimmer 1.4s linear infinite;
 }
@@ -1215,7 +1215,7 @@
     transition: all 0.15s ease;
 
     &:hover {
-      background: var(--al-brand);
+      background: var(--al-grad);
       border-color: var(--al-brand);
       color: var(--al-on-brand);
     }
@@ -1277,7 +1277,7 @@
     font-weight: 600;
     border-radius: var(--al-r-btn);
     border: none;
-    background: var(--al-brand);
+    background: var(--al-grad);
     color: var(--al-on-brand);
     cursor: pointer;
     display: inline-flex;
@@ -1287,7 +1287,7 @@
     transition: background 0.15s ease;
 
     &:hover:not(:disabled) {
-      background: var(--al-brand);
+      background: var(--al-grad);
     }
 
     &:disabled {
@@ -1423,7 +1423,7 @@
 }
 .settings-disclosure[open] > summary::after {
   content: '−';
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
 }
 .settings-disclosure > summary small {
@@ -1547,7 +1547,7 @@
   position: absolute;
   top: 0.5rem;
   inset-inline-end: 0.5rem;
-  background: var(--al-brand);
+  background: var(--al-grad);
   color: var(--al-on-brand);
   font-size: 0.7rem;
   font-weight: 600;
