@@ -143,7 +143,7 @@
             @if (b.address) { <p class="e-line"><i class="bi bi-geo-alt"></i> {{ b.address }}</p> }
             <p class="e-line"><i class="bi bi-printer"></i> {{ b.kitchenPrinterMode === 'agent' ? ('طابعة مطبخ: ' + (b.kitchenPrinterAddress || '—')) : 'التجهيز من طابعة الجهاز' }}</p>
             <div class="e-meta"><span>{{ b.devices }} جهاز</span><span>{{ b.tables }} ترابيزة</span><span>{{ b.zones }} منطقة</span>@if (b.latitude) { <span><i class="bi bi-pin-map"></i> على الخريطة</span> }</div>
-            <button class="btn sm" (click)="openBranch(b)"><i class="bi bi-pencil"></i> تعديل</button>
+            <button class="btn sm" (click)="openBranch(b)"><i class="bi bi-pencil-square"></i> تعديل</button>
           </div>
         }
       </div>
@@ -167,7 +167,7 @@
             <strong>{{ t.label }}</strong>
             <span class="muted small"><i class="bi bi-people"></i> {{ t.seats }}</span>
             <div class="tbl-actions">
-              <button (click)="openTable(t)" aria-label="تعديل"><i class="bi bi-pencil"></i></button>
+              <button (click)="openTable(t)" aria-label="تعديل"><i class="bi bi-pencil-square"></i></button>
               <button class="del" (click)="deleteTable(t)" aria-label="حذف"><i class="bi bi-trash3"></i></button>
             </div>
           </div>
@@ -192,7 +192,7 @@
             <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
             @if (d.openOrders) { <p class="e-line warn"><i class="bi bi-hourglass-split"></i> {{ d.openOrders }} أوردر مفتوح</p> }
             <div class="e-actions">
-              <button class="btn sm" (click)="openDriver(d)"><i class="bi bi-pencil"></i> تعديل</button>
+              <button class="btn sm" (click)="openDriver(d)"><i class="bi bi-pencil-square"></i> تعديل</button>
               <button class="btn sm ghost" (click)="openSettlements(d)"><i class="bi bi-clock-history"></i> التسويات</button>
             </div>
           </div>
@@ -216,7 +216,7 @@
             </div>
             <p class="e-line"><i class="bi bi-shop"></i> {{ branchName(d.branchId) }}</p>
             <p class="e-line muted small">آخر ظهور: {{ d.lastSeenAt ? (d.lastSeenAt | date:'short') : 'لسه' }}</p>
-            <button class="btn sm" (click)="openDevice(d)"><i class="bi bi-pencil"></i> تعديل / إيقاف</button>
+            <button class="btn sm" (click)="openDevice(d)"><i class="bi bi-pencil-square"></i> تعديل / إيقاف</button>
           </div>
         } @empty { <p class="empty-sm">مفيش أجهزة متسجلة.</p> }
       </div>

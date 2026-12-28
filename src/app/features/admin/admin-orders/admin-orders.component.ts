@@ -496,7 +496,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     if (!url) return;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(url).then(
-        () => this.toast.success('تم نسخ رابط موقع العميل بنجاح 📍'),
+        () => this.toast.success('تم نسخ رابط موقع العميل بنجاح'),
         () => this.toast.error('تعذر نسخ الرابط، يمكنك فتح الخريطة ونسخها يدوياً.')
       );
     }

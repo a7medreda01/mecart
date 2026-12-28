@@ -87,7 +87,7 @@
                     }
                     @case ('connecting') {
                       <span class="status-pill status-connecting">
-                        <i class="bi bi-hourglass-split spin"></i>
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                         <span>جاري الربط...</span>
                       </span>
                     }
@@ -201,7 +201,7 @@
                 <select class="form-control-custom form-select" [(ngModel)]="testSessionId">
                   @for (acc of accounts(); track acc.sessionId) {
                     <option [value]="acc.sessionId">
-                      {{ acc.displayName }} ({{ acc.phoneNumber || acc.sessionId }}) {{ acc.connectionStatus === 'connected' ? '✅' : '❌' }}
+                      {{ acc.displayName }} ({{ acc.phoneNumber || acc.sessionId }}) {{ acc.connectionStatus === 'connected' ? '— متصل' : '— غير متصل' }}
                     </option>
                   }
                 </select>

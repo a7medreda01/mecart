@@ -307,7 +307,7 @@
                     class="btn-loc-chip btn-loc-chip--copy"
                     (click)="copyOrderLocationLink(selectedOrder()!)"
                   >
-                    <i class="bi bi-clipboard"></i>
+                    <i class="bi bi-copy"></i>
                     <span>نسخ الرابط للمندوب</span>
                   </button>
                   <a
@@ -381,7 +381,7 @@
 
                   @if (l.modifiers && l.modifiers.length > 0) {
                     <div class="line-modifiers-row mt-2 d-flex align-items-center gap-1 flex-wrap">
-                      <span class="modifier-lbl text-muted small"><i class="bi bi-plus-circle me-1"></i> الإضافات:</span>
+                      <span class="modifier-lbl text-muted small"><i class="bi bi-plus-lg me-1"></i> الإضافات:</span>
                       @for (mod of l.modifiers; track mod.id) {
                         <span class="modifier-pill-tag">
                           {{ mod.modifierOptionNameAr }}

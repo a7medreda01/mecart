@@ -90,7 +90,7 @@
             }
           </select>
         </label>
-        <button type="button" (click)="add()" [disabled]="layout.sections.length>=16">+ إضافة سكشن جديد</button>
+        <button type="button" (click)="add()" [disabled]="layout.sections.length>=16"><i class="bi bi-plus-lg"></i> إضافة سكشن جديد</button>
       </div>
 
       @for(s of layout.sections;track s.id;let i=$index){
@@ -106,7 +106,7 @@
             <div class="actions">
               <button type="button" (click)="move(i,-1)" [disabled]="i===0" aria-label="تحريك لأعلى"><i class="bi bi-arrow-up"></i></button>
               <button type="button" (click)="move(i,1)" [disabled]="$last" aria-label="تحريك لأسفل"><i class="bi bi-arrow-down"></i></button>
-              <button type="button" (click)="remove(i)" aria-label="حذف السكشن" style="color: var(--al-bad);"><i class="bi bi-trash"></i></button>
+              <button type="button" (click)="remove(i)" aria-label="حذف السكشن" style="color: var(--al-bad);"><i class="bi bi-trash3"></i></button>
             </div>
           </header>
 
@@ -216,7 +216,7 @@
                 <div class="border rounded-3 p-3 bg-light mt-3">
                   <div class="d-flex align-items-center justify-content-between mb-3">
                     <h4 class="m-0 fs-6 fw-bold"><i class="bi bi-images text-primary me-1"></i> شرائح السلايدر كامل الشاشة</h4>
-                    <button type="button" class="btn btn-sm btn-primary" (click)="addSlide(s)">+ إضافة شريحة</button>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="addSlide(s)"><i class="bi bi-plus-lg"></i> إضافة شريحة</button>
                   </div>
                   <p class="small text-muted mb-3">يمكنك رفع صور مختلفة لشاشة الكمبيوتر وشاشة الموبايل لكل شريحة، أو وضع روابط الصور مباشرة.</p>
 
@@ -224,7 +224,7 @@
                     <div class="slide-card p-3 border rounded-3 bg-white mb-3 shadow-sm">
                       <div class="d-flex align-items-center justify-content-between mb-2">
                         <strong class="text-primary"><i class="bi bi-card-image me-1"></i> الشريحة رقم {{sIdx + 1}}</strong>
-                        <button type="button" (click)="removeSlide(s, sIdx)" class="btn btn-sm text-danger" style="border:none;background:none;" title="حذف الشريحة"><i class="bi bi-trash"></i> حذف</button>
+                        <button type="button" (click)="removeSlide(s, sIdx)" class="btn btn-sm text-danger" style="border:none;background:none;" title="حذف الشريحة"><i class="bi bi-trash3"></i> حذف</button>
                       </div>
 
                       <div class="fields mb-3">
@@ -289,7 +289,7 @@
                     <div class="text-center py-4 text-muted border border-dashed rounded-3">
                       <i class="bi bi-images fs-2 d-block mb-2"></i>
                       <p class="mb-2">لم تقم بإضافة شرائح بعد.</p>
-                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="addSlide(s)">+ أضف الشريحة الأولى</button>
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="addSlide(s)"><i class="bi bi-plus-lg"></i> أضف الشريحة الأولى</button>
                     </div>
                   }
                 </div>
@@ -300,14 +300,14 @@
                 <div class="border rounded-3 p-3 bg-light mt-3">
                   <div class="d-flex align-items-center justify-content-between mb-3">
                     <h4 class="m-0 fs-6 fw-bold"><i class="bi bi-chat-quote-fill text-warning me-1"></i> إدارة آراء وتقييمات العملاء</h4>
-                    <button type="button" class="btn btn-sm btn-primary" (click)="addTestimonial(s)">+ إضافة رأي عميل</button>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="addTestimonial(s)"><i class="bi bi-plus-lg"></i> إضافة رأي عميل</button>
                   </div>
 
                   @for(t of (s.testimonials || []); track $index; let tIdx = $index){
                     <div class="testimonial-edit-card p-3 border rounded-3 bg-white mb-3 shadow-sm">
                       <div class="d-flex align-items-center justify-content-between mb-2">
                         <strong class="text-primary">رأي العميل #{{tIdx + 1}}</strong>
-                        <button type="button" (click)="removeTestimonial(s, tIdx)" class="btn btn-sm text-danger" style="border:none;background:none;"><i class="bi bi-trash"></i> حذف</button>
+                        <button type="button" (click)="removeTestimonial(s, tIdx)" class="btn btn-sm text-danger" style="border:none;background:none;"><i class="bi bi-trash3"></i> حذف</button>
                       </div>
 
                       <div class="fields mb-2">
@@ -319,9 +319,9 @@
                         </label>
                         <label>التقييم (النجوم)
                           <select [(ngModel)]="t.rating" (ngModelChange)="changed()">
-                            <option [ngValue]="5">⭐⭐⭐⭐⭐ (5 نجوم)</option>
-                            <option [ngValue]="4">⭐⭐⭐⭐ (4 نجوم)</option>
-                            <option [ngValue]="3">⭐⭐⭐ (3 نجوم)</option>
+                            <option [ngValue]="5">5 نجوم</option>
+                            <option [ngValue]="4">4 نجوم</option>
+                            <option [ngValue]="3">3 نجوم</option>
                           </select>
                         </label>
                         <label class="wide">نص التقييم والتجربة
@@ -338,7 +338,7 @@
                     <div class="text-center py-4 text-muted border border-dashed rounded-3">
                       <i class="bi bi-chat-heart fs-2 d-block mb-2"></i>
                       <p class="mb-2">يتم حاليًا عرض آراء افتراضية موثوقة. أضف آراء حقيقية لعملائك للظهور بدلًا منها.</p>
-                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="addTestimonial(s)">+ أضف رأي عميل</button>
+                      <button type="button" class="btn btn-sm btn-outline-primary" (click)="addTestimonial(s)"><i class="bi bi-plus-lg"></i> أضف رأي عميل</button>
                     </div>
                   }
                 </div>
@@ -532,14 +532,14 @@
                     <label>رفع فيديو الكمبيوتر (MP4 / WebM — حتى 25MB)
                       <input type="file" accept="video/mp4,video/webm,.mp4,.webm" (change)="uploadVideoFile($event,v,'url')" [disabled]="busy()">
                     </label>
-                    @if(v.url){<small dir="ltr" class="text-success" style="word-break:break-all">✔ {{v.url}}</small>}
+                    @if(v.url){<small dir="ltr" class="text-success" style="word-break:break-all"><i class="bi bi-check-lg"></i> {{v.url}}</small>}
                     <label class="wide">رابط فيديو الموبايل (اختياري)
                       <input type="url" dir="ltr" [(ngModel)]="v.mobileUrl" (ngModelChange)="changed()" placeholder="https://.../video-vertical.mp4">
                     </label>
                     <label>رفع فيديو الموبايل (اختياري)
                       <input type="file" accept="video/mp4,video/webm,.mp4,.webm" (change)="uploadVideoFile($event,v,'mobileUrl')" [disabled]="busy()">
                     </label>
-                    @if(v.mobileUrl){<small dir="ltr" class="text-success" style="word-break:break-all">✔ {{v.mobileUrl}}</small>}
+                    @if(v.mobileUrl){<small dir="ltr" class="text-success" style="word-break:break-all"><i class="bi bi-check-lg"></i> {{v.mobileUrl}}</small>}
                     <label>صورة الغلاف (Poster)
                       <input type="file" accept="image/*" (change)="upload($event,v,'posterUrl')" [disabled]="busy()">
                     </label>
@@ -560,7 +560,7 @@
                     <div class="d-flex gap-2 mt-2">
                       <button type="button" (click)="moveVideo(s,j,-1)" [disabled]="j===0" aria-label="تحريك لأعلى"><i class="bi bi-arrow-up"></i></button>
                       <button type="button" (click)="moveVideo(s,j,1)" [disabled]="j===(s.videos||[]).length-1" aria-label="تحريك لأسفل"><i class="bi bi-arrow-down"></i></button>
-                      <button type="button" class="danger" (click)="removeVideo(s,j)"><i class="bi bi-trash"></i> حذف</button>
+                      <button type="button" class="danger" (click)="removeVideo(s,j)"><i class="bi bi-trash3"></i> حذف</button>
                     </div>
                   </div>
                 }
@@ -600,25 +600,14 @@
                         <input dir="ltr" [(ngModel)]="item.textEn" maxlength="240" (ngModelChange)="changed()">
                       </label>
                     }
-                    <label>الأيقونة
-                      <select [(ngModel)]="item.icon" (ngModelChange)="changed()">
-                        <option value="bi-star-fill">⭐ تقييم / نجمة</option>
-                        <option value="bi-people-fill">👥 عملاء / أشخاص</option>
-                        <option value="bi-geo-alt-fill">📍 خريطة / محافظات</option>
-                        <option value="bi-lamp-fill">💡 مصباح / إضاءة</option>
-                        <option value="bi-trophy-fill">🏆 إنجازات وجوائز</option>
-                        <option value="bi-award-fill">🎖️ شهادة وثقة</option>
-                        <option value="bi-truck">🚚 شحن وتوصيل</option>
-                        <option value="bi-shield-check">🛡️ ضمان وجودة</option>
-                        <option value="bi-headset">🎧 دعم عملاء</option>
-                        <option value="bi-credit-card">💳 دفع إلكتروني</option>
-                        <option value="bi-arrow-repeat">🔄 استبدال واسترجاع</option>
-                        <option value="bi-check-circle">✅ علامة تأكيد</option>
-                        <option value="bi-shop">🏬 متجر وفروع</option>
-                        <option value="bi-box-seam">📦 طلبات وشحنات</option>
-                        <option value="bi-grid">🔲 منتجات</option>
-                      </select>
-                    </label>
+                    <div class="icon-field" style="grid-column:1/-1;">
+                      <span [id]="'icon-label-' + i + '-' + j">الأيقونة</span>
+                      <div class="icon-picker" role="group" [attr.aria-labelledby]="'icon-label-' + i + '-' + j">
+                        @for(icon of iconChoices;track icon.id){
+                          <button type="button" [class.selected]="item.icon===icon.id" [attr.aria-pressed]="item.icon===icon.id" [attr.aria-label]="icon.label" [title]="icon.label" (click)="item.icon=icon.id;changed()"><i class="bi" [ngClass]="icon.id"></i></button>
+                        }
+                      </div>
+                    </div>
                     <label>صورة أو شعار (اختياري)
                       <input type="file" accept="image/*,.jfif,.webg,.heic,.heif,.jxl" (change)="upload($event,item)" [disabled]="busy()">
                       <input class="form-control form-control-sm mt-1" [(ngModel)]="item.imageUrl" (ngModelChange)="changed()" dir="ltr" placeholder="رابط الصورة">
@@ -637,7 +626,7 @@
                     </div>
                   </div>
                 }
-                <button type="button" class="btn btn-sm btn-outline-primary" (click)="addItem(s)" [disabled]="s.items.length>=12">+ إضافة عنصر جديد</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="addItem(s)" [disabled]="s.items.length>=12"><i class="bi bi-plus-lg"></i> إضافة عنصر جديد</button>
               }
               }
 
@@ -646,7 +635,7 @@
         </article>
       }
 
-      <p class="save-hint">كل التغييرات تُطبق عند الضغط على «حفظ إعدادات الرئيسية» أسفل الصفحة.</p>
+      <p class="save-hint">كل التغييرات تُطبق عند الضغط على «حفظ» أعلى الصفحة.</p>
     </details>
   }
 </div>

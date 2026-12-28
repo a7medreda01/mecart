@@ -83,7 +83,7 @@
                     [class.btn-outline-secondary]="settings()!.countryCode !== c.code"
                     (click)="onCountrySelect(c.code)"
                   >
-                    <span class="me-1">{{ c.flag }}</span>
+                    <img class="country-flag" [src]="'https://flagcdn.com/' + c.code.toLowerCase() + '.svg'" alt="" width="20" height="14" loading="lazy" (error)="$any($event.target).hidden = true" />
                     <span>{{ c.name }}</span>
                     <small class="ms-1 opacity-75">({{ c.currencySymbol }})</small>
                   </button>
@@ -234,9 +234,9 @@
           </div>
           <button class="btn-primary" (click)="saveSettings('foundation')" [disabled]="isSaving() || !level1Unlocked()">
             @if (isSaving()) {
-              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> جاري الحفظ...
             } @else {
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ الأساسيات (Level 1)
+              <i class="bi bi-check2-circle me-1"></i> حفظ الأساسيات (Level 1)
             }
           </button>
         </div>
@@ -443,7 +443,7 @@
             اضغط حفظ لتطبيق تغييرات القالب والبانر وسكشنات الصفحة الرئيسية فوراً.
           </div>
           <button type="button" class="btn-primary" (click)="saveSettings('layout')" [disabled]="isSaving()||layoutEditor.busy()">
-            <i class="bi bi-floppy2-fill me-1"></i> {{isSaving()?'جاري الحفظ...':'حفظ إعدادات الرئيسية'}}
+            <i class="bi bi-check2-circle me-1"></i> {{isSaving()?'جاري الحفظ...':'حفظ إعدادات الرئيسية'}}
           </button>
         </div>
       </div>
@@ -493,7 +493,7 @@
             <i class="bi bi-shield-check text-success me-1"></i> يتم تفعيل وحدات القياس فور حفظ المعرفات.
           </div>
           <button type="button" class="btn-primary" (click)="saveSettings()" [disabled]="isSaving()">
-            <i class="bi bi-floppy2-fill me-1"></i> {{ isSaving() ? 'جاري الحفظ...' : 'حفظ إعدادات القياس' }}
+            <i class="bi bi-check2-circle me-1"></i> {{ isSaving() ? 'جاري الحفظ...' : 'حفظ إعدادات القياس' }}
           </button>
         </div>
       </div>
@@ -543,7 +543,7 @@
                   </div>
                   <div class="col-md-1 text-end">
                     <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCoupon($index)" title="حذف الكوبون">
-                      <i class="bi bi-trash"></i>
+                      <i class="bi bi-trash3"></i>
                     </button>
                   </div>
                 </div>
@@ -572,7 +572,7 @@
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-success d-flex align-items-center cursor-pointer m-0">
                 <input type="checkbox" [(ngModel)]="settings()!.isFreeDeliveryEnabled" />
-                <span class="ms-2">تفعيل ميزة التوصيل المجاني 🛵</span>
+                <span class="ms-2">تفعيل ميزة التوصيل المجاني</span>
               </label>
               @if (settings()!.isFreeDeliveryEnabled) {
                 <span class="badge bg-success">نشط الآن</span>
@@ -599,7 +599,7 @@
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-primary d-flex align-items-center cursor-pointer m-0">
                 <input type="checkbox" [(ngModel)]="settings()!.isTieredDiscountEnabled" />
-                <span class="ms-2">خصم نسبة مئوية عند وصول الطلب لمبلغ معين 💰</span>
+                <span class="ms-2">خصم نسبة مئوية عند وصول الطلب لمبلغ معين</span>
               </label>
               @if (settings()!.isTieredDiscountEnabled) {
                 <span class="badge bg-primary">نشط الآن</span>
@@ -635,7 +635,7 @@
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-warning d-flex align-items-center cursor-pointer m-0">
                 <input type="checkbox" [(ngModel)]="settings()!.isFlatDiscountEnabled" />
-                <span class="ms-2">خصم نسبة مئوية عامة على أي طلب 🏷️</span>
+                <span class="ms-2">خصم نسبة مئوية عامة على أي طلب</span>
               </label>
               @if (settings()!.isFlatDiscountEnabled) {
                 <span class="badge bg-warning text-dark">نشط الآن</span>
@@ -665,7 +665,7 @@
             <input
               type="text"
               class="form-control"
-              placeholder="مثال: خصم 10% على جميع المنتجات لفترة محدودة! 🔥"
+              placeholder="مثال: خصم 10% على جميع المنتجات لفترة محدودة!"
               [(ngModel)]="settings()!.activePromotionBanner"
             />
             <small class="text-muted mt-1 d-block">يظهر هذا النص كشريط بارز في أعلى المتجر للعملاء لجذب الانتباه للعروض.</small>
@@ -673,7 +673,7 @@
           @if (isEnglishEnabled) {
             <div class="form-group mb-3">
               <label class="font-bold mb-1">نص شريط الإعلان بالإنجليزية (Promotion Banner EN):</label>
-              <input type="text" class="form-control" dir="ltr" placeholder="Special offer: 10% off for limited time! 🔥" [(ngModel)]="layoutOptions.activePromotionBannerEn" />
+              <input type="text" class="form-control" dir="ltr" placeholder="Special offer: 10% off for limited time!" [(ngModel)]="layoutOptions.activePromotionBannerEn" />
             </div>
           }
           <div class="row g-2 mb-0">
@@ -702,9 +702,9 @@
           </div>
           <button class="btn-primary" (click)="saveSettings('discounts')" [disabled]="isSaving()">
             @if (isSaving()) {
-              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> جاري الحفظ...
             } @else {
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ إعدادات العروض والخصومات
+              <i class="bi bi-check2-circle me-1"></i> حفظ إعدادات العروض والخصومات
             }
           </button>
         </div>
@@ -1069,7 +1069,7 @@
                         </button>
                       }
                       <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
-                        <i class="bi bi-floppy2-fill me-1"></i>
+                        <i class="bi bi-check2-circle me-1"></i>
                         {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
                       </button>
                     </div>
@@ -1125,7 +1125,7 @@
                       <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.name" placeholder="اسم الطريقة" /></div>
                       <div class="col-md-3"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.nameEn" placeholder="Name EN" dir="ltr" /></div>
                       <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.number" placeholder="الرقم أو الحساب" dir="ltr" /></div>
-                      <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف"><i class="bi bi-trash"></i></button></div>
+                      <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف"><i class="bi bi-trash3"></i></button></div>
                     </div>
                   }
                 </div>
@@ -1203,7 +1203,7 @@
                     </button>
                     @if (settings()!.logoUrl) {
                       <button type="button" class="btn-remove-link text-danger mt-1" (click)="removeLogo()">
-                        <i class="bi bi-trash me-1"></i> حذف اللوجو واستخدام الأيقونة
+                        <i class="bi bi-trash3 me-1"></i> حذف اللوجو واستخدام الأيقونة
                       </button>
                     }
                     <div class="input-url-wrap mt-2">
@@ -1388,7 +1388,7 @@
               <div class="font-preview-box mt-2 p-2 border rounded bg-white text-center">
                 <small class="text-muted d-block mb-1">معاينة حية للخط المختار:</small>
                 <span [style.font-family]="settings()!.fontFamily || 'Cairo'" style="font-size: 1.05rem; font-weight: 700;">
-                  أهلاً بكم في المتجر - تسوق كافة المنتجات والطلبات بأعلى جودة 🛒
+                  أهلاً بكم في المتجر - تسوق كافة المنتجات والطلبات بأعلى جودة
                 </span>
               </div>
             </div>
@@ -1877,9 +1877,9 @@
           </div>
           <button class="btn-primary" (click)="saveSettings(activeTab())" [disabled]="isSaving() || isUploading()">
             @if (isSaving()) {
-              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> جاري الحفظ...
             } @else {
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ الإعدادات
+              <i class="bi bi-check2-circle me-1"></i> حفظ الإعدادات
             }
           </button>
         </div>
@@ -1915,7 +1915,7 @@
                   <span>نسخ</span>
                 </button>
                 <a [href]="defaultStoreUrl" target="_blank" rel="noopener" class="btn-url-action btn-visit" title="زيارة المتجر">
-                  <i class="bi bi-box-arrow-up-right"></i>
+                  <i class="bi bi-box-arrow-up-left"></i>
                 </a>
               </div>
             </div>
@@ -1949,11 +1949,11 @@
                     <span>نسخ</span>
                   </button>
                   <button type="button" class="btn-url-action" (click)="checkDnsStatus()" [disabled]="domainBusy()" title="فحص اتصال DNS">
-                    <i class="bi bi-arrow-repeat" [class.spin]="domainBusy()"></i>
+                    <i class="bi bi-arrow-clockwise" [class.spin]="domainBusy()"></i>
                     <span>فحص الاتصال</span>
                   </button>
                   <a [href]="'https://' + customDomain()" target="_blank" rel="noopener" class="btn-url-action btn-visit" title="زيارة المتجر">
-                    <i class="bi bi-box-arrow-up-right"></i>
+                    <i class="bi bi-box-arrow-up-left"></i>
                   </a>
                   <button type="button" class="btn-url-action btn-unlink" (click)="unlinkCustomDomain()" [disabled]="domainBusy()" title="إلغاء ربط الدومين">
                     <i class="bi bi-x-circle"></i>
@@ -2099,7 +2099,7 @@
                     (click)="checkDnsStatus()"
                     [disabled]="domainBusy()"
                   >
-                    <i class="bi bi-arrow-repeat fs-6" [class.spin]="domainBusy()"></i>
+                    <i class="bi bi-arrow-clockwise fs-6" [class.spin]="domainBusy()"></i>
                     <span>فحص DNS</span>
                   </button>
                 }
@@ -2362,9 +2362,9 @@
           </div>
           <button class="btn-primary" (click)="saveSettings('info')" [disabled]="isSaving()">
             @if (isSaving()) {
-              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> جاري الحفظ...
             } @else {
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ بيانات المؤسسة والاتصال
+              <i class="bi bi-check2-circle me-1"></i> حفظ بيانات المؤسسة والاتصال
             }
           </button>
         </div>
@@ -2483,7 +2483,7 @@
             [disabled]="isExporting()"
           >
             @if (isExporting()) {
-              <i class="bi bi-hourglass-split me-2 animate-spin"></i> جاري تحزيم ملفات المتجر والوسائط...
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> جاري تحزيم ملفات المتجر والوسائط...
             } @else {
               <i class="bi bi-download me-2"></i> تنزيل حزمة المتجر الكاملة (.ZIP)
             }
@@ -2534,7 +2534,7 @@
               [class.disabled]="isImporting()"
             >
               @if (isImporting()) {
-                <i class="bi bi-hourglass-split animate-spin"></i>
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                 <span>
                   @if (importStage() === 'uploading') {
                     جاري رفع الحزمة... {{ importProgress() }}%
@@ -2601,7 +2601,7 @@
                       <i class="bi bi-circle text-muted"></i>
                       <span class="text-muted">فك الضغط والتحقق من ملفات البيانات (manifest, settings, categories, products)</span>
                     } @else if (importStage() === 'processing') {
-                      <i class="bi bi-hourglass-split text-primary animate-spin"></i>
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                       <span>جاري فك الضغط والتحقق من ملفات البيانات...</span>
                     } @else if (importStage() === 'done') {
                       <i class="bi bi-check-circle-fill text-success"></i>
@@ -2617,7 +2617,7 @@
                       <i class="bi bi-circle text-muted"></i>
                       <span class="text-muted">تحسين وحفظ الصور والوسائط</span>
                     } @else if (importStage() === 'processing') {
-                      <i class="bi bi-hourglass-split text-primary animate-spin"></i>
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                       <span>جاري معالجة وضغط وحفظ الصور والوسائط...</span>
                     } @else if (importStage() === 'done') {
                       <i class="bi bi-check-circle-fill text-success"></i>
@@ -2633,7 +2633,7 @@
                       <i class="bi bi-circle text-muted"></i>
                       <span class="text-muted">حفظ الأقسام والمنتجات والإعدادات في قاعدة البيانات</span>
                     } @else if (importStage() === 'processing') {
-                      <i class="bi bi-hourglass-split text-primary animate-spin"></i>
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                       <span>جاري حفظ الأقسام والمنتجات وتحديث الإعدادات...</span>
                     } @else if (importStage() === 'done') {
                       <i class="bi bi-check-circle-fill text-success"></i>

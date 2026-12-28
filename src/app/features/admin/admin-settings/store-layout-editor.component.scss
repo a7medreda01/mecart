@@ -2,3 +2,21 @@
 
 .hero-settings-link{padding:16px;border:1px solid var(--border-color,var(--al-line));border-radius:12px;background:var(--surface-color,var(--al-surface-2));display:grid;gap:8px}.hero-settings-link p{margin:0}.hero-settings-link a{color:var(--al-brand-t);font-weight:600}.mobile-banner-preview{max-height:180px}
 .section-kind-badge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:var(--al-r-chip);background:var(--al-track);border:1px solid var(--al-line-2);color:var(--al-text);font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap;flex-shrink:0}
+
+.icon-field > span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--al-text); }
+.icon-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+.icon-picker button {
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--al-line);
+  border-radius: var(--al-r-btn);
+  background: var(--al-surface);
+  color: var(--al-text);
+  font-size: 18px;
+  cursor: pointer;
+}
+.icon-picker button:hover { background: var(--al-surface-2); }
+.icon-picker button.selected { background: var(--al-brand-s); border-color: var(--al-brand); color: var(--al-brand-t); }
+.icon-picker button:focus-visible { outline: 2px solid var(--al-brand); outline-offset: 2px; }

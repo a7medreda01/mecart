@@ -457,8 +457,8 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
 
   languageModes = [
     { id: 'both', label: 'اللغتان معاً (عربي + إنجليزي)', icon: 'bi-globe2', desc: 'تفعيل زر التبديل في الـ Toolbar وحقول إدخال إنجليزية اختيارية' },
-    { id: 'ar_only', label: 'العربية فقط 🇸🇦', icon: 'bi-flag-fill', desc: 'المتجر عربي بالكامل - إخفاء زر التبديل وحقول الإنجليزية' },
-    { id: 'en_only', label: 'الإنجليزية فقط 🇬🇧', icon: 'bi-translate', desc: 'المتجر باللغة الإنجليزية كاملة بـ اتجاه LTR' }
+    { id: 'ar_only', label: 'العربية فقط', icon: 'bi-flag-fill', desc: 'المتجر عربي بالكامل - إخفاء زر التبديل وحقول الإنجليزية' },
+    { id: 'en_only', label: 'الإنجليزية فقط', icon: 'bi-translate', desc: 'المتجر باللغة الإنجليزية كاملة بـ اتجاه LTR' }
   ];
 
   cardShadowStyles = [
@@ -529,14 +529,14 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   ];
 
   availableCountries = [
-    { code: 'EG', name: 'مصر (Egypt)', flag: '🇪🇬', phoneCode: '+20', currencyCode: 'EGP', currencySymbol: 'ج.م', timezone: 'Africa/Cairo', locale: 'ar-EG' },
-    { code: 'SA', name: 'المملكة العربية السعودية (KSA)', flag: '🇸🇦', phoneCode: '+966', currencyCode: 'SAR', currencySymbol: 'ر.س', timezone: 'Asia/Riyadh', locale: 'ar-SA' },
-    { code: 'AE', name: 'الإمارات العربية المتحدة (UAE)', flag: '🇦🇪', phoneCode: '+971', currencyCode: 'AED', currencySymbol: 'د.إ', timezone: 'Asia/Dubai', locale: 'ar-AE' },
-    { code: 'KW', name: 'الكويت (Kuwait)', flag: '🇰🇼', phoneCode: '+965', currencyCode: 'KWD', currencySymbol: 'د.ك', timezone: 'Asia/Kuwait', locale: 'ar-KW' },
-    { code: 'QA', name: 'قطر (Qatar)', flag: '🇶🇦', phoneCode: '+974', currencyCode: 'QAR', currencySymbol: 'ر.ق', timezone: 'Asia/Qatar', locale: 'ar-QA' },
-    { code: 'OM', name: 'سلطنة عمان (Oman)', flag: '🇴🇲', phoneCode: '+968', currencyCode: 'OMR', currencySymbol: 'ر.ع', timezone: 'Asia/Muscat', locale: 'ar-OM' },
-    { code: 'BH', name: 'البحرين (Bahrain)', flag: '🇧🇭', phoneCode: '+973', currencyCode: 'BHD', currencySymbol: 'د.ب', timezone: 'Asia/Bahrain', locale: 'ar-BH' },
-    { code: 'JO', name: 'الأردن (Jordan)', flag: '🇯🇴', phoneCode: '+962', currencyCode: 'JOD', currencySymbol: 'د.أ', timezone: 'Asia/Amman', locale: 'ar-JO' }
+    { code: 'EG', name: 'مصر (Egypt)', phoneCode: '+20', currencyCode: 'EGP', currencySymbol: 'ج.م', timezone: 'Africa/Cairo', locale: 'ar-EG' },
+    { code: 'SA', name: 'المملكة العربية السعودية (KSA)', phoneCode: '+966', currencyCode: 'SAR', currencySymbol: 'ر.س', timezone: 'Asia/Riyadh', locale: 'ar-SA' },
+    { code: 'AE', name: 'الإمارات العربية المتحدة (UAE)', phoneCode: '+971', currencyCode: 'AED', currencySymbol: 'د.إ', timezone: 'Asia/Dubai', locale: 'ar-AE' },
+    { code: 'KW', name: 'الكويت (Kuwait)', phoneCode: '+965', currencyCode: 'KWD', currencySymbol: 'د.ك', timezone: 'Asia/Kuwait', locale: 'ar-KW' },
+    { code: 'QA', name: 'قطر (Qatar)', phoneCode: '+974', currencyCode: 'QAR', currencySymbol: 'ر.ق', timezone: 'Asia/Qatar', locale: 'ar-QA' },
+    { code: 'OM', name: 'سلطنة عمان (Oman)', phoneCode: '+968', currencyCode: 'OMR', currencySymbol: 'ر.ع', timezone: 'Asia/Muscat', locale: 'ar-OM' },
+    { code: 'BH', name: 'البحرين (Bahrain)', phoneCode: '+973', currencyCode: 'BHD', currencySymbol: 'د.ب', timezone: 'Asia/Bahrain', locale: 'ar-BH' },
+    { code: 'JO', name: 'الأردن (Jordan)', phoneCode: '+962', currencyCode: 'JOD', currencySymbol: 'د.أ', timezone: 'Asia/Amman', locale: 'ar-JO' }
   ];
 
   onCountrySelect(countryCode: string) {
@@ -1044,7 +1044,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
         this.settingsService.settings.set(normalized);
         this.settingsService.applyCssThemeVariables(normalized);
         if (!silent) {
-          this.toast.success('تم حفظ إعدادات وهوية المتجر وتحديث البيانات بنجاح! 🎨');
+          this.toast.success('تم حفظ إعدادات وهوية المتجر وتحديث البيانات بنجاح.');
         }
       },
       error: (err) => {

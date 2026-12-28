@@ -210,7 +210,7 @@
                       <i class="bi bi-pencil-square"></i>
                     </button>
                     <button class="btn-icon del" (click)="deleteProduct(prod)" title="حذف">
-                      <i class="bi bi-trash3-fill"></i>
+                      <i class="bi bi-trash3"></i>
                     </button>
                   </div>
                 </td>
@@ -250,7 +250,7 @@
                   <i class="bi bi-pencil-square"></i>
                 </button>
                 <button class="btn-icon del" (click)="deleteProduct(prod)" title="حذف">
-                  <i class="bi bi-trash3-fill"></i>
+                  <i class="bi bi-trash3"></i>
                 </button>
               </div>
             </div>
@@ -438,7 +438,7 @@
                       <i class="bi bi-pencil-square"></i>
                     </button>
                     <button class="btn-icon del" (click)="deleteCategory(cat)" title="حذف القسم">
-                      <i class="bi bi-trash3-fill"></i>
+                      <i class="bi bi-trash3"></i>
                     </button>
                   </div>
                 </td>
@@ -469,7 +469,7 @@
                   <i class="bi bi-pencil-square"></i>
                 </button>
                 <button class="btn-icon del" (click)="deleteCategory(cat)" title="حذف">
-                  <i class="bi bi-trash3-fill"></i>
+                  <i class="bi bi-trash3"></i>
                 </button>
               </div>
             </div>
@@ -524,7 +524,7 @@
                 <span>خيار</span>
               </button>
               <button type="button" class="grp-icon-btn" (click)="openEditModifierGroupModal(grp)" title="إعدادات المجموعة">
-                <i class="bi bi-pencil"></i>
+                <i class="bi bi-pencil-square"></i>
               </button>
               <button type="button" class="grp-icon-btn danger" (click)="deleteModifierGroup(grp)" title="حذف المجموعة">
                 <i class="bi bi-trash3"></i>
@@ -551,7 +551,7 @@
                       {{ opt.isAvailable ? 'متاح' : 'معطّل' }}
                     </span>
                     <button type="button" class="grp-icon-btn" (click)="openEditModifierOptionModal(opt)" title="تعديل">
-                      <i class="bi bi-pencil"></i>
+                      <i class="bi bi-pencil-square"></i>
                     </button>
                     <button type="button" class="grp-icon-btn danger" (click)="deleteModifierOption(opt)" title="حذف">
                       <i class="bi bi-trash3"></i>
@@ -589,7 +589,7 @@
                 <span>طريقة</span>
               </button>
               <button type="button" class="grp-icon-btn" (click)="openEditPrepGroupModal(grp)" title="تعديل اسم المجموعة">
-                <i class="bi bi-pencil"></i>
+                <i class="bi bi-pencil-square"></i>
               </button>
               <button type="button" class="grp-icon-btn danger" (click)="deletePrepGroup(grp)" title="حذف المجموعة">
                 <i class="bi bi-trash3"></i>
@@ -613,7 +613,7 @@
                       {{ opt.isAvailable ? 'متاح' : 'معطّل' }}
                     </span>
                     <button type="button" class="grp-icon-btn" (click)="openEditPrepOptionModal(opt)" title="تعديل">
-                      <i class="bi bi-pencil"></i>
+                      <i class="bi bi-pencil-square"></i>
                     </button>
                     <button type="button" class="grp-icon-btn danger" (click)="deletePrepOption(opt)" title="حذف">
                       <i class="bi bi-trash3"></i>
@@ -697,7 +697,7 @@
                       </button>
                     }
                     <button type="button" class="compact-del-btn" (click)="removeProductImage($index)" title="حذف الصورة">
-                      <i class="bi bi-x"></i>
+                      <i class="bi bi-x-lg"></i>
                     </button>
                   </div>
                 }
@@ -843,7 +843,7 @@
                   </button>
                   @if (!hasNoneVariantGroup()) {
                     <button type="button" class="editor-compact-btn is-outline" (click)="addNoneGroupRow()">
-                      <i class="bi bi-plus"></i><span>{{ variantGroupBy === 'color' ? sizesWord + ' بدون لون' : 'ألوان بدون ' + sizeWord }}</span>
+                      <i class="bi bi-plus-lg"></i><span>{{ variantGroupBy === 'color' ? sizesWord + ' بدون لون' : 'ألوان بدون ' + sizeWord }}</span>
                     </button>
                   }
                 </div>
@@ -882,7 +882,7 @@
                       </div>
                     }
                     <span class="vg-count" title="عدد الاختيارات">{{ g.rows.length }}</span>
-                    <button type="button" class="vg-icon-btn danger" (click)="removeVariantGroup(g)" title="حذف المجموعة"><i class="bi bi-trash"></i></button>
+                    <button type="button" class="vg-icon-btn danger" (click)="removeVariantGroup(g)" title="حذف المجموعة"><i class="bi bi-trash3"></i></button>
                   </div>
 
                   @if (variantGroupBy === 'color' && !g.isNone && productImages.length > 0) {
@@ -944,7 +944,7 @@
 
                   <div class="vg-add">
                     <button type="button" class="editor-compact-btn is-outline" (click)="addRowToGroup(g)">
-                      <i class="bi bi-plus"></i><span>{{ variantGroupBy === 'color' ? sizeWord : 'لون' }}</span>
+                      <i class="bi bi-plus-lg"></i><span>{{ variantGroupBy === 'color' ? sizeWord : 'لون' }}</span>
                     </button>
                     <div class="vg-bulk">
                       <input class="form-control form-control-sm" [(ngModel)]="bulkVariantInputs[g.key]" (keydown.enter)="$event.preventDefault(); bulkAddToGroup(g)" [placeholder]="variantGroupBy === 'color' ? 'أضف عدة ' + sizesWord + ' مرة واحدة: S, M, L, XL' : 'أضف عدة ألوان: أسود، أبيض، أحمر'">
@@ -1037,7 +1037,7 @@
                                 </div>
                               </div>
                               <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0" (click)="removeQuickOptionRow($index)" [disabled]="quickGroupOptions.length <= 1">
-                                <i class="bi bi-trash"></i>
+                                <i class="bi bi-trash3"></i>
                               </button>
                             </div>
                             @if (showEnglishInputs && (opt.showEn || opt.nameEn)) {
@@ -1116,7 +1116,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                   <span class="small fw-bold">طرق التجهيز والتحضير:</span>
                   <button type="button" class="editor-compact-btn" (click)="openNewPrepGroupModal()">
-                    <i class="bi bi-plus-circle"></i>
+                    <i class="bi bi-plus-lg"></i>
                     <span>طرق تحضير جديدة</span>
                   </button>
                 </div>
@@ -1364,7 +1364,7 @@
             <div class="mt-3 pt-2 border-top">
               <div class="specs-toolbar d-flex justify-content-between align-items-center mb-2">
                 <label class="form-label mb-0 small fw-bold text-muted">
-                  <i class="bi bi-plus-square text-primary me-1"></i> خصائص إضافية مخصصة
+                  <i class="bi bi-plus-lg text-primary me-1"></i> خصائص إضافية مخصصة
                 </label>
                 <button type="button" class="editor-mini-outline-btn" (click)="addCustomSpec()">
                   <i class="bi bi-plus-lg"></i>
@@ -1495,7 +1495,7 @@
                         <i class="bi bi-arrow-repeat me-1"></i> تغيير الصورة
                       </button>
                       <button type="button" class="btn-remove-img" (click)="removeCategoryImage()">
-                        <i class="bi bi-trash3-fill me-1"></i> حذف الصورة
+                        <i class="bi bi-trash3 me-1"></i> حذف الصورة
                       </button>
                     </div>
                   </div>
@@ -1583,7 +1583,7 @@
 
         <div class="modal-footer flex-between">
           <button class="btn-outline" (click)="showCategoryModal.set(false)">إلغاء</button>
-          <button class="btn-primary" (click)="saveCategory()"><i class="bi bi-floppy me-1"></i> حفظ القسم</button>
+          <button class="btn-primary" (click)="saveCategory()"><i class="bi bi-check2-circle me-1"></i> حفظ القسم</button>
         </div>
       </div>
     </div>
@@ -1771,7 +1771,7 @@
               </div>
             }
             <button type="button" class="editor-compact-btn" (click)="prepGroupForm.options.push({ nameAr: '', price: 0 })">
-              <i class="bi bi-plus-circle"></i>
+              <i class="bi bi-plus-lg"></i>
               <span>طريقة كمان</span>
             </button>
             <p class="hint-text mt-2 mb-0">السعر بيتضاف على سعر الصنف. سيبه 0 لو الطريقة من غير زيادة.</p>

@@ -17,6 +17,23 @@ import { compressImage } from '../../../core/utils/image-compressor.util';
   styleUrl: './store-layout-editor.component.scss'
 })
 export class StoreLayoutEditorComponent {
+  readonly iconChoices = [
+    { id: 'bi-star-fill', label: 'تقييم / نجمة' },
+    { id: 'bi-people-fill', label: 'عملاء / أشخاص' },
+    { id: 'bi-geo-alt-fill', label: 'خريطة / محافظات' },
+    { id: 'bi-lamp-fill', label: 'مصباح / إضاءة' },
+    { id: 'bi-trophy-fill', label: 'إنجازات وجوائز' },
+    { id: 'bi-award-fill', label: 'شهادة وثقة' },
+    { id: 'bi-truck', label: 'شحن وتوصيل' },
+    { id: 'bi-shield-check', label: 'ضمان وجودة' },
+    { id: 'bi-headset', label: 'دعم عملاء' },
+    { id: 'bi-credit-card', label: 'دفع إلكتروني' },
+    { id: 'bi-arrow-repeat', label: 'استبدال واسترجاع' },
+    { id: 'bi-check-circle', label: 'علامة تأكيد' },
+    { id: 'bi-shop', label: 'متجر وفروع' },
+    { id: 'bi-box-seam', label: 'طلبات وشحنات' },
+    { id: 'bi-grid', label: 'منتجات' }
+  ];
   @Input() mode: 'home' | 'cards' | 'all' = 'all';
   private value = defaultStoreLayout();
   @Input()

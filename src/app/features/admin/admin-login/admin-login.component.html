@@ -52,7 +52,7 @@
       </div>
 
       <button class="btn-primary btn-block" (click)="login()" [disabled]="isLoading()">
-        @if (isLoading()) { <span>جاري تسجيل الدخول... ⏳</span> } @else { <span>دخول للوحة التحكم 🔐</span> }
+        @if (isLoading()) { <span>جاري تسجيل الدخول...</span> } @else { <span>دخول للوحة التحكم</span> }
       </button>
 
       @if (!platformLogin && settingsService.settings().hasPos) {

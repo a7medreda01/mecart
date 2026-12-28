@@ -95,7 +95,7 @@
                 </div>
                 @if (orderAlert.permission() === 'default') {
                   <button type="button" class="btn btn-sm btn-primary" (click)="orderAlert.requestPermission()">
-                    تفعيل 🔔
+                    <i class="bi bi-bell"></i> تفعيل
                   </button>
                 } @else if (orderAlert.permission() === 'denied') {
                   <button type="button" class="btn btn-sm btn-outline-secondary" (click)="orderAlert.syncPermission()" title="إعادة فحص الإذن بعد تعديله من إعدادات المتصفح">
@@ -108,7 +108,7 @@
                 <div class="dropdown-item-row" style="background:var(--al-bad-s); border-bottom:1px solid var(--al-bad-e);">
                   <div class="item-info">
                     <small class="item-sub" style="color:var(--al-bad); white-space:normal; line-height:1.45;">
-                      تم حظر الإشعارات مسبقاً من المتصفح. لتفعيلها: اضغط على أيقونة القفل (🔒) أو الإعدادات بجانب رابط الموقع في شريط العنوان ← اختر <strong>السماح (Allow)</strong> للإشعارات ثم اضغط «تحديث».
+                      تم حظر الإشعارات مسبقاً من المتصفح. لتفعيلها: اضغط على أيقونة القفل <i class="bi bi-lock-fill"></i> أو الإعدادات بجانب رابط الموقع في شريط العنوان ← اختر <strong>السماح (Allow)</strong> للإشعارات ثم اضغط «تحديث».
                     </small>
                   </div>
                 </div>
@@ -228,7 +228,7 @@
         </div>
         <div class="banner-actions">
           <button type="button" class="btn-banner-view" (click)="orderAlert.viewLatestOrder()">
-            <i class="bi bi-eye-fill"></i> عرض الطلب
+            <i class="bi bi-eye"></i> عرض الطلب
           </button>
           <button type="button" class="btn-banner-close" (click)="orderAlert.dismissLatestAlert()" aria-label="إغلاق">
             <i class="bi bi-x-lg"></i>

@@ -67,7 +67,7 @@
             [disabled]="isExporting()"
           >
             @if (isExporting()) {
-              <i class="bi bi-hourglass-split me-2 animate-spin"></i> جاري تحزيم ملفات المتجر والوسائط...
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> جاري تحزيم ملفات المتجر والوسائط...
             } @else {
               <i class="bi bi-download me-2"></i> تنزيل حزمة المتجر الكاملة (.ZIP)
             }
@@ -122,7 +122,7 @@
             [class.disabled]="isImporting()"
           >
             @if (isImporting()) {
-              <i class="bi bi-hourglass-split animate-spin"></i>
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
               <span>
                 @if (importStage() === 'uploading') {
                   جاري رفع الحزمة... {{ importProgress() }}%

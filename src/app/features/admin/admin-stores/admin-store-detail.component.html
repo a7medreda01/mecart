@@ -402,7 +402,7 @@
             <div class="d-flex flex-wrap gap-2">
               @if (normalizePlan(s.plan) === 'Trial') {
                 <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('extend_trial')">
-                  <i class="bi bi-plus-circle me-1"></i> تمديد التجربة (+7 أيام)
+                  <i class="bi bi-plus-lg me-1"></i> تمديد التجربة (+7 أيام)
                 </button>
                 <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
                   <i class="bi bi-calendar-check me-1"></i> تفعيل اشتراك شهري (+30 يوم)
@@ -542,7 +542,7 @@
                   <span>نسخ</span>
                 </button>
                 <a [href]="storeUrl(s)" target="_blank" rel="noopener" class="btn-url-action btn-visit" title="زيارة المتجر">
-                  <i class="bi bi-box-arrow-up-right"></i>
+                  <i class="bi bi-box-arrow-up-left"></i>
                 </a>
               </div>
             </div>
@@ -573,11 +573,11 @@
                     <span>نسخ</span>
                   </button>
                   <button type="button" class="btn-url-action" (click)="checkDns(s.customDomain)" [disabled]="dnsChecking()" title="فحص اتصال DNS">
-                    <i class="bi bi-arrow-repeat" [class.spin]="dnsChecking()"></i>
+                    <i class="bi bi-arrow-clockwise" [class.spin]="dnsChecking()"></i>
                     <span>فحص الاتصال</span>
                   </button>
                   <a [href]="'https://' + s.customDomain" target="_blank" rel="noopener" class="btn-url-action btn-visit" title="زيارة المتجر">
-                    <i class="bi bi-box-arrow-up-right"></i>
+                    <i class="bi bi-box-arrow-up-left"></i>
                   </a>
                   <button type="button" class="btn-url-action btn-unlink" (click)="unlinkCustomDomain()" [disabled]="domainDirectBusy" title="إلغاء ربط الدومين">
                     <i class="bi bi-x-circle"></i>
@@ -720,7 +720,7 @@
                     (click)="checkDns(customDomainInput.trim())"
                     [disabled]="dnsChecking()"
                   >
-                    <i class="bi bi-arrow-repeat fs-6" [class.spin]="dnsChecking()"></i>
+                    <i class="bi bi-arrow-clockwise fs-6" [class.spin]="dnsChecking()"></i>
                     <span>فحص DNS</span>
                   </button>
                 }

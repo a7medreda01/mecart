@@ -1034,7 +1034,7 @@ export class AdminCatalogComponent implements OnInit {
               }
               this.isSavingQuickModifier.set(false);
               this.showQuickModifierPanel.set(false);
-              this.toast.success(`تم إنشاء مجموعة "${name}" وربطها بالصنف بنجاح! 🎉`);
+              this.toast.success(`تم إنشاء مجموعة "${name}" وربطها بالصنف.`);
               onCompleted?.();
             },
             error: () => {
@@ -1092,7 +1092,7 @@ export class AdminCatalogComponent implements OnInit {
             }
             this.isSavingQuickModifier.set(false);
             this.showQuickModifierPanel.set(false);
-            this.toast.success(`تم إضافة الخيار "${optName}" وربطه بالصنف بنجاح! 🎉`);
+            this.toast.success(`تم إضافة الخيار "${optName}" وربطه بالصنف.`);
             onCompleted?.();
           },
           error: () => {

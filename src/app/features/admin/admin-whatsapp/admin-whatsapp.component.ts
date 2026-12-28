@@ -323,7 +323,7 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
     this.adminService.sendWhatsAppTestMessage(this.testPhone.trim(), this.testMessage.trim(), this.testSessionId).subscribe({
       next: () => {
         this.isSendingTest.set(false);
-        this.toast.success('تم إرسال الرسالة التجريبية بنجاح عبر بوابة الواتساب الذاتية! 📲');
+        this.toast.success('تم إرسال الرسالة التجريبية بنجاح عبر بوابة الواتساب الذاتية.');
       },
       error: (err: any) => {
         this.isSendingTest.set(false);

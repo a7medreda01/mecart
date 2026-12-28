@@ -242,7 +242,7 @@
             <div class="sub-card-header">
               <h3 class="sub-title"><i class="bi bi-person-workspace text-primary"></i> مورد أو فريق عمل / سيارة تسليم</h3>
               <button type="button" class="btn-link-action" (click)="newResource()">
-                <i class="bi bi-plus-circle"></i> مورد جديد
+                <i class="bi bi-plus-lg"></i> مورد جديد
               </button>
             </div>
 
@@ -283,7 +283,7 @@
               </label>
 
               <button type="button" class="btn-primary-action" (click)="saveResource()" [disabled]="busy || !resource.name?.trim()">
-                <i class="bi bi-save"></i>
+                <i class="bi bi-check2-circle"></i>
                 <span>حفظ المورد / الفريق</span>
               </button>
             </div>
@@ -565,7 +565,7 @@
               <input type="number" min="1" step="1" [(ngModel)]="batch.quantity">
             </div>
             <button type="button" class="btn-primary-action btn-add-batch" (click)="saveBatch()" [disabled]="busy || !productId">
-              <i class="bi bi-plus-circle"></i>
+              <i class="bi bi-plus-lg"></i>
               <span>إضافة للمخزون</span>
             </button>
           </div>

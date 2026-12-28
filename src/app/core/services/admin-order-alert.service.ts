@@ -243,7 +243,7 @@ export class AdminOrderAlertService implements OnDestroy {
 
     const currency = this.settingsService.settings()?.currencySymbol || 'ج.م';
     const storeName = this.settingsService.settings()?.restaurantName || 'متجرك';
-    const title = `🔔 طلب جديد #${order.orderNumber || order.latestOrderId}`;
+    const title = `طلب جديد #${order.orderNumber || order.latestOrderId}`;
     const body = `العميل: ${order.customerName || 'عميل المتجر'} | الإجمالي: ${order.totalAmount} ${currency}`;
     const icon = this.settingsService.settings()?.logoUrl || '/favicon.png';
 

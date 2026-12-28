@@ -53,7 +53,7 @@ interface ChannelsSettings {
         </section>
 
         <div class="save-row">
-          <button type="submit" class="save" [disabled]="saving()"><i class="bi bi-floppy2-fill"></i> {{ saving() ? 'جاري الحفظ...' : 'حفظ إعدادات الإشعارات' }}</button>
+          <button type="submit" class="save" [disabled]="saving()"><i class="bi bi-check2-circle"></i> {{ saving() ? 'جاري الحفظ...' : 'حفظ إعدادات الإشعارات' }}</button>
         </div>
       </form>
 
