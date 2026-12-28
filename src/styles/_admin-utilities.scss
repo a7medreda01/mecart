@@ -24,6 +24,7 @@
   .table tbody tr:hover { background: var(--al-surface-2); }
   .badge { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 6px; font-size: .72rem; white-space: nowrap; }
   .form-control, .form-select { width: 100%; min-height: 44px; border: 1px solid var(--al-line); border-radius: 9px; padding: 10px 12px; color: var(--al-ink); background: var(--al-surface); }
+  select.form-control, select.form-select { padding-block: 0 !important; }
   .form-control:focus, .form-select:focus { outline: 2px solid var(--al-brand-e); outline-offset: 1px; }
   .form-label { display: block; margin-bottom: 7px; }
   .input-group { display: flex; align-items: stretch; }
@@ -37,7 +38,7 @@
   .btn-success { background: var(--al-brand); color: var(--al-on-brand); border-color: var(--al-brand); }
   .btn-outline-danger { color: var(--al-bad); }
   .btn-close { background: none; border: 0; cursor: pointer; width: 32px; height: 32px; }
-  .btn-close::before { content: '×'; font-size: 1.6rem; }
+  .btn-close:empty::before { content: '×'; font-size: 1.6rem; }
   .border-0 { border: 0; } .border-bottom { border-bottom: 1px solid var(--al-line); } .border-top { border-top: 1px solid var(--al-line); }
   .shadow-sm { box-shadow: var(--al-shadow); }
   .bg-light { background: var(--al-surface-2); } .font-monospace { font-family: monospace; }

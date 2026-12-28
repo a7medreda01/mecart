@@ -339,8 +339,8 @@
 }
 
 @keyframes pulse-border {
-  0%, 100% { box-shadow: var(--al-shadow); }
-  50% { box-shadow: var(--al-shadow); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--al-good) 45%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--al-good) 12%, transparent); }
 }
 
 @media (max-width: 900px) {
