@@ -3,6 +3,7 @@
 @use 'styles/admin-look';
 @use 'styles/admin-theme';
 @use 'styles/admin-cards';
+@use 'styles/admin-sheet';
 @use 'styles/storefront-utilities';
 @use 'styles/checkout-overlays';
 @use 'styles/product-shared';
@@ -1133,58 +1134,6 @@ body:has(.ui-modal-backdrop) {
     border-color: var(--al-line-2);
   }
 
-  /* 4) Unified Safe-Viewport Admin Modals (Above Topbar & Sidebar, Never Clip!) */
-  .modal-backdrop,
-  .modal-backdrop-custom {
-    position: fixed !important;
-    inset: 0 !important;
-    z-index: 2050 !important;
-    background: rgba(29, 29, 33, 0.42) !important;
-    backdrop-filter: blur(4px);
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px)) 12px !important;
-    overflow: hidden !important;
-  }
-
-  .modal-backdrop > .modal-dialog,
-  .modal-backdrop > .modal-card,
-  .modal-backdrop-custom > .modal-card {
-    max-height: calc(100dvh - 28px) !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    border-radius: 20px !important;
-    background: var(--al-surface) !important;
-    border: 1px solid var(--al-line) !important;
-    box-shadow: var(--al-shadow-pop) !important;
-    margin: 0 !important;
-
-    > .modal-header {
-      flex-shrink: 0 !important;
-      background: var(--al-surface);
-      border-bottom: 1px solid var(--al-line);
-      padding: 13px 16px;
-      margin-bottom: 0 !important;
-    }
-
-    > .modal-body {
-      flex: 1 1 auto !important;
-      min-height: 0;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    > .modal-footer {
-      flex-shrink: 0 !important;
-      background: var(--al-surface);
-      border-top: 1px solid var(--al-line);
-      padding: 12px 16px;
-      margin-top: 0 !important;
-    }
-  }
-
   /* 5) Mobile Responsive Polish Across All Admin Pages */
   @media (max-width: 640px) {
     .page-title-row,
@@ -1210,24 +1159,7 @@ body:has(.ui-modal-backdrop) {
         font-size: 0.82rem !important;
       }
     }
-
-    .modal-backdrop,
-    .modal-backdrop-custom {
-      padding: max(10px, env(safe-area-inset-top, 10px)) 10px max(10px, env(safe-area-inset-bottom, 10px)) 10px !important;
-    }
-
-    .modal-backdrop > .modal-dialog,
-    .modal-backdrop > .modal-card,
-    .modal-backdrop-custom > .modal-card {
-      max-height: calc(100dvh - 20px) !important;
-      width: 100% !important;
-    }
   }
 }
 
-/* Ensure topbar drops below any active admin modal */
-.admin-main:has(.modal-backdrop) .admin-topbar,
-.admin-main:has(.modal-backdrop-custom) .admin-topbar {
-  z-index: 10 !important;
-}
 

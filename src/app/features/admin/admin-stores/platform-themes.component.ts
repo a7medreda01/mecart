@@ -4,6 +4,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StoreTheme } from '../../../core/models/store-theme';
 import { ThemeCoverComponent } from '../../../shared/components/theme-cover/theme-cover.component';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 /** Platform panel: publish a store's current look as a theme, and manage the library. */
 @Component({
@@ -50,6 +51,7 @@ import { ThemeCoverComponent } from '../../../shared/components/theme-cover/them
   `]
 })
 export class PlatformThemesComponent {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
   private readonly notice = inject(NotificationService);
   @Input({ required: true }) storeId!: number;
@@ -84,8 +86,8 @@ export class PlatformThemesComponent {
     this.run(this.api.put(`${this.url}/${theme.id}`, { ...meta, isPublished: !theme.isPublished }), 'تم التحديث');
   }
 
-  remove(theme: StoreTheme) {
-    if (!window.confirm(`حذف ثيم "${theme.nameAr}" من المكتبة؟ المتاجر اللي طبقته محتفظة بإعداداتها.`)) return;
+  async remove(theme: StoreTheme): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف ثيم «${theme.nameAr}»؟`, message: 'المتاجر اللي طبقته محتفظة بإعداداتها.', confirmText: 'احذف الثيم', danger: true }))) return;
     this.run(this.api.delete(`${this.url}/${theme.id}`), 'تم الحذف');
   }
 

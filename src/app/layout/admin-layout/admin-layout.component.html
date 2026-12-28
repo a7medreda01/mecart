@@ -1,6 +1,6 @@
 <div class="admin-wrapper" [class.platform-workspace]="isPlatform()" [class.store-workspace]="!isPlatform()">
   @if (isSidebarOpen) { <div class="admin-sidebar-backdrop" (click)="closeSidebar()"></div> }
-  <aside class="admin-sidebar" [class.open]="isSidebarOpen" aria-label="القائمة الرئيسية">
+  <aside class="admin-sidebar" [class.open]="isSidebarOpen" [appSwipeAside]="isSidebarOpen" (swipeClosed)="closeSidebar()" aria-label="القائمة الرئيسية">
     <div class="sidebar-header">
       <div class="workspace-brand">
         <div class="workspace-mark" [class.platform-mark]="isPlatform()">
@@ -76,7 +76,7 @@
           </button>
 
           @if (isNotificationMenuOpen) {
-            <div class="notification-dropdown-backdrop" (click)="isNotificationMenuOpen = false"></div>
+            <div appSheet sheetMenu (sheetClose)="isNotificationMenuOpen = false">
             <div class="notification-dropdown shadow-lg">
               <div class="dropdown-head">
                 <strong><i class="bi bi-bell-fill text-warning me-1"></i> إشعارات الطلبات</strong>
@@ -150,6 +150,7 @@
                 </button>
               </div>
             </div>
+            </div>
           }
           </div>
         }
@@ -186,6 +187,7 @@
               <i class="bi bi-chevron-down acct-chev"></i>
             </button>
             @if (isAccountMenuOpen) {
+              <div appSheet sheetMenu (sheetClose)="isAccountMenuOpen = false">
               <div class="account-dropdown shadow-lg">
                 <div class="acct-head">
                   <strong>{{ authService.currentAdmin()?.fullName || authService.currentAdmin()?.usernameOrPhone || 'حسابي' }}</strong>
@@ -207,6 +209,7 @@
                   <i class="bi bi-box-arrow-right"></i>
                   <span>تسجيل الخروج</span>
                 </button>
+              </div>
               </div>
             }
           </div>
@@ -267,13 +270,13 @@
   </main>
 
   @if (showPasswordModal()) {
-    <div class="pw-modal-backdrop" (click)="closePasswordModal()">
-      <div class="pw-modal" role="dialog" aria-modal="true" aria-label="تغيير كلمة السر" (click)="$event.stopPropagation()">
-        <div class="pw-modal-head">
+    <div appSheet [sheetBusy]="pwSaving()" [sheetModel]="pwForm" (sheetClose)="closePasswordModal()">
+      <div aria-label="تغيير كلمة السر" style="--sheet-w: 440px">
+        <div class="modal-header">
           <h3><i class="bi bi-shield-lock"></i> تغيير كلمة السر</h3>
-          <button type="button" class="pw-close" (click)="closePasswordModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="closePasswordModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
-        <form class="pw-modal-body" (ngSubmit)="submitPasswordChange()">
+        <form class="modal-body pw-modal-body" (ngSubmit)="submitPasswordChange()">
           <div class="pw-field">
             <label for="pw-current">كلمة السر الحالية</label>
             <div class="pw-input-wrap">
@@ -305,7 +308,7 @@
             <div class="pw-error"><i class="bi bi-exclamation-circle-fill"></i> {{ pwError() }}</div>
           }
 
-          <div class="pw-modal-foot">
+          <div class="modal-actions">
             <button type="button" class="btn-pw-cancel" [disabled]="pwSaving()" (click)="closePasswordModal()">إلغاء</button>
             <button type="submit" class="btn-pw-save" [disabled]="pwSaving()">
               @if (pwSaving()) {
@@ -322,13 +325,13 @@
   }
 
   @if (showPinModal()) {
-    <div class="pw-modal-backdrop" (click)="closePinModal()">
-      <div class="pw-modal" role="dialog" aria-modal="true" aria-label="تغيير رمز PIN" (click)="$event.stopPropagation()">
-        <div class="pw-modal-head">
+    <div appSheet [sheetBusy]="pinSaving()" [sheetModel]="pinForm" (sheetClose)="closePinModal()">
+      <div aria-label="تغيير رمز PIN" style="--sheet-w: 440px">
+        <div class="modal-header">
           <h3><i class="bi bi-grid-3x3-gap"></i> تغيير رمز PIN</h3>
-          <button type="button" class="pw-close" (click)="closePinModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="closePinModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
-        <form class="pw-modal-body" (ngSubmit)="submitPinChange()">
+        <form class="modal-body pw-modal-body" (ngSubmit)="submitPinChange()">
           <div class="pw-field">
             <label for="pin-new">رمز PIN الجديد (4–6 أرقام)</label>
             <div class="pw-input-wrap">
@@ -350,7 +353,7 @@
             <div class="pw-error"><i class="bi bi-exclamation-circle-fill"></i> {{ pinError() }}</div>
           }
 
-          <div class="pw-modal-foot">
+          <div class="modal-actions">
             <button type="button" class="btn-pw-cancel" [disabled]="pinSaving()" (click)="closePinModal()">إلغاء</button>
             <button type="submit" class="btn-pw-save" [disabled]="pinSaving()">
               @if (pinSaving()) {
@@ -365,4 +368,6 @@
       </div>
     </div>
   }
+
+  <app-confirm-dialog />
 </div>

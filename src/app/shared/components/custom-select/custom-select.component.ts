@@ -15,6 +15,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
+import { SheetDirective } from '../../directives/sheet.directive';
+
 export interface CustomSelectOption<T = any> {
   value: T;
   label: string;
@@ -26,7 +28,7 @@ export interface CustomSelectOption<T = any> {
 @Component({
   selector: 'app-custom-select',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SheetDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
@@ -63,6 +65,7 @@ export interface CustomSelectOption<T = any> {
       </button>
 
       @if (isOpen) {
+        <div appSheet sheetMenu (sheetClose)="close(true)">
         <div
           #menuEl
           class="cs-menu"
@@ -104,6 +107,7 @@ export interface CustomSelectOption<T = any> {
           } @empty {
             <div class="cs-empty">لا توجد خيارات</div>
           }
+        </div>
         </div>
       }
     </div>
@@ -502,7 +506,8 @@ export class CustomSelectComponent implements ControlValueAccessor {
   onDocumentMouseDown(event: MouseEvent): void {
     if (!this.isOpen) return;
     const target = event.target as Node | null;
-    if (target && !this.host.nativeElement.contains(target)) {
+    // على الموبايل القائمة بتبقى بره العنصر
+    if (target && !this.host.nativeElement.contains(target) && !(target as Element).closest?.('.al-sheet-menu')) {
       this.close();
     }
   }

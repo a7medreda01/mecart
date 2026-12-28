@@ -20,6 +20,7 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { compressImage } from '../../../core/utils/image-compressor.util';
 import { PhoneInputComponent } from '../../../shared/components/phone-input/phone-input.component';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-settings',
@@ -29,6 +30,7 @@ import { PhoneInputComponent } from '../../../shared/components/phone-input/phon
   styleUrl: './admin-settings.component.scss'
 })
 export class AdminSettingsComponent implements OnInit, OnDestroy {
+  private readonly confirm = inject(ConfirmService);
   readonly homeThemeOptions = [
     { id: 'classic' as const, name: 'الشكل العادي', description: 'واجهة المتجر الحالية بتوازنها البسيط.', icon: 'bi bi-layout-text-window-reverse' },
     { id: 'cards' as const, name: 'شكل الكروت', description: 'أقسام ومنتجات داخل بطاقات بارزة.', icon: 'bi bi-grid-1x2' },
@@ -318,8 +320,8 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     });
   }
 
-  unlinkCustomDomain() {
-    if (!confirm('هل تريد بالتأكيد إلغاء ربط هذا الدومين من المتجر؟')) return;
+  async unlinkCustomDomain(): Promise<void> {
+    if (!(await this.confirm.ask({ title: 'إلغاء ربط الدومين؟', message: 'المتجر مش هيفتح من الدومين ده بعدها.', confirmText: 'ألغِ الربط', danger: true }))) return;
     this.domainBusy.set(true);
     this.domainHttp.put<any>(environment.apiUrl + '/admin/settings/custom-domain', { domain: '' }).subscribe({
       next: r => {
@@ -807,8 +809,8 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     }
   }
 
-  deleteGatewayConfig(gw: PaymentGatewayAdminStatus) {
-    if (typeof window !== 'undefined' && !window.confirm(`هل تريد حذف جميع بيانات الربط المحفوظة لبوابة ${gw.providerCode} وتعطيلها؟`)) {
+  async deleteGatewayConfig(gw: PaymentGatewayAdminStatus): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف بيانات بوابة ${gw.providerCode}؟`, message: 'البوابة هتتعطل، ولازم تكتب بيانات الربط من جديد.', confirmText: 'احذف البيانات', danger: true }))) {
       return;
     }
     this.savingGateway.set(true);
@@ -1252,7 +1254,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onImportPackage(event: Event): void {
+  async onImportPackage(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -1267,7 +1269,7 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
       ? 'تحذير: لقد اخترت تنظيف ومسح البيانات السابقة! سيتم حذف جميع المنتجات والأقسام والصور والبانرات والتصميم والطلبات السابقة وتطبيق الحزمة الجديدة بالكامل مع الاحتفاظ ببيانات الحساب واسم الموقع ومجاله فقط. هل تريد المتابعة؟'
       : 'سيتم استيراد الحزمة ودمج وتحديث بيانات المتجر واللغة الإنجليزية للأصناف والإعدادات الحالية بأمان بدون فقدان أي طلبات. هل تريد المتابعة؟';
 
-    if (!confirm(confirmMsg)) {
+    if (!(await this.confirm.ask({ title: clean ? 'مسح البيانات القديمة والاستيراد؟' : 'استيراد الحزمة؟', message: confirmMsg, confirmText: clean ? 'امسح واستورد' : 'استورد', danger: clean }))) {
       input.value = '';
       return;
     }

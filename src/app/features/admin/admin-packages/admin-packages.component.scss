@@ -10,28 +10,6 @@
 }
 
 /* Modal Overlay */
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(4px);
-  z-index: 1050;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-
-.modal-box-custom {
-  background: var(--al-surface);
-  border-radius: var(--al-r-card);
-  max-width: 780px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  direction: rtl;
-}
-
 .animate-fade-in {
   animation: fadeIn 0.25s ease-out;
 }

@@ -5,11 +5,13 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { SettingsService } from '../../core/services/settings.service';
 import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTabId } from '../../core/services/settings-studio.service';
+import { SwipeAsideDirective } from '../../shared/directives/swipe-aside.directive';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-settings-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, SwipeAsideDirective, ConfirmDialogComponent],
   template: `
     <div class="studio-shell" dir="rtl">
       <!-- Dedicated Custom Toolbar -->
@@ -92,7 +94,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
         }
 
         <!-- Dedicated Organized Settings Sidebar -->
-        <aside class="studio-sidebar" [class.open]="sidebarOpen()" aria-label="أقسام إعدادات المتجر">
+        <aside class="studio-sidebar" [class.open]="sidebarOpen()" [appSwipeAside]="sidebarOpen()" (swipeClosed)="sidebarOpen.set(false)" aria-label="أقسام إعدادات المتجر">
           <div class="sidebar-mobile-search">
             <div class="toolbar-search w-100">
               <i class="bi bi-search"></i>
@@ -149,6 +151,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
           </div>
         </main>
       </div>
+
+      <app-confirm-dialog />
     </div>
   `,
   styles: [`

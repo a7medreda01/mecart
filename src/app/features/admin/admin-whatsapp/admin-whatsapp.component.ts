@@ -8,15 +8,18 @@ import {
   WhatsAppAccount,
   WhatsAppGatewaySettings
 } from '../../../core/models/models';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-whatsapp',
   standalone: true,
-  imports: [CommonModule, FormsModule, NotificationChannelsComponent],
+  imports: [CommonModule, FormsModule, NotificationChannelsComponent, SheetDirective],
   templateUrl: './admin-whatsapp.component.html',
   styleUrl: './admin-whatsapp.component.scss'
 })
 export class AdminWhatsAppComponent implements OnInit, OnDestroy {
+  private readonly confirm = inject(ConfirmService);
   private readonly adminService = inject(AdminService);
   private readonly toast = inject(NotificationService);
 
@@ -217,8 +220,8 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
     });
   }
 
-  logoutAccount(account: WhatsAppAccount) {
-    if (!confirm(`هل أنت متأكد من رغبتك في تسجيل خروج وفصل رقم "${account.displayName}"؟`)) return;
+  async logoutAccount(account: WhatsAppAccount): Promise<void> {
+    if (!(await this.confirm.ask({ title: `فصل رقم «${account.displayName}»؟`, message: 'رسايل واتساب هتقف لحد ما تربط الرقم تاني.', confirmText: 'افصل الرقم', danger: true }))) return;
 
     this.adminService.logoutWhatsAppAccount(account.sessionId).subscribe({
       next: () => {
@@ -243,8 +246,8 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
     });
   }
 
-  deleteAccount(account: WhatsAppAccount) {
-    if (!confirm('هل تريد حذف الجلسة الحالية وتوليد جلسة واتساب جديدة عشوائية لهذا المتجر؟ سيتم فصل أي ربط حالي.')) return;
+  async deleteAccount(account: WhatsAppAccount): Promise<void> {
+    if (!(await this.confirm.ask({ title: 'حذف الجلسة وعمل واحدة جديدة؟', message: 'أي رقم مربوط حالياً هيتفصل، وهتحتاج تربطه من جديد.', confirmText: 'احذف الجلسة', danger: true }))) return;
 
     this.adminService.deleteWhatsAppAccount(account.sessionId).subscribe({
       next: () => {

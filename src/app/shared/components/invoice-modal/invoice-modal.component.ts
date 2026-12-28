@@ -4,12 +4,12 @@ import { Order } from '../../../core/models/models';
 import { InvoiceService } from '../../../core/services/invoice.service';
 import { INVOICE_CREDIT } from '../../utils/receipt-print.util';
 import { NotificationService } from '../../../core/services/notification.service';
-import { StoreDialogDirective } from '../../directives/store-dialog.directive';
+import { SheetDirective } from '../../directives/sheet.directive';
 
 @Component({
   selector: 'app-invoice-modal',
   standalone: true,
-  imports: [CommonModule, StoreDialogDirective],
+  imports: [CommonModule, SheetDirective],
   templateUrl: './invoice-modal.component.html',
   styleUrl: './invoice-modal.component.scss'
 })

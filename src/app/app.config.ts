@@ -8,8 +8,10 @@ import localeArEg from '@angular/common/locales/ar-EG';
 
 import { routes } from './app.routes';
 import { getEgyptUtcOffset } from './shared/utils/date-utils';
+import { installPopStateGuard } from './core/utils/popstate-guard.util';
 
 registerLocaleData(localeArEg, 'ar-EG');
+installPopStateGuard();
 
 export const appConfig: ApplicationConfig = {
   providers: [

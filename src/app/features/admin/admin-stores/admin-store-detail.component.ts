@@ -1,4 +1,4 @@
-import { Component, inject, computed, effect, HostListener, signal } from '@angular/core';
+import { Component, inject, computed, effect, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -7,14 +7,17 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdminStoresComponent, StoreTenant } from './admin-stores.component';
 import { PlatformThemesComponent } from './platform-themes.component';
 import { MODULE_PRESETS, STORE_MODULES, StoreModuleKey, normalizeModules } from '../../../core/constants/store-modules';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, PlatformThemesComponent],
+  imports: [CommonModule, RouterLink, FormsModule, PlatformThemesComponent, SheetDirective],
   templateUrl: './admin-store-detail.component.html',
   styleUrl: './admin-store-detail.component.scss'
 })
 export class AdminStoreDetailComponent extends AdminStoresComponent {
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly detailApi = inject(ApiService);
   private readonly notice = inject(NotificationService);
@@ -89,38 +92,6 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
         }
       }
     });
-  }
-
-  private readonly dialogEffect = effect(onCleanup => {
-    if (!this.supportLoginUrl()) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const timer = setTimeout(() => document.querySelector<HTMLElement>('.support-dialog')?.focus(), 0);
-    onCleanup(() => {
-      clearTimeout(timer);
-      document.body.style.overflow = overflow;
-      previous?.focus();
-    });
-  });
-
-  @HostListener('document:keydown', ['$event']) onDialogKey(event: KeyboardEvent) {
-    if (this.supportLoginUrl()) {
-      if (event.key === 'Escape') { event.preventDefault(); this.supportLoginUrl.set(null); }
-      if (event.key === 'Tab') {
-        const elements = Array.from(document.querySelectorAll<HTMLElement>('.support-dialog a,.support-dialog button'));
-        const first = elements[0], last = elements[elements.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement?.classList.contains('support-dialog'))) {
-          event.preventDefault(); last?.focus();
-        } else if (!event.shiftKey && (document.activeElement === last || document.activeElement?.classList.contains('support-dialog'))) {
-          event.preventDefault(); first?.focus();
-        }
-      }
-    }
-    if (this.isDeleteModalOpen && event.key === 'Escape' && !this.deleteBusy) {
-      event.preventDefault();
-      this.closeDeleteModal();
-    }
   }
 
   // --- Modules ---
@@ -305,10 +276,10 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
     });
   }
 
-  unlinkCustomDomain(): void {
+  async unlinkCustomDomain(): Promise<void> {
     const s = this.store();
     if (!s || this.domainDirectBusy) return;
-    if (!confirm('هل تريد بالتأكيد إلغاء ربط الدومين المخصص من هذا المتجر؟')) return;
+    if (!(await this.confirm.ask({ title: 'إلغاء ربط الدومين؟', message: 'المتجر مش هيفتح من الدومين ده بعدها.', confirmText: 'ألغِ الربط', danger: true }))) return;
     this.domainDirectBusy = true;
     this.detailApi.put<{ customDomain: string | null }>('admin/tenants/' + s.id + '/custom-domain', { customDomain: null }).subscribe({
       next: () => {

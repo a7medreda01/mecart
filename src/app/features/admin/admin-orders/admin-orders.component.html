@@ -227,8 +227,8 @@
 
   <!-- Order Details & Weight Management Modal -->
   @if (selectedOrder()) {
-    <div class="modal-backdrop animate-fade-in" (click)="closeModal()">
-      <div class="modal-dialog glass-panel order-details-dialog" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="savingWeights() || !!updatingStatus()" [sheetKey]="selectedOrder()" [sheetModel]="[qtyInputs, weightInputs]" (sheetClose)="closeModal()">
+      <div class="order-details-dialog" style="--sheet-w: 720px">
         <!-- Modal Header -->
         <div class="modal-header order-modal-header">
           <div class="modal-header-top flex-between">
@@ -238,7 +238,7 @@
                 {{ getStatusLabel(selectedOrder()!.status) }}
               </span>
             </div>
-            <button class="btn-close-modal" (click)="closeModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+            <button type="button" class="sheet-x" (click)="closeModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="modal-header-meta-strip">
             <span class="meta-chip" [class.delivery]="selectedOrder()!.orderType === 'Delivery'" [class.pickup]="selectedOrder()!.orderType === 'Pickup'">
@@ -547,13 +547,11 @@
   }
 
   @if (previewProductImage(); as img) {
-    <div class="product-img-lightbox" (click)="closeProductImagePreview()" role="dialog" aria-modal="true">
-      <div class="lightbox-card" (click)="$event.stopPropagation()">
-        <div class="lightbox-header">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closeProductImagePreview()">
+      <div class="lightbox-card" [attr.aria-label]="img.name">
+        <div class="modal-header">
           <span class="lightbox-title">{{ img.name }}</span>
-          <button type="button" class="lightbox-close" (click)="closeProductImagePreview()" aria-label="إغلاق">
-            <i class="bi bi-x-lg"></i>
-          </button>
+          <button type="button" class="sheet-x" (click)="closeProductImagePreview()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
         <div class="lightbox-body">
           <img [src]="img.url | imageUrl:'product'" [alt]="img.name" />

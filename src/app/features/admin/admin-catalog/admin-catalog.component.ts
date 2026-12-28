@@ -24,15 +24,18 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { compressImage } from '../../../core/utils/image-compressor.util';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, CustomSelectComponent, SheetDirective],
   templateUrl: './admin-catalog.component.html',
   styleUrl: './admin-catalog.component.scss'
 })
 export class AdminCatalogComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly adminService = inject(AdminService);
   readonly settingsService = inject(SettingsService);
   private readonly toast = inject(NotificationService);
@@ -1291,8 +1294,8 @@ export class AdminCatalogComponent implements OnInit {
     for (const r of g.rows) r.images = [...next];
   }
 
-  removeVariantGroup(g: { key: string; rows: any[] }): void {
-    if (g.rows.length > 1 && !confirm(`حذف ${g.rows.length} اختيارات في هذه المجموعة؟`)) return;
+  async removeVariantGroup(g: { key: string; rows: any[] }): Promise<void> {
+    if (g.rows.length > 1 && !(await this.confirm.ask({ title: `حذف ${g.rows.length} اختيارات؟`, message: 'كل الاختيارات اللي في المجموعة دي هتتشال.', confirmText: 'احذفهم', danger: true }))) return;
     this.variantRows = this.variantRows.filter(r => !g.rows.includes(r));
     delete this.bulkVariantInputs[g.key];
   }
@@ -1500,16 +1503,15 @@ export class AdminCatalogComponent implements OnInit {
     });
   }
 
-  deleteProduct(prod: Product) {
-    if (confirm(`هل أنت متأكد من حذف الصنف (${prod.nameAr})؟`)) {
-      this.adminService.deleteProduct(prod.id).subscribe({
-        next: () => {
-          this.toast.success('تم حذف الصنف بنجاح.');
-          this.loadAll();
-        },
-        error: (err) => this.toast.error(this.extractErrorMessage(err, 'حدث خطأ أثناء حذف الصنف.'))
-      });
-    }
+  async deleteProduct(prod: Product): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف «${prod.nameAr}»؟`, message: 'الصنف هيتشال من المتجر ومن الكاشير.', confirmText: 'احذف الصنف', danger: true }))) return;
+    this.adminService.deleteProduct(prod.id).subscribe({
+      next: () => {
+        this.toast.success('تم حذف الصنف بنجاح.');
+        this.loadAll();
+      },
+      error: (err) => this.toast.error(this.extractErrorMessage(err, 'حدث خطأ أثناء حذف الصنف.'))
+    });
   }
 
   /** المجموعات والطرق المتعلّمة للصنف زي ما هي محفوظة. مجموعة كل طرقها المختارة اتحذفت = كأنها مش متعلّمة. */
@@ -1653,15 +1655,14 @@ export class AdminCatalogComponent implements OnInit {
     this.toast.info('تمت إزالة الصورة من الصنف.');
   }
 
-  clearAllProductImages() {
+  async clearAllProductImages(): Promise<void> {
     if (this.productImages.length === 0) return;
-    if (confirm('هل أنت متأكد من مسح كافة صور هذا الصنف لاستبدالها بصور جديدة؟')) {
-      const removed = this.productImages.map(i => i.imageUrl).filter(Boolean);
-      this.productImages = [];
-      this.syncProductImagesToForm();
-      removed.forEach(img => this.adminService.deleteImageIfUnused(img).subscribe({ error: () => {} }));
-      this.toast.info('تم مسح كافة صور الصنف. يمكنك الآن رفع الصور الجديدة.');
-    }
+    if (!(await this.confirm.ask({ title: 'مسح كل صور الصنف؟', message: 'تقدر ترفع صور جديدة بعدها.', confirmText: 'امسح الصور', danger: true }))) return;
+    const removed = this.productImages.map(i => i.imageUrl).filter(Boolean);
+    this.productImages = [];
+    this.syncProductImagesToForm();
+    removed.forEach(img => this.adminService.deleteImageIfUnused(img).subscribe({ error: () => {} }));
+    this.toast.info('تم مسح كافة صور الصنف. يمكنك الآن رفع الصور الجديدة.');
   }
 
   // ===== CATEGORIES IMAGES =====
@@ -1785,25 +1786,24 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
-  deleteCategory(cat: MenuCategory) {
+  async deleteCategory(cat: MenuCategory): Promise<void> {
     const count = this.getCategoryProductCount(cat.id);
     if (count > 0) {
       this.toast.error(`لا يمكن حذف قسم (${cat.nameAr}) لوجود ${count} صنف مرتبط به. قم بحذف أو نقل الأصناف أولاً.`);
       return;
     }
 
-    if (confirm(`هل أنت متأكد من حذف القسم (${cat.nameAr}) نهائياً؟`)) {
-      this.adminService.deleteCategory(cat.id).subscribe({
-        next: () => {
-          this.toast.success('تم حذف القسم بنجاح.');
-          this.loadAll();
-        },
-        error: (err) => {
-          const msg = err?.error?.message || 'حدث خطأ أثناء حذف القسم.';
-          this.toast.error(msg);
-        }
-      });
-    }
+    if (!(await this.confirm.ask({ title: `حذف قسم «${cat.nameAr}»؟`, message: 'مش هينفع ترجّعه بعد الحذف.', confirmText: 'احذف القسم', danger: true }))) return;
+    this.adminService.deleteCategory(cat.id).subscribe({
+      next: () => {
+        this.toast.success('تم حذف القسم بنجاح.');
+        this.loadAll();
+      },
+      error: (err) => {
+        const msg = err?.error?.message || 'حدث خطأ أثناء حذف القسم.';
+        this.toast.error(msg);
+      }
+    });
   }
 
   toggleCategoryStatus(cat: MenuCategory) {
@@ -1913,8 +1913,8 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
-  deleteModifierGroup(grp: ModifierGroup) {
-    if (!confirm(`هل أنت متأكد من حذف مجموعة الخيارات "${grp.nameAr}" وجميع خياراتها؟`)) return;
+  async deleteModifierGroup(grp: ModifierGroup): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف مجموعة «${grp.nameAr}»؟`, message: 'كل الخيارات اللي جواها هتتحذف معاها.', confirmText: 'احذف المجموعة', danger: true }))) return;
 
     this.adminService.deleteModifierGroup(grp.id).subscribe({
       next: () => {
@@ -2048,8 +2048,8 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
-  deleteModifierOption(opt: ModifierOption) {
-    if (!confirm(`هل أنت متأكد من حذف الخيار "${opt.nameAr}"؟`)) return;
+  async deleteModifierOption(opt: ModifierOption): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف خيار «${opt.nameAr}»؟`, confirmText: 'احذف الخيار', danger: true }))) return;
 
     this.adminService.deleteModifierOption(opt.id).subscribe({
       next: () => {
@@ -2118,8 +2118,8 @@ export class AdminCatalogComponent implements OnInit {
     });
   }
 
-  deletePrepGroup(grp: PreparationOptionGroup) {
-    if (!confirm(`حذف "${grp.nameAr}" وكل الطرق اللي جواها؟ هتتشال من كل الأصناف المربوطة بيها.`)) return;
+  async deletePrepGroup(grp: PreparationOptionGroup): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف «${grp.nameAr}»؟`, message: 'كل الطرق اللي جواها هتتحذف، وهتتشال من كل الأصناف المربوطة بيها.', confirmText: 'احذف المجموعة', danger: true }))) return;
     this.adminService.deletePreparationGroup(grp.id).subscribe({
       next: () => {
         this.toast.success('تم حذف المجموعة.');
@@ -2202,8 +2202,8 @@ export class AdminCatalogComponent implements OnInit {
     }
   }
 
-  deletePrepOption(opt: PreparationOption) {
-    if (!confirm(`هل أنت متأكد من حذف الخدمة "${opt.nameAr}"؟`)) return;
+  async deletePrepOption(opt: PreparationOption): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف «${opt.nameAr}»؟`, confirmText: 'احذف', danger: true }))) return;
 
     this.adminService.deletePreparationOption(opt.id).subscribe({
       next: () => {

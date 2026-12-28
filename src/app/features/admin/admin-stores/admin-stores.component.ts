@@ -8,6 +8,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { MODULE_PRESETS } from '../../../core/constants/store-modules';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
 
 export interface StoreTenant {
   id: string;
@@ -42,7 +43,7 @@ export interface StoreTenant {
 @Component({
   selector: 'app-admin-stores',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, SheetDirective],
   templateUrl: './admin-stores.component.html',
   styleUrl: './admin-stores.component.scss'
 })

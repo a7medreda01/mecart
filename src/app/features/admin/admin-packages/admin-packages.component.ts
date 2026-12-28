@@ -5,15 +5,18 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-packages',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, SheetDirective],
   templateUrl: './admin-packages.component.html',
   styleUrl: './admin-packages.component.scss'
 })
 export class AdminPackagesComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly adminService = inject(AdminService);
   private readonly toast = inject(NotificationService);
 
@@ -89,7 +92,7 @@ export class AdminPackagesComponent implements OnInit {
     });
   }
 
-  onImportPackage(event: Event): void {
+  async onImportPackage(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -104,7 +107,7 @@ export class AdminPackagesComponent implements OnInit {
       ? 'تحذير: لقد اخترت تنظيف ومسح البيانات السابقة! سيتم حذف جميع المنتجات والأقسام والصور والبانرات والتصميم والطلبات السابقة وتطبيق الحزمة الجديدة بالكامل مع الاحتفاظ ببيانات الحساب واسم الموقع ومجاله فقط. هل تريد المتابعة؟'
       : 'سيتم استيراد الحزمة إلى المتجر المحدد: زرع كامل إذا كان فارغًا، أو دمج وتحديث ذكي إذا كان يحتوي على بيانات بدون حذف الطلبات. هل تريد المتابعة؟';
 
-    if (!confirm(confirmMsg)) {
+    if (!(await this.confirm.ask({ title: clean ? 'مسح البيانات القديمة والاستيراد؟' : 'استيراد الحزمة؟', message: confirmMsg, confirmText: clean ? 'امسح واستورد' : 'استورد', danger: clean }))) {
       input.value = '';
       return;
     }

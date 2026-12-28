@@ -437,14 +437,14 @@
 
   <!-- Modal: Add User -->
   @if (showAddModal()) {
-    <div class="modal-backdrop-custom" (click)="closeAddModal()">
-      <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isSaving()" [sheetModel]="newUser" (sheetClose)="closeAddModal()">
+      <div style="--sheet-w: 640px">
         <div class="modal-header">
           <h4 class="modal-title">
             <i class="bi bi-person-plus"></i>
             <span>مستخدم جديد</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closeAddModal()" aria-label="إغلاق">&times;</button>
+          <button type="button" class="sheet-x" (click)="closeAddModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <form (ngSubmit)="submitAddUser()" class="modal-body">
@@ -674,14 +674,14 @@
 
   <!-- Modal: Invite Link -->
   @if (showInviteSuccessModal()) {
-    <div class="modal-backdrop-custom" (click)="showInviteSuccessModal.set(false)">
-      <div class="modal-card invite-card" (click)="$event.stopPropagation()">
+    <div appSheet [sheetAsk]="false" (sheetClose)="showInviteSuccessModal.set(false)">
+      <div style="--sheet-w: 520px">
         <div class="modal-header">
           <h4 class="modal-title text-success">
             <i class="bi bi-check-circle-fill"></i>
             <span>رابط التفعيل</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="showInviteSuccessModal.set(false)" aria-label="إغلاق">&times;</button>
+          <button type="button" class="sheet-x" (click)="showInviteSuccessModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">
@@ -696,7 +696,7 @@
               </button>
             </div>
 
-            <div class="modal-actions justify-content-between">
+            <div class="invite-actions">
               <button type="button" class="ws-wa-btn border-0" (click)="shareViaWhatsApp(cu.inviteLink, cu.fullName)">
                 <i class="bi bi-whatsapp"></i>
                 <span>واتساب</span>
@@ -711,14 +711,14 @@
 
   <!-- Modal: Set POS PIN -->
   @if (showPinModal()) {
-    <div class="modal-backdrop-custom" (click)="closePinModal()">
-      <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isSaving()" (sheetClose)="closePinModal()">
+      <div style="--sheet-w: 400px">
         <div class="modal-header">
           <h4 class="modal-title">
             <i class="bi bi-key"></i>
             <span>PIN — {{ pinTargetUser()?.fullName }}</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closePinModal()" aria-label="إغلاق">&times;</button>
+          <button type="button" class="sheet-x" (click)="closePinModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
         <form (ngSubmit)="saveUserPin()" class="modal-body">
           <div class="mb-3">
@@ -751,14 +751,14 @@
 
   <!-- Modal: Edit User Permissions & Branch -->
   @if (showEditModal() && editTargetUser(); as etu) {
-    <div class="modal-backdrop-custom" (click)="closeEditModal()">
-      <div class="modal-card modal-wide" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isSaving()" [sheetModel]="editForm" (sheetClose)="closeEditModal()">
+      <div style="--sheet-w: 640px">
         <div class="modal-header">
           <h4 class="modal-title">
             <i class="bi bi-shield-lock"></i>
             <span>{{ etu.fullName }}</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="closeEditModal()" aria-label="إغلاق">&times;</button>
+          <button type="button" class="sheet-x" (click)="closeEditModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
         <form (ngSubmit)="saveEditUser()" class="modal-body">
           <div class="row g-2 mb-3">
@@ -974,14 +974,14 @@
 
   <!-- Modal: Delete Confirmation -->
   @if (showDeleteModal()) {
-    <div class="modal-backdrop-custom" (click)="showDeleteModal.set(false)">
-      <div class="modal-card modal-sm" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isSaving()" [sheetAsk]="false" (sheetClose)="showDeleteModal.set(false)">
+      <div style="--sheet-w: 400px">
         <div class="modal-header">
           <h4 class="modal-title text-danger">
             <i class="bi bi-trash3"></i>
             <span>حذف المستخدم</span>
           </h4>
-          <button type="button" class="btn-close-custom" (click)="showDeleteModal.set(false)" aria-label="إغلاق">&times;</button>
+          <button type="button" class="sheet-x" (click)="showDeleteModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">

@@ -21,11 +21,12 @@ import {
   CustomSelectComponent,
   CustomSelectOption
 } from '../../../shared/components/custom-select/custom-select.component';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [CommonModule, FormsModule, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, CustomSelectComponent, SheetDirective],
   templateUrl: './admin-users.component.html',
   styleUrls: ['./admin-users.component.scss']
 })

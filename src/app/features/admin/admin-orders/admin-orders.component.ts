@@ -15,11 +15,12 @@ import { InvoiceModalComponent } from '../../../shared/components/invoice-modal/
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime } from '../../../shared/utils/date-utils';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent, SheetDirective],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss'
 })

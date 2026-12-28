@@ -8,15 +8,18 @@ import { DeliveryZone } from '../../../core/models/models';
 
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-delivery-zones',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, CustomSelectComponent, SheetDirective],
   templateUrl: './admin-delivery-zones.component.html',
   styleUrl: './admin-delivery-zones.component.scss'
 })
 export class AdminDeliveryZonesComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly adminService = inject(AdminService);
   private readonly toast = inject(NotificationService);
   readonly settingsService = inject(SettingsService);
@@ -300,14 +303,13 @@ export class AdminDeliveryZonesComponent implements OnInit {
     }
   }
 
-  deleteZone(zone: DeliveryZone) {
-    if (confirm(`هل أنت متأكد من حذف منطقة (${zone.name})؟`)) {
-      this.adminService.deleteDeliveryZone(zone.id).subscribe({
-        next: () => {
-          this.toast.success('تم حذف المنطقة.');
-          this.loadZones();
-        }
-      });
-    }
+  async deleteZone(zone: DeliveryZone): Promise<void> {
+    if (!(await this.confirm.ask({ title: `حذف منطقة «${zone.name}»؟`, message: 'العملاء مش هيقدروا يطلبوا توصيل ليها.', confirmText: 'احذف المنطقة', danger: true }))) return;
+    this.adminService.deleteDeliveryZone(zone.id).subscribe({
+      next: () => {
+        this.toast.success('تم حذف المنطقة.');
+        this.loadZones();
+      }
+    });
   }
 }

@@ -635,14 +635,14 @@
 
   <!-- Product Modal -->
   @if (showProductModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showProductModal.set(false)">
-      <div class="modal-dialog glass-panel product-editor-modal" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isUploadingProductImage() || isSavingQuickModifier()" [sheetModel]="[productForm, productImages, variantRows]" (sheetClose)="showProductModal.set(false)">
+      <div class="product-editor-modal" style="--sheet-w: 680px">
         <div class="modal-header flex-between">
           <div>
             <h3 class="title mb-0">{{ isEditingProduct() ? 'تعديل الصنف' : 'إضافة صنف جديد' }}</h3>
             <small class="text-muted">أدخل الاسم والسعر والصورة ثم احفظ مباشرة، أو افتح الخيارات الإضافية بالأسفل</small>
           </div>
-          <button class="btn-close-modal" (click)="showProductModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showProductModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body product-editor-body">
@@ -1472,11 +1472,11 @@
 
   <!-- Category Form Modal -->
   @if (showCategoryModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showCategoryModal.set(false)">
-      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isUploadingCategoryImage()" [sheetModel]="categoryForm" (sheetClose)="showCategoryModal.set(false)">
+      <div style="--sheet-w: 620px">
         <div class="modal-header flex-between">
           <h3 class="title">{{ isEditingCategory() ? 'تعديل بيانات القسم' : 'إضافة قسم جديد للمتجر' }}</h3>
-          <button class="btn-close-modal" (click)="showCategoryModal.set(false)"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showCategoryModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">
@@ -1591,11 +1591,11 @@
 
   <!-- Modifier Group Form Modal -->
   @if (showModifierGroupModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showModifierGroupModal.set(false)">
-      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div appSheet [sheetModel]="modifierGroupForm" (sheetClose)="showModifierGroupModal.set(false)">
+      <div style="--sheet-w: 620px">
         <div class="modal-header flex-between">
           <h3 class="title">{{ isEditingModifierGroup() ? 'تعديل مجموعة الخيارات والمواصفات' : 'إضافة مجموعة خيارات جديدة' }}</h3>
-          <button class="btn-close-modal" (click)="showModifierGroupModal.set(false)"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showModifierGroupModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">
@@ -1647,11 +1647,11 @@
 
   <!-- Modifier Option Form Modal -->
   @if (showModifierOptionModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showModifierOptionModal.set(false)">
-      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div appSheet [sheetModel]="modifierOptionForm" (sheetClose)="showModifierOptionModal.set(false)">
+      <div style="--sheet-w: 620px">
         <div class="modal-header flex-between">
           <h3 class="title">{{ isEditingModifierOption() ? 'تعديل خيار / ملحق' : 'إضافة خيار أو ملحق جديد' }}</h3>
-          <button class="btn-close-modal" (click)="showModifierOptionModal.set(false)"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showModifierOptionModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">
@@ -1739,11 +1739,11 @@
 
   <!-- مجموعة طرق تحضير -->
   @if (showPrepGroupModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showPrepGroupModal.set(false)">
-      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="isSavingPrepGroup()" [sheetModel]="prepGroupForm" (sheetClose)="showPrepGroupModal.set(false)">
+      <div style="--sheet-w: 620px">
         <div class="modal-header flex-between">
           <h3 class="title">{{ prepGroupForm.id ? 'تعديل مجموعة التحضير' : 'إضافة طرق تحضير جديدة' }}</h3>
-          <button class="btn-close-modal" (click)="showPrepGroupModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showPrepGroupModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">
@@ -1792,11 +1792,11 @@
 
   <!-- Preparation Option Modal -->
   @if (showPrepOptionModal()) {
-    <div class="modal-backdrop animate-fade-in" (click)="showPrepOptionModal.set(false)">
-      <div class="modal-dialog glass-panel" (click)="$event.stopPropagation()">
+    <div appSheet [sheetModel]="prepOptionForm" (sheetClose)="showPrepOptionModal.set(false)">
+      <div style="--sheet-w: 620px">
         <div class="modal-header flex-between">
           <h3 class="title">{{ isEditingPrepOption() ? 'تعديل الخدمة أو الخيار' : 'إضافة خيار جديد' }}</h3>
-          <button class="btn-close-modal" (click)="showPrepOptionModal.set(false)"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="sheet-x" (click)="showPrepOptionModal.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
         <div class="modal-body">

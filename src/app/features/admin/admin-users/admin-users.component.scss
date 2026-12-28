@@ -760,57 +760,6 @@
 }
 
 /* ─── Modals ──────────────────────────────────────────────────────── */
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(3px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1050;
-  padding: 1rem;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 520px;
-  background: var(--al-surface);
-  border-radius: var(--al-r-card);
-  border: 1px solid var(--al-line);
-  box-shadow: var(--al-shadow-pop);
-  overflow: hidden;
-  animation: modalScaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &.modal-sm {
-    max-width: 400px;
-  }
-
-  &.invite-card {
-    max-width: 520px;
-  }
-
-  &.modal-wide {
-    max-width: 640px;
-    max-height: 92vh;
-    display: flex;
-    flex-direction: column;
-
-    .modal-body {
-      overflow-y: auto;
-    }
-  }
-}
-
-.modal-header {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--al-line-soft);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
 .modal-title {
   margin: 0;
   display: inline-flex;
@@ -826,30 +775,6 @@
 
   &.text-success .bi { color: var(--al-good); }
   &.text-danger .bi { color: var(--al-bad); }
-}
-
-.btn-close-custom {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--al-r-btn);
-  border: 0;
-  background: transparent;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: var(--al-muted);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background-color 0.14s ease, color 0.14s ease;
-
-  &:hover {
-    background: var(--al-track);
-    color: var(--al-ink);
-  }
-}
-
-.modal-body {
-  padding: 1.25rem;
 }
 
 .field-label {
@@ -884,16 +809,6 @@
   }
 }
 
-.modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding-top: 0.9rem;
-  margin-top: 0.25rem;
-  border-top: 1px solid var(--al-line-soft);
-}
-
 .invite-user-note {
   margin: 0 0 0.75rem;
   font-size: 0.88rem;
@@ -915,17 +830,6 @@
   margin: 0 0 1rem;
   font-size: 0.92rem;
   color: var(--al-text);
-}
-
-@keyframes modalScaleUp {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 
 /* ─── Foodics-style Access Toggle Cards ───────────────────────────── */
@@ -1180,3 +1084,6 @@
     color: var(--al-brand-t);
   }
 }
+
+.modal-actions { justify-content: flex-end; }
+.invite-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }

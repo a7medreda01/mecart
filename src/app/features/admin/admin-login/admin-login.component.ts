@@ -6,11 +6,12 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
 
 @Component({
   selector: 'app-admin-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, SheetDirective],
   templateUrl: './admin-login.component.html',
   styleUrl: './admin-login.component.scss'
 })

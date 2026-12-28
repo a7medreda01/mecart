@@ -169,12 +169,6 @@
   50% { transform: rotate(0); }
 }
 
-.notification-dropdown-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1045;
-}
-
 .notification-dropdown {
   position: absolute;
   top: calc(100% + 8px);
@@ -506,68 +500,11 @@
   }
 }
 
-.pw-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(3px);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 2000;
-}
-
-.pw-modal {
-  width: min(440px, 100%);
-  background: var(--al-surface);
-  border-radius: 16px;
-  box-shadow: var(--al-shadow-pop);
-  overflow: hidden;
-  direction: rtl;
-}
-
-.pw-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--al-line-soft);
-
-  h3 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 800;
-    color: var(--al-ink);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .bi {
-      color: var(--al-brand-t);
-    }
-  }
-}
-
-.pw-close {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 0;
-  background: var(--al-track);
-  color: var(--al-text);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--al-line);
-  }
-}
-
 .pw-modal-body {
-  padding: 18px 20px 20px;
   display: grid;
   gap: 14px;
+
+  .modal-actions { justify-content: flex-end; margin-top: 4px; }
 }
 
 .pw-field {
@@ -600,6 +537,9 @@
     &:focus {
       border-color: var(--al-brand);
     }
+
+    /* زر الإظهار على الشمال دايمًا */
+    &[dir="ltr"] { padding: 0 12px 0 40px; }
   }
 }
 
@@ -627,13 +567,6 @@
   color: var(--al-bad);
   font-size: 13px;
   font-weight: 700;
-}
-
-.pw-modal-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
 }
 
 .btn-pw-cancel {

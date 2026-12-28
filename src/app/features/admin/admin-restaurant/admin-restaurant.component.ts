@@ -7,6 +7,8 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { shiftLabel } from '../../../shared/utils/date-utils';
+import { SheetDirective } from '../../../shared/directives/sheet.directive';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 type Tab = 'dashboard' | 'branches' | 'tables' | 'drivers' | 'devices' | 'shifts' | 'settings';
 
@@ -18,12 +20,13 @@ interface Device { id: number; name: string; branchId: number; isActive: boolean
 @Component({
   selector: 'app-admin-restaurant',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, CustomSelectComponent],
+  imports: [CommonModule, FormsModule, DecimalPipe, CustomSelectComponent, SheetDirective],
   templateUrl: './admin-restaurant.component.html',
   styleUrls: ['./admin-restaurant.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminRestaurantComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
@@ -187,7 +190,7 @@ export class AdminRestaurantComponent implements OnInit {
     catch (e) { this.modalError.set(this.err(e)); } finally { this.busy.set(false); }
   }
   async deleteTable(t: Table): Promise<void> {
-    if (!confirm(`تشيل ترابيزة ${t.label}؟`)) return;
+    if (!(await this.confirm.ask({ title: `تشيل ترابيزة ${t.label}؟`, confirmText: 'شيلها', danger: true }))) return;
     try { await firstValueFrom(this.api.delete(`admin/restaurant/tables/${t.id}`)); await this.loadTables(); }
     catch (e) { this.toast.error(this.err(e)); }
   }
@@ -238,7 +241,7 @@ export class AdminRestaurantComponent implements OnInit {
   branchName(id?: number | null): string { return this.branches().find(b => b.id === id)?.name ?? (id ? 'فرع #' + id : 'كل الفروع'); }
   async deleteDevice(): Promise<void> {
     const d = this.editDevice();
-    if (!confirm(`تحذف الجهاز "${d.name}" نهائياً؟ لو حد بيستخدمه هيحتاج يتسجل من جديد.`)) return;
+    if (!(await this.confirm.ask({ title: `حذف جهاز «${d.name}»؟`, message: 'لو حد بيستخدمه هيحتاج يتسجل من جديد.', confirmText: 'احذف الجهاز', danger: true }))) return;
     this.busy.set(true);
     this.modalError.set('');
     try { await firstValueFrom(this.api.delete(`admin/restaurant/devices/${d.id}`)); this.modal.set(null); await this.loadDevices(); this.toast.success('اتحذف الجهاز.'); }

@@ -3,6 +3,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StoreTheme } from '../../../core/models/store-theme';
 import { ThemeCoverComponent } from '../../../shared/components/theme-cover/theme-cover.component';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 interface Library { applied: string | null; saved: string[]; themes: StoreTheme[]; }
 
@@ -66,6 +67,7 @@ interface Library { applied: string | null; saved: string[]; themes: StoreTheme[
   `]
 })
 export class ThemeLibraryComponent {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
   private readonly notice = inject(NotificationService);
   /** Settings changed on the server; the page should reload them. */
@@ -91,11 +93,8 @@ export class ThemeLibraryComponent {
     window.open(url.toString(), '_blank');
   }
 
-  apply(theme: StoreTheme, fresh: boolean) {
-    const question = fresh
-      ? 'هترجع لإعدادات الثيم الأصلية وتعديلاتك عليه هتتمسح. تكمل؟'
-      : `تطبيق ثيم "${theme.nameAr}"؟ شكل المتجر هيتغير فوراً، وتصميمك الحالي هيتحفظ.`;
-    if (!window.confirm(question)) return;
+  async apply(theme: StoreTheme, fresh: boolean): Promise<void> {
+    if (!(await this.confirm.ask({ title: fresh ? 'ترجع لإعدادات الثيم الأصلية؟' : `تطبيق ثيم «${theme.nameAr}»؟`, message: fresh ? 'تعديلاتك عليه هتتمسح.' : 'شكل المتجر هيتغير فوراً، وتصميمك الحالي هيتحفظ.', confirmText: fresh ? 'ارجع للأصل' : 'طبّق الثيم', danger: fresh }))) return;
     this.send(`admin/themes/${theme.id}/apply?fresh=${fresh}`, 'تم تطبيق الثيم');
   }
 

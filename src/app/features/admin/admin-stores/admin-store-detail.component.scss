@@ -1001,32 +1001,6 @@
 }
 
 /* Modals */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(4px);
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.modal-card {
-  width: 100%;
-  max-width: 520px;
-  background: var(--al-surface);
-  border-radius: var(--al-r-card);
-  box-shadow: var(--al-shadow-pop);
-  padding: 28px;
-  box-sizing: border-box;
-}
-.danger-modal .modal-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
 .danger-icon-circle {
   width: 48px;
   height: 48px;
@@ -1037,12 +1011,6 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-.modal-header h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--al-ink);
-  margin: 0 0 4px;
 }
 .modal-subtitle {
   font-size: 13px;
@@ -1087,15 +1055,6 @@
   border-color: var(--al-bad);
   outline: none;
 }
-.modal-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 24px;
-}
-.modal-actions .btn {
-  flex: 1;
-}
-
 /* State Cards */
 .state-card {
   background: var(--al-surface);
@@ -1340,3 +1299,6 @@
   label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; } }
 .modules-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;
   .btn { min-height: 48px; padding-inline: 24px; } }
+
+.danger-modal .modal-header { justify-content: flex-start; }
+.modal-footer .btn { flex: 1; }

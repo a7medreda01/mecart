@@ -902,8 +902,8 @@
 
   <!-- Delete Store Confirmation Modal -->
   @if (isDeleteModalOpen && store(); as s) {
-    <div class="modal-backdrop" (click)="closeDeleteModal()">
-      <div class="modal-card danger-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" (click)="$event.stopPropagation()">
+    <div appSheet [sheetBusy]="deleteBusy" [sheetAsk]="false" (sheetClose)="closeDeleteModal()">
+      <div class="danger-modal" aria-labelledby="deleteModalTitle" style="--sheet-w: 520px">
         <div class="modal-header">
           <div class="danger-icon-circle">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -942,7 +942,7 @@
           </div>
         </div>
 
-        <div class="modal-actions">
+        <div class="modal-footer">
           <button
             class="btn btn-danger"
             (click)="confirmDeleteStore()"
@@ -960,15 +960,15 @@
 
   <!-- Support Session Modal -->
   @if (supportLoginUrl(); as url) {
-    <div class="modal-backdrop" (click)="supportLoginUrl.set(null)">
-      <div class="modal-card support-dialog" role="dialog" aria-modal="true" aria-labelledby="supportTitle" tabindex="-1" (click)="$event.stopPropagation()">
+    <div appSheet [sheetAsk]="false" (sheetClose)="supportLoginUrl.set(null)">
+      <div style="--sheet-w: 520px">
         <div class="modal-header">
           <h2>جلسة الدعم جاهزة</h2>
         </div>
         <div class="modal-body">
           <p>تم توليد رابط تسجيل دخول آمن لمرة واحدة. الرابط صالح لمدة 60 ثانية، وجلسة الدعم تستمر لمدة ساعة كاملة.</p>
         </div>
-        <div class="modal-actions">
+        <div class="modal-footer">
           <a class="btn btn-primary" [href]="url" target="_blank" rel="noopener" (click)="supportLoginUrl.set(null)">
             فتح جلسة الدعم الآن
           </a>

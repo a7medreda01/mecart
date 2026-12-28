@@ -243,9 +243,9 @@
   <!-- MODAL: CONNECT / PAIR ACCOUNT -->
   <!-- ============================================================= -->
   @if (selectedAccountForConnect(); as acc) {
-    <div class="modal-backdrop-custom wa-connect-backdrop" (click)="closeConnectAccountModal()">
-      <div class="modal-card modal-lg wa-connect-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="waConnectModalTitle">
-        <div class="wa-connect-header">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closeConnectAccountModal()">
+      <div class="wa-connect-modal" style="--sheet-w: 780px" aria-labelledby="waConnectModalTitle">
+        <div class="modal-header">
           <div class="wa-connect-title-group">
             <div class="wa-header-icon-badge">
               <i class="bi bi-qr-code-scan"></i>
@@ -255,12 +255,10 @@
               <span class="wa-connect-subtitle">{{ acc.displayName }}</span>
             </div>
           </div>
-          <button type="button" class="wa-close-btn" (click)="closeConnectAccountModal()" aria-label="إغلاق">
-            <i class="bi bi-x-lg"></i>
-          </button>
+          <button type="button" class="sheet-x" (click)="closeConnectAccountModal()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
         </div>
 
-        <div class="modal-body-custom wa-connect-body">
+        <div class="modal-body wa-connect-body">
           <!-- Live Connection Status Bar -->
           <div class="wa-connect-status-bar">
             <div class="wa-status-bar-item">
@@ -404,7 +402,7 @@
           </div>
         </div>
 
-        <div class="wa-connect-footer">
+        <div class="modal-footer wa-connect-footer">
           <button type="button" class="wa-btn-done" (click)="closeConnectAccountModal()">
             <span>إتمام وإغلاق</span>
           </button>

@@ -121,55 +121,6 @@
   }
 }
 
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1050;
-  padding: 1rem;
-}
-
-.modal-card {
-  width: 100%;
-  max-width: 480px;
-  background: var(--al-surface);
-  border-radius: var(--al-r-card);
-  box-shadow: var(--al-shadow-pop);
-  overflow: hidden;
-  text-align: right;
-
-  .modal-header {
-    padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--al-line-soft);
-
-    .modal-title {
-      font-size: 1.15rem;
-      color: var(--al-ink);
-    }
-
-    .btn-close-custom {
-      background: none;
-      border: none;
-      font-size: 1.75rem;
-      line-height: 1;
-      color: var(--al-subtle);
-      cursor: pointer;
-
-      &:hover {
-        color: var(--al-text);
-      }
-    }
-  }
-
-  .modal-body {
-    padding: 1.5rem;
-  }
-}
-
 .login-brand-mark { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; margin: 0 auto 20px; background: var(--al-note-s); color: var(--al-brand-t); font-size: 27px; font-weight: 700; overflow: hidden; }.login-brand-mark img { width: 100%; height: 100%; object-fit: contain; background: var(--al-surface); padding: 6px; }.login-card { border: 1px solid var(--al-line); box-shadow: var(--al-shadow); border-radius: var(--al-r-card); }.login-card h2 { color: var(--al-text); font-size: 23px; }.login-card p { color: var(--al-subtle); font-size: 11px; margin-top: 12px; line-height: 1.9; }.login-card label { font-size: 11px; color: var(--al-muted); }.login-card input { border-radius: 9px; border: 1px solid var(--al-line); background: var(--al-surface-2); font-size: 13px; }.login-card .btn-primary { background: var(--al-brand); border-radius: var(--al-r-btn); border: 0; font-size: 12px; padding: 13px; box-shadow: var(--al-shadow); }
 
 .login-brand-mark { background: var(--al-brand-s); color: var(--al-brand-t); }.login-card .btn-primary { background: var(--al-brand); color: var(--al-on-brand); }

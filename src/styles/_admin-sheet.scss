@@ -1,0 +1,232 @@
+/* نوافذ اللوحة: من تحت على الموبايل، وفي النص على الكمبيوتر. السلوك في shared/directives/sheet.directive.ts */
+
+body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
+
+.al-sheet:not(.al-sheet-menu) {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(29 29 33 / calc(0.42 * var(--al-dim, 1)));
+  animation: al-sheet-fade 0.18s ease-out;
+}
+
+.al-sheet:not(.al-sheet-menu) > .al-sheet-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--sheet-w, 560px);
+  max-height: calc(100dvh - 40px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  outline: none;
+  direction: rtl;
+  text-align: start;
+  color: var(--al-text);
+  background: var(--al-surface);
+  border: 1px solid var(--al-line);
+  border-radius: 20px;
+  box-shadow: var(--al-shadow-pop);
+  touch-action: pan-y;
+  animation: al-sheet-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  > .modal-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 14px 20px;
+    background: var(--al-surface);
+    border: 0;
+    border-bottom: 1px solid var(--al-line-soft);
+
+    > :first-child:not(.sheet-x) { min-width: 0; }
+    h1, h2, h3, h4 { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.5; color: var(--al-ink); }
+    small { display: block; margin-top: 2px; font-size: 0.78rem; line-height: 1.6; color: var(--al-muted); }
+  }
+
+  > .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 18px 20px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  > .modal-footer,
+  .modal-body > .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 20px;
+    background: var(--al-surface);
+    border: 0;
+    border-top: 1px solid var(--al-line-soft);
+  }
+
+  > .modal-footer { flex-shrink: 0; margin: 0; }
+
+  /* أزرار جوه النموذج: تفضل ظاهرة تحت والمحتوى بيتمرر */
+  .modal-body > .modal-actions {
+    position: sticky;
+    bottom: -18px;
+    z-index: 4;
+    margin: 18px -20px -18px;
+  }
+}
+
+.sheet-x {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 1px solid var(--al-line);
+  border-radius: var(--al-r-btn);
+  background: var(--al-surface);
+  color: var(--al-text);
+  font-size: 0.8rem;
+  cursor: pointer;
+
+  &:hover { background: var(--al-surface-2); color: var(--al-ink); }
+}
+
+/* رسالة التأكيد */
+.al-sheet > .al-confirm.al-sheet-panel { align-items: center; padding: 26px 24px 20px; text-align: center; }
+
+.al-confirm {
+  h3 { margin: 14px 0 0; font-size: 1.08rem; font-weight: 600; line-height: 1.6; color: var(--al-ink); overflow-wrap: anywhere; }
+  p { margin: 6px 0 0; font-size: 0.88rem; line-height: 1.8; color: var(--al-muted); overflow-wrap: anywhere; }
+}
+
+.al-confirm-ico {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--al-brand-e);
+  border-radius: 14px;
+  background: var(--al-brand-s);
+  color: var(--al-brand-t);
+  font-size: 1.25rem;
+
+  &.danger { border-color: var(--al-bad-e); background: var(--al-bad-s); color: var(--al-bad); }
+}
+
+.al-confirm-actions { display: flex; gap: 10px; width: 100%; margin-top: 22px; }
+
+.al-confirm-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--al-line);
+  border-radius: var(--al-r-btn);
+  background: var(--al-surface);
+  color: var(--al-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover { background: var(--al-surface-2); }
+  &.main { border-color: transparent; background: var(--al-brand); color: var(--al-on-brand); }
+  &.main:hover { filter: brightness(0.95); }
+  &.main.danger { background: var(--al-bad); color: #fff; }
+}
+
+/* القوائم المنسدلة: على الكمبيوتر زي ما هي */
+.al-sheet-menu { display: contents; }
+
+@media (max-width: 640px) {
+  body:has(.al-sheet) { overflow: hidden; }
+
+  .al-sheet.al-sheet,
+  .al-sheet.al-sheet-menu {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+    background-color: rgb(29 29 33 / calc(0.42 * var(--al-dim, 1)));
+    animation: al-sheet-fade 0.18s ease-out;
+  }
+
+  html .al-sheet.al-sheet > .al-sheet-panel.al-sheet-panel {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    max-height: calc(100dvh - 28px);
+    border: 0;
+    border-top: 1px solid var(--al-line);
+    border-radius: 20px 20px 0 0;
+    background: var(--al-surface);
+    box-shadow: var(--al-shadow-pop);
+    touch-action: pan-y;
+    animation: al-sheet-up 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* مقبض السحب */
+    &::before {
+      content: '';
+      flex-shrink: 0;
+      align-self: center;
+      width: 38px;
+      height: 4px;
+      margin: 9px 0 3px;
+      border-radius: 4px;
+      background: var(--al-line-2);
+    }
+
+    > .modal-header { padding: 8px 16px 12px; }
+    > .modal-body { padding: 16px; }
+    > .modal-footer { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .modal-body > .modal-actions {
+      bottom: -16px;
+      margin: 16px -16px -16px;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  html .al-sheet.al-sheet > .al-confirm.al-sheet-panel {
+    padding: 0 20px calc(18px + env(safe-area-inset-bottom, 0px));
+
+    .al-confirm-ico { margin-top: 14px; }
+  }
+
+  html .al-sheet.al-sheet-menu > .al-sheet-panel.al-sheet-panel {
+    /* مكان القائمة على الكمبيوتر متكتوب inline */
+    top: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    max-height: 75dvh !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@keyframes al-sheet-fade { from { background-color: transparent; } }
+@keyframes al-sheet-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes al-sheet-up { from { transform: translateY(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .al-sheet, .al-sheet > .al-sheet-panel { animation: none !important; }
+}

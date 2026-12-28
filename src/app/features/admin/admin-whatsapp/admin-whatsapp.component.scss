@@ -407,76 +407,6 @@
 }
 
 /* ==============================================================
-   MODALS (POPUP DIALOGS)
-   ============================================================== */
-.modal-backdrop-custom {
-  position: fixed;
-  inset: 0;
-  background: rgba(13, 27, 42, 0.65);
-  backdrop-filter: blur(4px);
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.modal-card {
-  background: var(--al-surface);
-  border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 600px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  box-shadow: var(--al-shadow-pop);
-  animation: modalPop 0.25s ease-out;
-
-  &.modal-lg {
-    max-width: 800px;
-  }
-
-  .modal-header-custom {
-    padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--al-line);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    h4 { margin: 0; font-weight: 700; color: var(--al-brand-t); }
-    .btn-close-modal { background: transparent; border: none; font-size: 1.1rem; cursor: pointer; }
-  }
-
-  .modal-body-custom {
-    padding: 1.5rem;
-    overflow-y: auto;
-  }
-
-  .modal-footer-custom {
-    padding: 1rem 1.5rem;
-    border-top: 1px solid var(--al-line);
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.75rem;
-
-    .btn-cancel-modal {
-      padding: 0.6rem 1.25rem;
-      border: 1px solid var(--border-color);
-      background: var(--al-surface);
-      border-radius: var(--radius-md);
-      font-weight: 600;
-      cursor: pointer;
-    }
-  }
-}
-
-@keyframes modalPop {
-  from { transform: scale(0.92); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-/* ==============================================================
    GATEWAY CARDS (EXISTING STYLES)
    ============================================================== */
 .admin-wa-grid {
@@ -766,31 +696,6 @@
     padding: 1rem;
   }
 
-  .modal-card {
-    width: 95%;
-    max-width: 95vw;
-    margin: 0.5rem auto;
-    max-height: 88vh;
-
-    .modal-header-custom {
-      padding: 1rem;
-    }
-
-    .modal-body-custom {
-      padding: 1rem;
-    }
-
-    .modal-footer-custom {
-      padding: 0.75rem 1rem;
-      flex-direction: column-reverse;
-      gap: 0.5rem;
-
-      button {
-        width: 100%;
-        justify-content: center;
-      }
-    }
-  }
 }
 
 /* ==============================================================
@@ -1089,7 +994,6 @@
   .admin-wa-page .wa-card { min-width: 0; padding: 16px; }
   .admin-wa-page .pairing-form { flex-wrap: wrap; }
   .admin-wa-page .pairing-form input { min-width: 0; flex: 1 1 180px; }
-  .admin-wa-page .modal-card { width: calc(100vw - 24px); max-width: 100%; max-height: calc(100dvh - 24px); overflow-y: auto; }
 }
 .admin-wa-page .account-card-footer { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-wa-page .account-card-footer button { min-width: 44px; min-height: 44px; }
@@ -1404,25 +1308,8 @@
 /* ==========================================================================
    Dedicated Connect / QR Modal Styles (Clean, Emoji-free, Mobile Responsive)
    ========================================================================== */
-.wa-connect-backdrop {
-  padding: 1rem;
-  z-index: 10050;
-}
-
 .admin-wa-page .wa-connect-modal {
-  width: 100%;
-  max-width: 780px;
-  max-height: 90dvh;
-  background: var(--al-surface);
-  border-radius: 18px;
-  border: 1px solid var(--al-line);
-  box-shadow: var(--al-shadow-pop);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 0;
-
-  .wa-connect-header {
+  .modal-header {
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -1475,26 +1362,6 @@
       }
     }
 
-    .wa-close-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: var(--al-r-btn);
-      border: 1px solid var(--al-line);
-      background: var(--al-surface-2);
-      color: var(--al-text);
-      display: grid;
-      place-items: center;
-      font-size: 0.95rem;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all 0.15s ease;
-
-      &:hover {
-        background: var(--al-track);
-        color: var(--al-ink);
-        border-color: var(--al-line-2);
-      }
-    }
   }
 
   .wa-connect-body {
@@ -1942,18 +1809,8 @@
 }
 
 @media (max-width: 767px) {
-  .wa-connect-backdrop {
-    padding: 0.65rem;
-  }
-
   .admin-wa-page .wa-connect-modal {
-    width: 100%;
-    max-width: 100%;
-    max-height: calc(100dvh - 1.3rem);
-    margin: 0;
-    border-radius: 16px;
-
-    .wa-connect-header {
+    .modal-header {
       padding: 0.85rem 1rem;
     }
 

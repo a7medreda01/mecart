@@ -1,14 +1,8 @@
 @if (order) {
-<div class="invoice-modal-backdrop" (click)="onClose()">
-  <div
-    class="invoice-modal-dialog"
-    appStoreDialog
-    aria-label="مشاركة وطباعة الفاتورة"
-    (dialogDismiss)="onClose()"
-    (click)="$event.stopPropagation()"
-  >
+<div appSheet [sheetAsk]="false" (sheetClose)="onClose()">
+  <div class="invoice-modal-dialog" aria-label="مشاركة وطباعة الفاتورة" style="--sheet-w: 620px">
     <!-- Modal Header -->
-    <div class="invoice-modal-header flex-between">
+    <div class="modal-header invoice-modal-header">
       <div class="d-flex align-items-center gap-2">
         <div class="invoice-header-icon">
           <i class="bi bi-receipt-cutoff"></i>
@@ -18,7 +12,7 @@
           <span class="invoice-subtitle text-muted small">متجر: {{ invoiceService.storeName }}</span>
         </div>
       </div>
-      <button class="btn-close-modal" (click)="onClose()" type="button" aria-label="إغلاق">✕</button>
+      <button type="button" class="sheet-x" (click)="onClose()" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
     </div>
 
     <!-- Quick Action Toolbar -->

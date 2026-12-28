@@ -11,11 +11,14 @@ import { NotificationService } from '../../core/services/notification.service';
 import { AdminOrderAlertService } from '../../core/services/admin-order-alert.service';
 import { isPlatformContext } from '../../core/services/store-context';
 import { hasPosModule } from '../../core/constants/store-modules';
+import { SheetDirective } from '../../shared/directives/sheet.directive';
+import { SwipeAsideDirective } from '../../shared/directives/swipe-aside.directive';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, SheetDirective, SwipeAsideDirective, ConfirmDialogComponent],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss'
 })
@@ -154,21 +157,14 @@ export class AdminLayoutComponent implements OnInit {
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
-    if (this.isNotificationMenuOpen && !target?.closest('.notification-pill-wrapper')) {
+    if (this.isNotificationMenuOpen && !target?.closest('.notification-pill-wrapper, .notification-dropdown')) {
       this.isNotificationMenuOpen = false;
     }
-    if (this.isAccountMenuOpen && !target?.closest('.account-menu-wrap')) {
+    if (this.isAccountMenuOpen && !target?.closest('.account-menu-wrap, .account-dropdown')) {
       this.isAccountMenuOpen = false;
     }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    this.isNotificationMenuOpen = false;
-    this.isAccountMenuOpen = false;
-    if (this.showPasswordModal() && !this.pwSaving()) this.showPasswordModal.set(false);
-    if (this.showPinModal() && !this.pinSaving()) this.showPinModal.set(false);
-  }
   readonly isPlatform = computed(() => {
     this.currentUrl();
     return isPlatformContext() && this.authService.currentAdmin()?.isPlatformAdmin === true;

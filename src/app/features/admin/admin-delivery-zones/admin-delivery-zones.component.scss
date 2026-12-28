@@ -351,61 +351,7 @@
 }
 
 /* Modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(18, 38, 63, 0.65);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  z-index: 1100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.modal-dialog {
-  width: 100%;
-  max-width: 580px;
-  max-height: 90vh;
-  overflow-y: auto;
-  background: var(--al-surface);
-  border-radius: var(--radius-modal);
-  padding: 1.25rem 1.35rem;
-  box-shadow: var(--shadow-modal);
-  border: 1px solid var(--line);
-
-  .modal-header {
-    border-bottom: 1px solid var(--divider);
-    padding-bottom: 0.75rem;
-    margin-bottom: 1rem;
-
-    .title {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--ink);
-      margin: 0;
-    }
-
-    .btn-close {
-      background: var(--surface);
-      border: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--muted);
-      cursor: pointer;
-
-      &:hover {
-        background: var(--al-bad-s);
-        color: var(--danger);
-      }
-    }
-  }
-
+.zone-sheet {
   .modal-section-box {
     background: var(--surface);
     border: 1px solid var(--divider);
@@ -567,12 +513,7 @@
     }
   }
 
-  .modal-dialog {
-    padding: 1rem 0.85rem;
-    border-radius: 18px 18px 0 0;
-    max-height: 90vh;
-    margin-top: auto;
-
+  .zone-sheet {
     .modal-section-box {
       padding: 0.65rem 0.65rem;
     }
@@ -723,6 +664,8 @@
   position: fixed;
   inset: 0;
   z-index: 1040;
+
+  @media (max-width: 640px) { display: none; }
 }
 
 .ready-zones-dropdown {
@@ -758,42 +701,6 @@
 
   &:hover {
     background: var(--al-track);
-  }
-}
-
-.preset-bulk-modal {
-  padding: 0 !important;
-  background: var(--al-surface) !important;
-
-  .modal-header {
-    padding: 14px 18px;
-    margin-bottom: 0;
-    border-bottom: 1px solid var(--al-line);
-    align-items: center;
-
-    .title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--al-ink);
-    }
-
-    small {
-      display: block;
-      font-size: 0.78rem;
-      margin-top: 2px;
-    }
-  }
-
-  .modal-body {
-    padding: 16px 18px;
-    background: var(--al-surface);
-  }
-
-  .modal-footer {
-    padding: 12px 18px;
-    margin-top: 0;
-    border-top: 1px solid var(--al-line);
-    background: var(--al-surface-2);
   }
 }
 

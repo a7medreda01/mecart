@@ -10,6 +10,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { VisitAnalytics, PeriodTraffic, SalesReport } from '../../../core/models/models';
 import { LoadingStateComponent } from '../../../shared/components/loading-state/loading-state.component';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
+import { ConfirmService } from '../../../core/services/confirm.service';
 
 @Component({
   selector: 'app-admin-analytics',
@@ -20,6 +21,7 @@ import { CustomSelectComponent, CustomSelectOption } from '../../../shared/compo
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminAnalyticsComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApiService);
   private readonly adminService = inject(AdminService);
   private readonly auth = inject(AuthService);
@@ -252,8 +254,8 @@ export class AdminAnalyticsComponent implements OnInit {
     this.loadAnalytics();
   }
 
-  clearSimulatedData(): void {
-    if (!confirm('هل تريد تصفير وحذف الزيارات التجريبية والبدء بإحصائيات حقيقية 100%؟')) {
+  async clearSimulatedData(): Promise<void> {
+    if (!(await this.confirm.ask({ title: 'مسح الزيارات التجريبية؟', message: 'هتتحذف، والإحصائيات هتبدأ من الزيارات الحقيقية بس.', confirmText: 'امسحها', danger: true }))) {
       return;
     }
     this.isClearing.set(true);
