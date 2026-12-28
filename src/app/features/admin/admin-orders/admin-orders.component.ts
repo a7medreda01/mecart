@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { dropRepeatedDialCode } from '../../../core/utils/phone.util';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { InvoiceService } from '../../../core/services/invoice.service';
@@ -561,6 +562,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     const country = this.settingsService.settings().countryCode || 'EG';
     const dial = (COUNTRIES_LIST.find(c => c.code === country)?.dialCode || '').replace('+', '');
     let phone = (order.customerPhone || '').replace(/\D/g, '').replace(/^00/, '');
+    if (dial && phone.startsWith(dial)) phone = dial + dropRepeatedDialCode(phone.slice(dial.length), dial);
     if (phone.startsWith('0')) phone = dial + phone.slice(1);
     else if (dial && !phone.startsWith(dial) && phone.length <= 10) phone = dial + phone;
     const text = `مرحبًا ${order.customerName}، بخصوص طلبك رقم #${order.orderNumber}`;

@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SettingsService } from '../../../core/services/settings.service';
 import { LanguageService } from '../../../core/services/language.service';
+import { dropRepeatedDialCode } from '../../../core/utils/phone.util';
 import { CountryInfo, COUNTRIES_LIST } from './phone-countries.data';
 
 export type { CountryInfo };
@@ -822,7 +823,7 @@ export class PhoneInputComponent implements ControlValueAccessor, OnInit {
     }
 
     // Clean any remaining non-digit characters
-    this.nationalNumber = cleanDigits.replace(/[^0-9]/g, '');
+    this.nationalNumber = dropRepeatedDialCode(cleanDigits, this.selectedCountry.dialCode);
   }
 
   registerOnChange(fn: (value: string) => void): void {
@@ -867,8 +868,16 @@ export class PhoneInputComponent implements ControlValueAccessor, OnInit {
 
     // Keep only numbers
     const digitsOnly = rawValue.replace(/[^0-9]/g, '');
-    this.nationalNumber = digitsOnly;
-    input.value = digitsOnly;
+    const pasted = rawValue.trim().replace(/^00/, '+');
+    if (pasted.startsWith('+') && digitsOnly.length >= 11) {
+      // رقم كامل بكود الدولة (لصق أو إكمال تلقائي): الكود يروح لاختيار الدولة مش لخانة الرقم
+      const before = this.selectedCountry;
+      this.writeValue(pasted);
+      if (this.selectedCountry !== before) this.countryChange.emit(this.selectedCountry);
+    } else {
+      this.nationalNumber = digitsOnly;
+    }
+    input.value = this.nationalNumber;
 
     this.numberChange.emit(this.nationalNumber);
     this.emitCombinedValue();
@@ -892,6 +901,7 @@ export class PhoneInputComponent implements ControlValueAccessor, OnInit {
 
   onInputBlur(): void {
     this.isFocused = false;
+    this.nationalNumber = dropRepeatedDialCode(this.nationalNumber, this.selectedCountry.dialCode);
     this.onTouched();
   }
 
@@ -905,7 +915,7 @@ export class PhoneInputComponent implements ControlValueAccessor, OnInit {
       return;
     }
 
-    let digits = this.nationalNumber.trim();
+    const digits = dropRepeatedDialCode(this.nationalNumber, this.selectedCountry.dialCode);
 
     // If country is Saudi (+966) and number starts with '05', strip leading 0 for international format:
     // e.g. '0531003058' -> '+966531003058'
