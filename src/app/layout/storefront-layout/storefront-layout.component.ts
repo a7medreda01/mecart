@@ -10,12 +10,19 @@ import { MobileNavDrawerComponent } from '../../shared/components/mobile-nav-dra
 import { MobileBottomNavComponent } from '../../shared/components/mobile-bottom-nav/mobile-bottom-nav.component';
 import { WhatsAppFabComponent } from '../../shared/components/whatsapp-fab/whatsapp-fab.component';
 import { SettingsService } from '../../core/services/settings.service';
+import { endThemePreview } from '../../core/models/store-theme';
 
 @Component({
   selector: 'app-storefront-layout',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterModule, HeaderComponent, FooterComponent, CartDrawerComponent, MobileNavDrawerComponent, MobileBottomNavComponent, WhatsAppFabComponent],
   template: `
+    @if (settingsService.previewTheme(); as preview) {
+      <div class="theme-preview-bar" dir="rtl" role="status">
+        <span>معاينة ثيم «{{ preview.nameAr }}» — مش محفوظ، والزوار مش شايفينه.</span>
+        <button type="button" (click)="endPreview()">إنهاء المعاينة</button>
+      </div>
+    }
     @if (settingsService.isStoreUnavailable()) {
       <div class="store-unavailable-container" dir="rtl">
         <div class="store-unavailable-card">
@@ -102,6 +109,8 @@ import { SettingsService } from '../../core/services/settings.service';
     }
   `,
   styles: [`
+    .theme-preview-bar { position: fixed; inset-inline: 12px; bottom: 84px; z-index: 2000; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; margin-inline: auto; width: fit-content; max-width: calc(100% - 24px); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: .9rem; }
+    .theme-preview-bar button { border: 0; border-radius: 8px; padding: 5px 12px; background: #fff; color: #0f172a; font-weight: 700; }
     .store-unavailable-container {
       display: flex;
       align-items: center;
@@ -293,6 +302,8 @@ export class StorefrontLayoutComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.navSub.unsubscribe();
   }
+
+  readonly endPreview = endThemePreview;
 
   get skipLinkHref() { return this.currentUrl().split('#')[0] + '#store-main'; }
   get isEmbeddedPaymentReturn(): boolean {

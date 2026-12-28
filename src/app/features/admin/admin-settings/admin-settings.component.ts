@@ -1,5 +1,6 @@
 import { defaultStoreLayout, newHomeSection } from '../../../core/models/store-layout';
 import { StoreLayoutEditorComponent } from './store-layout-editor.component';
+import { ThemeLibraryComponent } from './theme-library.component';
 import { ChangeDetectorRef } from '@angular/core';
 import { CommerceService } from '../../../core/services/commerce.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -23,7 +24,7 @@ import { PhoneInputComponent } from '../../../shared/components/phone-input/phon
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [RouterLink, StoreLayoutEditorComponent,CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, PhoneInputComponent],
+  imports: [RouterLink, ThemeLibraryComponent, StoreLayoutEditorComponent,CommonModule, FormsModule, ImageUrlPipe, LoadingStateComponent, PhoneInputComponent],
   templateUrl: './admin-settings.component.html',
   styleUrl: './admin-settings.component.scss'
 })

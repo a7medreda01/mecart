@@ -3,7 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { setActiveStoreTimeZone } from '../../shared/utils/date-utils';
 import { ApiService } from './api.service';
 import { StorefrontSettings } from '../models/models';
-import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout } from 'rxjs';
+import { StoreTheme, mergeThemeLook, previewThemeSlug } from '../models/store-theme';
+import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout, switchMap } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -54,6 +55,8 @@ export class SettingsService {
   };
 
   settings = signal<StorefrontSettings>(this.defaultSettings);
+  /** Theme shown on top of the saved settings without saving it. */
+  readonly previewTheme = signal<StoreTheme | null>(null);
   isLoading = signal<boolean>(false);
   isLoaded = signal<boolean>(false);
   private inFlightSettings$: Observable<StorefrontSettings> | null = null;
@@ -145,6 +148,14 @@ export class SettingsService {
         }
         return clean;
       }),
+      switchMap(data => {
+        const slug = previewThemeSlug();
+        if (!data || !slug || isPlatformContext()) return of(data);
+        return this.api.get<StoreTheme>('storefront/themes/' + slug).pipe(
+          map(theme => { this.previewTheme.set(theme); return mergeThemeLook(data, theme.look); }),
+          catchError(() => of(data))
+        );
+      }),
       tap(data => {
         if (data) {
           this.isStoreUnavailable.set(false);
@@ -226,6 +237,16 @@ export class SettingsService {
     root.style.setProperty('--product-image-radius', (layout?.cardImageRadius ?? -1) < 0 ? 'var(--radius-product-card)' : layout!.cardImageRadius + 'px');
     root.style.setProperty('--product-image-aspect', layout?.cardImageAspect === 'portrait' ? '3 / 4' : layout?.cardImageAspect === 'landscape' ? '4 / 3' : '1 / 1');
     root.style.setProperty('--product-card-style', layout?.productCardStyle || 'modern');
+    root.dataset['cardLayout'] = layout?.cardLayout || 'vertical';
+    root.dataset['categoryStyle'] = layout?.categoryStyle || 'default';
+    root.dataset['headingAlign'] = layout?.headingAlign || 'default';
+    if (layout?.desktopColumns) {
+      root.dataset['desktopColumns'] = String(layout.desktopColumns);
+      root.style.setProperty('--desktop-product-columns', String(layout.desktopColumns));
+    } else {
+      delete root.dataset['desktopColumns'];
+      root.style.removeProperty('--desktop-product-columns');
+    }
     root.style.setProperty('--header-position', layout?.stickyHeader === false ? 'relative' : 'sticky');
     root.classList.toggle('header-unpinned', layout?.stickyHeader === false);
     if (layout?.navbarLogoWidth) root.style.setProperty('--navbar-logo-width', layout.navbarLogoWidth + 'px');

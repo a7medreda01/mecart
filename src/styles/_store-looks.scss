@@ -1,0 +1,53 @@
+// Appearance options saved in the store layout. Implemented once here for every theme.
+$root: ':root';
+
+#{$root}[data-desktop-columns] .collection-grid {
+  @media (min-width: 992px) { grid-template-columns: repeat(var(--desktop-product-columns), minmax(0, 1fr)); }
+}
+
+#{$root}[data-card-layout='horizontal'] {
+  .collection-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  .product-card { flex-direction: row; align-items: stretch; }
+  .product-card .card-media { width: 36%; max-width: 160px; flex-shrink: 0; align-self: center; }
+  .product-card .card-body { flex: 1; min-width: 0; }
+}
+
+#{$root}[data-card-layout='centered'] {
+  .product-card .card-body { text-align: center; align-items: center; }
+  .product-card .pricing-row { flex-direction: column; align-items: stretch; width: 100%; gap: 8px; }
+  .product-card .price-box, .product-card .current-price { justify-content: center; }
+  .product-card .btn-cart-square { width: 100%; }
+  .product-card .card-qty-stepper { align-self: center; }
+}
+
+#{$root}[data-heading-align='center'] .content-section > header {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+#{$root}[data-category-style='circles'] .items-grid.categories {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 130px));
+  justify-content: center;
+  .info-card { background: transparent; border: 0; box-shadow: none; text-align: center; padding: 0; }
+  .info-card img { width: 96px; height: 96px; margin-inline: auto; border-radius: 50%; object-fit: cover; }
+}
+
+#{$root}[data-category-style='chips'] .items-grid.categories {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  .info-card {
+    display: flex; flex-direction: row; align-items: center; gap: 8px;
+    padding: 6px 6px; padding-inline-end: 18px; border-radius: 999px; width: auto;
+  }
+  .info-card img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; margin: 0; }
+  .info-card h3 { margin: 0; font-size: 0.95rem; }
+}
+
+#{$root}[data-category-style='tiles'] .items-grid.categories {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  .info-card { text-align: center; border: 1px solid var(--border-color, #e1e6ee); }
+  .info-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+}

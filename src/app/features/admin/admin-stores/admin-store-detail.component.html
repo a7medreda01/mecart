@@ -166,6 +166,7 @@
 
     <!-- Tab 1: Overview & Store Registry -->
     @if (activeTab() === 'overview') {
+      @if (s.id !== '1') { <app-platform-themes [storeId]="+s.id" /> }
       <div class="tab-panel-single" role="tabpanel">
         <section class="admin-card">
           <div class="card-header">

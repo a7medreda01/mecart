@@ -5,11 +5,12 @@ import { NotificationService } from '../../../core/services/notification.service
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdminStoresComponent, StoreTenant } from './admin-stores.component';
+import { PlatformThemesComponent } from './platform-themes.component';
 import { MODULE_PRESETS, STORE_MODULES, StoreModuleKey, normalizeModules } from '../../../core/constants/store-modules';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule],
+  imports: [CommonModule, RouterLink, FormsModule, PlatformThemesComponent],
   templateUrl: './admin-store-detail.component.html',
   styleUrl: './admin-store-detail.component.scss'
 })

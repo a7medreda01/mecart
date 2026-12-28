@@ -1,3 +1,4 @@
+import { previewThemeSlug } from '../../../core/models/store-theme';
 import { LanguageService } from '../../../core/services/language.service';
 import { HomeSkeletonComponent } from './home-skeleton.component';
 import { Subscription, Subject, debounceTime, distinctUntilChanged } from 'rxjs';
@@ -110,7 +111,8 @@ export class HomeSectionsComponent {
   load() {
     this.loading.set(true);
     this.error.set(false);
-    this.api.get<any>('storefront/home').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    const preview = previewThemeSlug();
+    this.api.get<any>('storefront/home', preview ? { previewTheme: preview } : undefined).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         const rows = r.sections || [];
         const cfg = this.settings.settings();

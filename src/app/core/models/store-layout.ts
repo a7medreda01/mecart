@@ -153,6 +153,12 @@ export interface StoreLayout {
     emptySearchText?: string;
     emptySearchTextEn?: string;
     mobileColumns: number;
+    /** 0 = automatic by screen width */
+    desktopColumns?: number;
+    cardLayout?: 'vertical' | 'horizontal' | 'centered';
+    categoryStyle?: 'default' | 'circles' | 'chips' | 'tiles';
+    headingAlign?: 'default' | 'center';
+    appliedTheme?: string | null;
     cardImageFit: 'cover' | 'contain';
     cardImagePadding: number;
     cardImageRadius: number;
@@ -188,7 +194,7 @@ export interface StoreLayout {
     useCustomHome: boolean;
     sections: HomeSection[];
 }
-export const defaultStoreLayout = (): StoreLayout => ({ homeTheme: 'classic', mobileColumns: 2, cardImageFit: 'cover', cardImagePadding: 0, cardImageRadius: -1, cardImageAspect: 'square', detailImageFit: 'contain', detailImageAspect: 'square', productPageImageHeight: 400, enableProductPageAnimations: true, enableProductCardAnimations: true, enableHomeSectionAnimations: true, enableImageCompression: true, maxImageCompressionKb: 150, showCustomerServicePhone: false, showHomeSearch: true, showMobileBottomNav: true, showOrdersPage: true, requireWhatsAppOtp: false, checkoutEnableLocation: true, checkoutRequireLocation: false, productCardStyle: 'modern', discountBadgeMode: 'percent', stickyHeader: true, promoBannerLink: '/menu', useCustomHome: false, sections: [] });
+export const defaultStoreLayout = (): StoreLayout => ({ homeTheme: 'classic', mobileColumns: 2, desktopColumns: 0, cardLayout: 'vertical', categoryStyle: 'default', headingAlign: 'default', cardImageFit: 'cover', cardImagePadding: 0, cardImageRadius: -1, cardImageAspect: 'square', detailImageFit: 'contain', detailImageAspect: 'square', productPageImageHeight: 400, enableProductPageAnimations: true, enableProductCardAnimations: true, enableHomeSectionAnimations: true, enableImageCompression: true, maxImageCompressionKb: 150, showCustomerServicePhone: false, showHomeSearch: true, showMobileBottomNav: true, showOrdersPage: true, requireWhatsAppOtp: false, checkoutEnableLocation: true, checkoutRequireLocation: false, productCardStyle: 'modern', discountBadgeMode: 'percent', stickyHeader: true, promoBannerLink: '/menu', useCustomHome: false, sections: [] });
 export function newHomeSection(kind: HomeSection['kind']): HomeSection {
     const titles: Record<HomeSection['kind'], string> = {
         classic_hero: '',

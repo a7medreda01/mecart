@@ -10,6 +10,9 @@ import {
   signal
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ApiService } from '../../../core/services/api.service';
+import { StoreTheme } from '../../../core/models/store-theme';
+import { ThemeCoverComponent } from '../../../shared/components/theme-cover/theme-cover.component';
 import { LanguageService } from '../../../core/services/language.service';
 import { ProjectsService } from '../../../core/services/projects.service';
 import { AntigravityCanvasComponent } from '../shared/antigravity-canvas.component';
@@ -28,7 +31,8 @@ import {
     RouterLink,
     PlatformNavComponent,
     PlatformFooterComponent,
-    AntigravityCanvasComponent
+    AntigravityCanvasComponent,
+    ThemeCoverComponent
   ],
   templateUrl: './mecart-landing.component.html',
   styleUrl: './mecart-landing.component.scss'
@@ -36,6 +40,8 @@ import {
 export class MecartLandingComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly language = inject(LanguageService);
   private readonly projectsService = inject(ProjectsService);
+  private readonly api = inject(ApiService);
+  readonly themes = signal<StoreTheme[]>([]);
 
   readonly runxLogo = '/assets/images/runx-logo.png';
   readonly metrics = PLATFORM_METRICS;
@@ -49,6 +55,9 @@ export class MecartLandingComponent implements OnInit, AfterViewInit, OnDestroy 
   private finaleObserver?: IntersectionObserver;
 
   ngOnInit(): void {
+    // The section stays hidden when the library cannot be loaded.
+    this.api.get<StoreTheme[]>('storefront/themes').subscribe({ next: list => this.themes.set(list ?? []), error: () => {} });
+
     this.projectsService.getProjects(1, 1).subscribe({
       next: res => {
         if (res && typeof res.totalCount === 'number' && res.totalCount > 0) {
