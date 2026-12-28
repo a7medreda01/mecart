@@ -1,0 +1,118 @@
+// ألوان لوحة التحكم.
+// اللون الأساسي من هوية المتجر (--al-brand* بتتحسب في SettingsService)، والباقي ثابت لكل المتاجر.
+// المتغيرات --al-* اسمها خاص باللوحة، فمفيش حاجة منها بتأثر على واجهة المتجر.
+
+:root {
+  --al-brand: #0a3d62;
+  --al-on-brand: #ffffff;
+  --al-brand-t: #0a3d62;
+}
+
+:root,
+.platform-workspace,
+.platform-login {
+  // درجات لون المتجر
+  --al-brand-h: color-mix(in srgb, var(--al-brand) 88%, #000000);
+  --al-brand-s: color-mix(in srgb, var(--al-brand) 8%, #ffffff);
+  --al-brand-e: color-mix(in srgb, var(--al-brand) 24%, #ffffff);
+  --al-ring: color-mix(in srgb, var(--al-brand) 16%, transparent);
+
+  // الخلفيات
+  --al-bg: color-mix(in srgb, var(--al-brand) 1%, #fcfcfd);
+  --al-surface: #ffffff;
+  --al-surface-2: #fafafb;
+  --al-track: #f3f3f5;
+
+  // الحدود
+  --al-line-soft: #f0f0f2;
+  --al-line: #ececf0;
+  --al-line-2: #dcdce2;
+
+  // النصوص
+  --al-ink: #1d1d21;
+  --al-text: #45454d;
+  --al-muted: #6a6a74;
+  --al-subtle: #92929c;
+
+  // الحالات
+  --al-good: #1c7a56;
+  --al-good-s: #e3f4ec;
+  --al-good-e: #c4e5d6;
+  --al-warn: #855c00;
+  --al-warn-s: #fbf2d3;
+  --al-warn-e: #efdfa6;
+  --al-bad: #b3304b;
+  --al-bad-s: #fbe7ea;
+  --al-bad-e: #f2c9d1;
+  --al-info: #3553a8;
+  --al-info-s: #e6ecfb;
+  --al-info-e: #cad6f5;
+  --al-note: #69509c;
+  --al-note-s: #eeeaf7;
+  --al-note-e: #dad1ec;
+
+  // الأشكال
+  --al-r-card: 16px;
+  --al-r-btn: 10px;
+  --al-r-chip: 7px;
+
+  // تخطيط الأعمدة في الشارتات
+  --al-hatch: repeating-linear-gradient(135deg, #dfdfe5 0 1.5px, transparent 1.5px 6px);
+
+  --al-shadow: none;
+  --al-shadow-pop: 0 16px 44px rgba(29, 29, 33, 0.14);
+}
+
+.platform-workspace,
+.platform-login {
+  --al-brand: #6555d9;
+  --al-on-brand: #ffffff;
+  --al-brand-t: #5747c9;
+}
+
+// المتغيرات القديمة اللي صفحات اللوحة بتستخدمها: قيمها ثابتة هنا
+// عشان خط المتجر وحوافه ولون نصه ما يغيروش شكل اللوحة.
+.admin-wrapper,
+.studio-shell,
+.admin-login-page,
+.reset-wrapper {
+  // الأيقونات والكلام بلون المتجر لازم يفضلوا واضحين حتى لو اللون فاتح
+  .text-primary { color: var(--al-brand-t) !important; }
+
+  --primary-color: var(--al-brand);
+  --primary-dark: var(--al-brand-h);
+  --accent-color: var(--al-brand-t);
+  --accent-hover: var(--al-brand-h);
+  --brand-orange: var(--al-brand);
+  --secondary-color: var(--al-text);
+
+  --ink: var(--al-ink);
+  --text-main: var(--al-ink);
+  --text-2: var(--al-text);
+  --muted: var(--al-muted);
+  --text-muted: var(--al-muted);
+
+  --page-bg: var(--al-bg);
+  --surface-color: var(--al-bg);
+  --surface: var(--al-surface-2);
+  --surface-white: var(--al-surface);
+  --card-bg: var(--al-surface);
+  --chip: var(--al-track);
+  --line: var(--al-line);
+  --border-color: var(--al-line);
+  --divider: var(--al-line-soft);
+
+  --radius-card: var(--al-r-card);
+  --radius-lg: var(--al-r-card);
+  --radius-modal: 20px;
+  --radius-box: 14px;
+  --radius-control: var(--al-r-btn);
+  --radius-md: var(--al-r-btn);
+  --shadow-card: var(--al-shadow);
+  --shadow-md: var(--al-shadow);
+  --shadow-focus: 0 0 0 3px var(--al-ring);
+
+  --font-family-base: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--font-family-base);
+  color: var(--al-ink);
+}

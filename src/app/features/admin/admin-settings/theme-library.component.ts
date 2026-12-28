@@ -53,16 +53,16 @@ interface Library { applied: string | null; saved: string[]; themes: StoreTheme[
   styles: [`
     .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-    .theme { border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
-    .theme.active { border-color: var(--primary-color); box-shadow: 0 0 0 2px var(--primary-color); }
+    .theme { border: 1px solid var(--al-line); border-radius: 14px; overflow: hidden; background: var(--al-surface); display: flex; flex-direction: column; }
+    .theme.active { border-color: var(--al-brand); box-shadow: 0 0 0 2px var(--al-brand); }
     .meta { padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; align-content: flex-start; }
-    .meta small { width: 100%; color: #64748b; }
-    .chip { font-size: 0.7rem; background: #dcfce7; color: #166534; border-radius: 20px; padding: 2px 8px; }
+    .meta small { width: 100%; color: var(--al-muted); }
+    .chip { font-size: 0.7rem; background: var(--al-good-s); color: var(--al-good); border-radius: var(--al-r-card); padding: 2px 8px; }
     .swatches { margin-inline-start: auto; display: flex; gap: 4px; }
     .swatches i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #cbd5e1; }
     .actions { display: flex; gap: 8px; padding: 0 12px 12px; }
     .actions button { flex: 1; }
-    .btn-ghost { border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 7px 12px; }
+    .btn-ghost { border: 1px solid var(--al-line-2); background: var(--al-surface); border-radius: var(--al-r-btn); padding: 7px 12px; }
   `]
 })
 export class ThemeLibraryComponent {

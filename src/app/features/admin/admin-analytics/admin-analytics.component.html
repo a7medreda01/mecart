@@ -60,497 +60,259 @@
       [count]="4"
     ></app-loading-state>
   } @else if (analytics() || posDash() || salesReport()) {
-    <!-- Unified Executive KPIs Strip (Visible in overview & sales) -->
-    @if (activeTab() === 'overview' || activeTab() === 'sales') {
+    @if (activeTab() !== 'traffic') {
       @if (hasPos() && posDash(); as pd) {
-        <section class="bi-kpi-strip pbi-3" aria-label="ملخص الأداء">
-          <div class="bi-kpi bi-emerald">
-            <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
-            <div class="bi-kpi-body">
-              <span>إجمالي المبيعات</span>
-              <strong>{{ pd.sales | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-blue">
-            <div class="bi-kpi-ico"><i class="bi bi-receipt"></i></div>
-            <div class="bi-kpi-body">
-              <span>عدد الطلبات</span>
-              <strong>{{ pd.orders }} <small>طلب</small></strong>
-              <div class="bi-orders-split">
-                <span class="bos-pill bos-call"><i class="bi bi-headset"></i> كول سنتر: <b>{{ callCenterOrdersCount() }}</b></span>
-                <span class="bos-pill bos-web"><i class="bi bi-globe"></i> ويبسايت: <b>{{ websiteOrdersCount() }}</b></span>
-              </div>
-            </div>
-          </div>
-          <div class="bi-kpi bi-rose">
-            <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
-            <div class="bi-kpi-body">
-              <span>طلبات ملغية</span>
-              <strong>{{ pd.cancelled?.count || 0 }} <small>{{ pd.cancelled?.total || 0 | number:'1.0-0' }} {{ currencySymbol }}</small></strong>
-            </div>
-          </div>
+        <section class="al-kpis" aria-label="ملخص الأداء">
+        <div class="al-kpi">
+          <span class="al-kpi-label">إجمالي المبيعات</span>
+          <strong class="al-num">{{ pd.sales | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+          <span class="al-kpi-foot"><span>رسوم التوصيل</span><span class="al-chip">{{ pd.deliveryFees || 0 | number:'1.0-0' }} {{ currencySymbol }}</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">عدد الطلبات</span>
+          <strong class="al-num">{{ pd.orders | number }} <small>طلب</small></strong>
+          <span class="al-kpi-foot"><span class="al-chip">كول سنتر {{ callCenterOrdersCount() }}</span><span class="al-chip brand">ويبسايت {{ websiteOrdersCount() }}</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">متوسط الفاتورة</span>
+          <strong class="al-num">{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+          <span class="al-kpi-foot"><span>لكل طلب</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">طلبات ملغية</span>
+          <strong class="al-num">{{ pd.cancelled?.count || 0 }} <small>طلب</small></strong>
+          <span class="al-kpi-foot"><span>قيمتها</span><span class="al-chip" [class.bad]="pd.cancelled?.count">{{ pd.cancelled?.total || 0 | number:'1.0-0' }} {{ currencySymbol }}</span></span>
+        </div>
         </section>
       } @else if (salesReport(); as sr) {
-        <section class="bi-kpi-strip pbi-3" aria-label="ملخص المبيعات">
-          <div class="bi-kpi bi-emerald">
-            <div class="bi-kpi-ico"><i class="bi bi-cash-stack"></i></div>
-            <div class="bi-kpi-body">
-              <span>إجمالي الإيرادات الفعلية</span>
-              <strong>{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-blue">
-            <div class="bi-kpi-ico"><i class="bi bi-check2-circle"></i></div>
-            <div class="bi-kpi-body">
-              <span>الطلبات الناجحة</span>
-              <strong>{{ sr.totalOrders - sr.cancelledOrdersCount }} <small>طلب</small></strong>
-            </div>
-          </div>
-          <div class="bi-kpi bi-rose">
-            <div class="bi-kpi-ico"><i class="bi bi-x-circle"></i></div>
-            <div class="bi-kpi-body">
-              <span>طلبات ملغية</span>
-              <strong>{{ sr.cancelledOrdersCount }} <small>ملغي</small></strong>
-            </div>
-          </div>
+        <section class="al-kpis" aria-label="ملخص المبيعات">
+        <div class="al-kpi">
+          <span class="al-kpi-label">إجمالي الإيرادات الفعلية</span>
+          <strong class="al-num">{{ sr.totalFinalRevenue | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
+          <span class="al-kpi-foot"><span>رسوم التوصيل</span><span class="al-chip">{{ sr.totalDeliveryFees | number:'1.0-2' }} {{ currencySymbol }}</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">الطلبات الناجحة</span>
+          <strong class="al-num">{{ sr.totalOrders - sr.cancelledOrdersCount | number }} <small>طلب</small></strong>
+          <span class="al-kpi-foot"><span>من {{ sr.totalOrders | number }} طلب</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">متوسط الفاتورة</span>
+          <strong class="al-num">{{ nonPosAvgTicket() | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+          <span class="al-kpi-foot"><span>لكل طلب ناجح</span></span>
+        </div>
+        <div class="al-kpi">
+          <span class="al-kpi-label">طلبات ملغية</span>
+          <strong class="al-num">{{ sr.cancelledOrdersCount }} <small>طلب</small></strong>
+          <span class="al-kpi-foot"><span>من {{ sr.totalOrders | number }} طلب</span></span>
+        </div>
         </section>
       }
     }
 
-    <!-- Power BI Executive Visual Grid (POS & Multi-channel stores) -->
     @if (activeTab() === 'overview' && hasPos() && posDash(); as pd) {
-      <section class="pbi-grid" aria-label="تحليلات Power BI">
-        <!-- Balance & Open Drawers -->
-        <div class="pbi-card pbi-balance">
-          <div class="pbi-card-head">
-            <h3><i class="bi bi-wallet2"></i> الرصيد الحالي</h3>
-            <span class="pbi-live-dot">مباشر</span>
-          </div>
-          <div class="pbi-bal-total">{{ pd.balance?.total || 0 | number:'1.0-0' }} <small>{{ currencySymbol }}</small></div>
-          <div class="pbi-bal-rows">
-            <div class="pbi-bal-row"><span><i class="bi bi-safe"></i> كاش في الأدراج</span><strong>{{ pd.balance?.drawers || 0 | number:'1.0-0' }}</strong></div>
-            <div class="pbi-bal-row"><span><i class="bi bi-scooter"></i> مع المندوبين</span><strong>{{ pd.balance?.withDrivers || 0 | number:'1.0-0' }}</strong></div>
-            <div class="pbi-bal-row"><span><i class="bi bi-credit-card"></i> مدفوعات البطاقة</span><strong>{{ pd.balance?.visa || 0 | number:'1.0-0' }}</strong></div>
-            <div class="pbi-bal-row minus"><span><i class="bi bi-dash-circle"></i> مستحقات المندوبين</span><strong>{{ pd.balance?.driverDues || 0 | number:'1.0-0' }}</strong></div>
-          </div>
-          @if (pd.balance?.openShifts?.length) {
-            <div class="pbi-shifts-mini">
-              <div class="pbi-mini-lbl">الورديات المفتوحة ({{ pd.balance.openShifts.length }})</div>
-              @for (s of pd.balance.openShifts; track s.id) {
-                <div class="pbi-shift-row"><span>{{ s.branch }} — {{ s.openedByName }}</span><strong>{{ s.cash | number:'1.0-0' }}</strong></div>
-              }
-            </div>
-          }
-        </div>
-
-        <!-- Sales by Channel (Donut Chart + Breakdown) -->
-        <div class="pbi-card">
-          <div class="pbi-card-head">
-            <h3><i class="bi bi-pie-chart"></i> المبيعات حسب القناة</h3>
-            @if (channelRows().length) {
-              <span class="adm-count-pill">{{ channelTotalCount() }} طلب</span>
-            }
-          </div>
-          @if (channelRows().length === 0) {
-            <p class="pbi-empty">لا توجد مبيعات في هذه الفترة.</p>
-          } @else {
-            <div class="ch-donut-layout">
-              <div class="ch-donut-wrap">
-                <div class="ch-donut" [style.background]="channelDonutGradient()">
-                  <div class="ch-donut-hole">
-                    <span class="ch-hole-val">{{ channelTotal() | number:'1.0-0' }}</span>
-                    <span class="ch-hole-lbl">{{ currencySymbol }}</span>
-                  </div>
-                </div>
+      <section class="dash-grid">
+        <div class="al-card">
+          <header class="al-card-head"><h2>المبيعات حسب القناة</h2><span class="al-note">{{ channelTotalCount() }} طلب</span></header>
+          @if (channelRows().length) {
+            <div class="al-card-body channels">
+              <div class="donut">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  @for (a of channelArcs(); track a.channel) { <path [attr.d]="a.d" [style.--c]="a.color" /> }
+                </svg>
+                <div class="donut-mid"><strong class="al-num">{{ channelTotal() | number:'1.0-0' }}</strong><span class="al-note">{{ currencySymbol }}</span></div>
               </div>
-
-              <div class="ch-legend">
+              <ul class="legend">
                 @for (c of channelRows(); track c.channel) {
-                  <div class="ch-row">
-                    <div class="ch-row-top">
-                      <span class="ch-name">
-                        <span class="ch-dot" [style.background]="c.color"></span>
-                        <i class="bi" [ngClass]="c.icon" [style.color]="c.color"></i>
-                        <span>{{ c.label }}</span>
-                      </span>
-                      <span class="ch-vals">
-                        <strong>{{ c.total | number:'1.0-0' }}</strong>
-                        <span class="ch-pct" [style.color]="c.color">{{ c.pct }}%</span>
-                      </span>
-                    </div>
-                    <div class="ch-track">
-                      <div class="ch-fill" [style.width.%]="c.pct" [style.background]="c.color"></div>
-                    </div>
-                    <div class="ch-meta">{{ c.count }} طلب</div>
-                  </div>
+                  <li>
+                    <span class="key" [style.--c]="c.color"></span>
+                    <span class="legend-name">{{ c.label }} <small>{{ c.pct }}% · {{ c.count }} طلب</small></span>
+                    <strong>{{ c.total | number:'1.0-0' }}</strong>
+                  </li>
                 }
-              </div>
+              </ul>
             </div>
-          }
+          } @else { <p class="al-empty">لا توجد مبيعات في هذه الفترة.</p> }
         </div>
 
-        <!-- Top Items (Compact Overview Card) -->
+        <div class="al-card">
+          <header class="al-card-head"><h2>الرصيد الحالي</h2><span class="al-chip good">مباشر</span></header>
+          <div class="al-card-body balance-total"><strong class="al-num">{{ pd.balance?.total || 0 | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong></div>
+          <div class="al-rows with-top">
+            <div class="al-row"><span class="al-ico"><i class="bi bi-safe"></i></span><span class="al-row-main">كاش في الأدراج</span><span class="al-row-val">{{ pd.balance?.drawers || 0 | number:'1.0-0' }}</span></div>
+            <div class="al-row"><span class="al-ico"><i class="bi bi-scooter"></i></span><span class="al-row-main">مع المندوبين</span><span class="al-row-val">{{ pd.balance?.withDrivers || 0 | number:'1.0-0' }}</span></div>
+            <div class="al-row"><span class="al-ico"><i class="bi bi-credit-card"></i></span><span class="al-row-main">مدفوعات البطاقة</span><span class="al-row-val">{{ pd.balance?.visa || 0 | number:'1.0-0' }}</span></div>
+            <div class="al-row"><span class="al-ico"><i class="bi bi-dash-circle"></i></span><span class="al-row-main">مستحقات المندوبين</span><span class="al-row-val bad">{{ pd.balance?.driverDues || 0 | number:'1.0-0' }}</span></div>
+            @for (s of pd.balance?.openShifts || []; track s.id) {
+              <div class="al-row"><span class="al-ico"><i class="bi bi-clock"></i></span><span class="al-row-main"><strong>وردية مفتوحة</strong><small>{{ s.branch }} · {{ s.openedByName }}</small></span><span class="al-row-val">{{ s.cash | number:'1.0-0' }}</span></div>
+            }
+          </div>
+        </div>
+
         @if (pd.topItems?.length) {
-          <div class="pbi-card">
-            <div class="pbi-card-head">
-              <h3><i class="bi bi-trophy"></i> الأكثر مبيعاً</h3>
-              <span class="adm-count-pill">{{ pd.topItems.length }} أصناف</span>
-            </div>
-            <div class="top-rank-list compact">
+          <div class="al-card">
+            <header class="al-card-head"><h2>الأكثر مبيعًا</h2><span class="al-note">أعلى {{ pd.topItems.slice(0, 6).length }} أصناف</span></header>
+            <div class="al-rows">
               @for (it of pd.topItems.slice(0, 6); track it.name; let idx = $index) {
-                <div class="top-rank-row">
-                  <span class="tr-badge" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span>
-                  <div class="tr-main">
-                    <div class="tr-head">
-                      <span class="tr-name">{{ it.name }}</span>
-                      <span class="tr-rev">{{ it.total | number:'1.0-0' }} <small>{{ currencySymbol }}</small></span>
-                    </div>
-                    <div class="tr-bar-track">
-                      <div class="tr-bar-fill" [style.width.%]="getBarHeightPercent(it.total, maxTopItemTotal())"></div>
-                    </div>
+                <div class="al-row rank-row">
+                  <span class="al-ico">{{ idx + 1 }}</span>
+                  <div class="al-row-main">
+                    <strong>{{ it.name }}</strong>
+                    <span class="al-meter"><i [style.width.%]="getBarHeightPercent(it.total, maxTopItemTotal())"></i></span>
                   </div>
-                  <span class="tr-qty">{{ it.qty }}</span>
+                  <span class="al-chip">{{ it.qty }}</span>
+                  <span class="al-row-val">{{ it.total | number:'1.0-0' }} <small>{{ currencySymbol }}</small></span>
                 </div>
               }
             </div>
           </div>
         }
 
-        <!-- Branches & Cashiers Performance -->
-        @if (pd.byBranch?.length || pd.byCashier?.length) {
-          <div class="pbi-card">
-            <div class="pbi-card-head">
-              <h3><i class="bi bi-people"></i> أداء الفروع والكاشير</h3>
-            </div>
-            @if (pd.byBranch?.length > 1) {
-              <div class="pbi-mini-lbl">حسب الفرع</div>
-              <div class="pbi-bal-rows mb-2">
+        @if (pd.byBranch?.length > 1 || pd.byCashier?.length) {
+          <div class="al-card">
+            <header class="al-card-head"><h2>أداء الفروع والكاشير</h2></header>
+            <div class="al-rows">
+              @if (pd.byBranch?.length > 1) {
                 @for (b of pd.byBranch; track b.name) {
-                  <div class="pbi-bal-row"><span>{{ b.name }} <small class="text-muted">({{ b.count }})</small></span><strong>{{ b.total | number:'1.0-0' }}</strong></div>
+                  <div class="al-row"><span class="al-ico"><i class="bi bi-shop"></i></span><span class="al-row-main"><strong>{{ b.name }}</strong><small>{{ b.count }} طلب</small></span><span class="al-row-val">{{ b.total | number:'1.0-0' }}</span></div>
                 }
-              </div>
-            }
-            @if (pd.byCashier?.length) {
-              <div class="pbi-mini-lbl">حسب الكاشير</div>
-              <div class="pbi-bal-rows">
-                @for (k of pd.byCashier.slice(0, 5); track k.name) {
-                  <div class="pbi-bal-row"><span>{{ k.name }} <small class="text-muted">({{ k.count }})</small></span><strong>{{ k.total | number:'1.0-0' }}</strong></div>
-                }
-              </div>
-            }
+              }
+              @for (k of (pd.byCashier || []).slice(0, 5); track k.name) {
+                <div class="al-row"><span class="al-ico"><i class="bi bi-person"></i></span><span class="al-row-main"><strong>{{ k.name }}</strong><small>كاشير · {{ k.count }} طلب</small></span><span class="al-row-val">{{ k.total | number:'1.0-0' }}</span></div>
+              }
+            </div>
           </div>
         }
       </section>
     }
 
-    <!-- 1. KPI Cards Grid: Daily, Weekly, Monthly, and Conversion Rate (Unified with Sales KPI design) -->
-    @if (hasOnline() && analytics() && (activeTab() === 'overview' || activeTab() === 'traffic')) {
-    <section class="bi-kpi-strip bi-traffic-strip" aria-label="مؤشرات أداء الزيارات">
-      <!-- Daily Visits Card -->
-      <div class="bi-kpi bi-blue" [class.highlighted]="activePeriod() === 'today'">
-        <div class="bi-kpi-ico"><i class="bi bi-sun-fill"></i></div>
-        <div class="bi-kpi-body">
-          <span>زيارات اليوم</span>
-          <strong>{{ analytics()!.today.totalVisits | number }} <small>زيارة</small></strong>
-          <div class="bi-kpi-meta">
-            <span class="bi-growth" [class.pos]="analytics()!.today.growthPercentage >= 0" [class.neg]="analytics()!.today.growthPercentage < 0">
-              <i class="bi" [class.bi-arrow-up-right]="analytics()!.today.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.today.growthPercentage < 0"></i>
-              {{ analytics()!.today.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.today.growthPercentage }}%
-            </span>
-            <span class="bi-sub-meta">{{ analytics()!.today.uniqueVisitors }} زائر فريد</span>
-          </div>
+    @if (hasOnline() && activeTab() !== 'sales' && analytics(); as an) {
+      <section class="al-kpis" aria-label="مؤشرات الزيارات">
+        <button type="button" class="al-kpi" [class.is-on]="activePeriod() === 'today'" (click)="setPeriod('today')">
+          <span class="al-kpi-label">زيارات اليوم</span>
+          <strong class="al-num">{{ an.today.totalVisits | number }} <small>زيارة</small></strong>
+          <span class="al-kpi-viz center" aria-hidden="true"><span class="al-meter"><i [style.width.%]="getBarHeightPercent(an.today.uniqueVisitors, an.today.totalVisits || 1)"></i></span></span>
+          <span class="al-kpi-foot">
+            <span class="al-chip" [class.good]="an.today.growthPercentage >= 0" [class.bad]="an.today.growthPercentage < 0" dir="ltr">{{ an.today.growthPercentage >= 0 ? '+' : '' }}{{ an.today.growthPercentage }}%</span>
+            <span>{{ an.today.uniqueVisitors | number }} زائر فريد</span>
+          </span>
+        </button>
+        <button type="button" class="al-kpi" [class.is-on]="activePeriod() === 'week'" (click)="setPeriod('week')">
+          <span class="al-kpi-label">زيارات الأسبوع</span>
+          <strong class="al-num">{{ an.thisWeek.totalVisits | number }} <small>زيارة</small></strong>
+          <span class="al-kpi-viz" aria-hidden="true">
+            @for (p of an.dailyTrend.slice(-7); track p.date) { <span class="al-spark" [class.on]="$last" [style.height.%]="getBarHeightPercent(p.visits, maxDailyVisits())"></span> }
+          </span>
+          <span class="al-kpi-foot">
+            <span class="al-chip" [class.good]="an.thisWeek.growthPercentage >= 0" [class.bad]="an.thisWeek.growthPercentage < 0" dir="ltr">{{ an.thisWeek.growthPercentage >= 0 ? '+' : '' }}{{ an.thisWeek.growthPercentage }}%</span>
+            <span>{{ an.thisWeek.uniqueVisitors | number }} زائر فريد</span>
+          </span>
+        </button>
+        <button type="button" class="al-kpi" [class.is-on]="activePeriod() === 'month'" (click)="setPeriod('month')">
+          <span class="al-kpi-label">زيارات الشهر</span>
+          <strong class="al-num">{{ an.thisMonth.totalVisits | number }} <small>زيارة</small></strong>
+          <span class="al-kpi-viz" aria-hidden="true">
+            @for (p of an.dailyTrend.slice(-14); track p.date) { <span class="al-spark" [class.on]="$last" [style.height.%]="getBarHeightPercent(p.visits, maxDailyVisits())"></span> }
+          </span>
+          <span class="al-kpi-foot">
+            <span class="al-chip" [class.good]="an.thisMonth.growthPercentage >= 0" [class.bad]="an.thisMonth.growthPercentage < 0" dir="ltr">{{ an.thisMonth.growthPercentage >= 0 ? '+' : '' }}{{ an.thisMonth.growthPercentage }}%</span>
+            <span>{{ an.thisMonth.uniqueVisitors | number }} زائر فريد</span>
+          </span>
+        </button>
+        <div class="al-kpi">
+          <span class="al-kpi-label">معدل التحويل</span>
+          <strong class="al-num">{{ currentPeriodData()?.conversionRate || 0 }}%</strong>
+          <span class="al-kpi-viz center" aria-hidden="true"><span class="al-meter"><i [style.width.%]="currentPeriodData()?.conversionRate || 0"></i></span></span>
+          <span class="al-kpi-foot"><span class="al-chip">{{ currentPeriodData()?.totalOrders || 0 }} طلب</span><span>{{ currentPeriodData()?.totalRevenue || 0 | number:'1.0-0' }} {{ currencySymbol }}</span></span>
         </div>
-      </div>
+      </section>
 
-      <!-- Weekly Visits Card -->
-      <div class="bi-kpi bi-purple" [class.highlighted]="activePeriod() === 'week'">
-        <div class="bi-kpi-ico"><i class="bi bi-calendar-check-fill"></i></div>
-        <div class="bi-kpi-body">
-          <span>زيارات الأسبوع</span>
-          <strong>{{ analytics()!.thisWeek.totalVisits | number }} <small>زيارة</small></strong>
-          <div class="bi-kpi-meta">
-            <span class="bi-growth" [class.pos]="analytics()!.thisWeek.growthPercentage >= 0" [class.neg]="analytics()!.thisWeek.growthPercentage < 0">
-              <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisWeek.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisWeek.growthPercentage < 0"></i>
-              {{ analytics()!.thisWeek.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisWeek.growthPercentage }}%
-            </span>
-            <span class="bi-sub-meta">{{ analytics()!.thisWeek.uniqueVisitors }} زائر فريد</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Monthly Visits Card -->
-      <div class="bi-kpi bi-cyan" [class.highlighted]="activePeriod() === 'month'">
-        <div class="bi-kpi-ico"><i class="bi bi-speedometer2"></i></div>
-        <div class="bi-kpi-body">
-          <span>زيارات الشهر</span>
-          <strong>{{ analytics()!.thisMonth.totalVisits | number }} <small>زيارة</small></strong>
-          <div class="bi-kpi-meta">
-            <span class="bi-growth" [class.pos]="analytics()!.thisMonth.growthPercentage >= 0" [class.neg]="analytics()!.thisMonth.growthPercentage < 0">
-              <i class="bi" [class.bi-arrow-up-right]="analytics()!.thisMonth.growthPercentage >= 0" [class.bi-arrow-down-right]="analytics()!.thisMonth.growthPercentage < 0"></i>
-              {{ analytics()!.thisMonth.growthPercentage >= 0 ? '+' : '' }}{{ analytics()!.thisMonth.growthPercentage }}%
-            </span>
-            <span class="bi-sub-meta">{{ analytics()!.thisMonth.uniqueVisitors }} زائر فريد</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Conversion Rate Card (CR: Orders / Unique Visitors) -->
-      <div class="bi-kpi bi-emerald">
-        <div class="bi-kpi-ico"><i class="bi bi-cart-check-fill"></i></div>
-        <div class="bi-kpi-body">
-          <span>معدل التحويل (CR)</span>
-          <strong>{{ currentPeriodData()?.conversionRate || 0 }}%</strong>
-          <div class="bi-kpi-meta">
-            <span class="bi-sub-meta">{{ currentPeriodData()?.totalOrders || 0 }} طلب</span>
-            <span class="bi-sub-meta">• {{ currentPeriodData()?.totalRevenue | number:'1.0-0' }} {{ currencySymbol }}</span>
-          </div>
-        </div>
-      </div>
-    </section>
-    }
-
-    <!-- 2. Charts Section: Daily Trend & Hourly Peak Distribution -->
-    @if (hasOnline() && analytics() && (activeTab() === 'overview' || activeTab() === 'traffic')) {
-    <section class="charts-section-grid">
-      <!-- Daily Trend Chart (Last 14 Days) -->
-      <div class="chart-card glass-panel">
-        <div class="card-head-row">
-          <div class="chart-head-info">
-            <h2 class="card-title"><i class="bi bi-graph-up text-primary me-2"></i> مسار الزيارات والطلبات اليومي (آخر 14 يوم)</h2>
-            <p class="card-subtitle">مقارنة حركة الزيارات مع الطلبات الفعلية يوماً بيوم</p>
-          </div>
-          <div class="chart-legends">
-            <span class="legend-item"><span class="legend-dot dot-blue"></span> إجمالي الزيارات</span>
-            <span class="legend-item"><span class="legend-dot dot-emerald"></span> الطلبات</span>
-          </div>
-        </div>
-
-        <!-- Interactive Visual Bar Chart -->
-        <div class="visual-bars-container">
-          <div class="bars-grid">
-            @for (point of analytics()!.dailyTrend; track point.date) {
-              <div class="bar-col-group" [title]="point.dayNameAr + ' ' + point.date + ':\n' + point.visits + ' زيارة\n' + point.uniqueVisitors + ' زائر فريد\n' + point.orders + ' طلب'">
-                <div class="bar-fill-track">
-                  <!-- Orders fill (mini) -->
-                  @if (point.orders > 0) {
-                    <div
-                      class="bar-sub-order"
-                      [style.height.%]="getBarHeightPercent(point.orders * 3, maxDailyVisits())"
-                    ></div>
-                  }
-                  <!-- Main Visits fill -->
-                  <div
-                    class="bar-main-fill"
-                    [style.height.%]="getBarHeightPercent(point.visits, maxDailyVisits())"
-                  >
-                    <span class="bar-tooltip-val">{{ point.visits }}</span>
-                  </div>
-                </div>
-                <div class="bar-label-day">{{ point.dayNameAr }}</div>
-                <div class="bar-label-date">{{ point.date.substring(5) }}</div>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
-
-      <!-- Hourly Traffic / Peak Hours Heatmap -->
-      <div class="chart-card glass-panel">
-        <div class="card-head-row">
-          <div class="chart-head-info">
-            <h2 class="card-title"><i class="bi bi-clock-history text-warning me-2"></i> أوقات الذروة بالساعات</h2>
-            <p class="card-subtitle">توزيع الزيارات على مدار 24 ساعة لاكتشاف ذروة الغداء والعشاء</p>
-          </div>
-        </div>
-
-        <div class="hourly-bars-container">
-          <div class="hourly-grid">
-            @for (h of analytics()!.hourlyDistribution; track h.hour) {
-              <div class="hour-col" [title]="'الساعة ' + h.hourLabel + ': ' + h.visits + ' زيارة'">
-                <div class="hour-track">
-                  <div
-                    class="hour-fill"
-                    [class.peak]="h.visits >= (maxHourlyVisits() * 0.7)"
-                    [style.height.%]="getBarHeightPercent(h.visits, maxHourlyVisits())"
-                  ></div>
-                </div>
-                <div class="hour-lbl">{{ h.hourLabel }}</div>
-              </div>
-            }
-          </div>
-        </div>
-
-        <div class="peak-note-box mt-3">
-          <i class="bi bi-lightbulb-fill text-warning me-2"></i>
-          <span>أعلى أوقات نشاط للزبائن تتركز بين <strong>01:00 م إلى 05:00 م</strong> (فترة الغداء) ومن <strong>07:00 م إلى 11:00 م</strong> (فترة العشاء).</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. Bottom Grid: Top Visited Pages & Devices Breakdown -->
-    <section class="bottom-analytics-grid">
-      <!-- Top Visited Pages -->
-      <div class="sub-analytics-card glass-panel">
-        <div class="card-head-row mb-3">
-          <h2 class="card-title"><i class="bi bi-compass-fill text-info me-2"></i> أكثر الصفحات والأقسام زيارة</h2>
-          <span class="badge bg-secondary-subtle text-secondary">{{ analytics()!.topPages.length }} صفحات نشطة</span>
-        </div>
-
-        <div class="top-pages-list">
-          @for (page of analytics()!.topPages; track page.path) {
-            <div class="page-stat-row">
-              <div class="page-info-col">
-                <strong class="page-name">{{ page.pageNameAr }}</strong>
-                <span class="page-path ltr-text">{{ page.path }}</span>
-              </div>
-              <div class="page-metrics-col">
-                <div class="visits-count">{{ page.visits | number }} <small>زيارة</small></div>
-                <div class="progress-track">
-                  <div class="progress-bar-fill" [style.width.%]="page.percentage"></div>
-                </div>
-                <span class="percent-txt">{{ page.percentage }}%</span>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-
-      <!-- Devices Breakdown -->
-      <div class="sub-analytics-card glass-panel">
-        <div class="card-head-row mb-3">
-          <h2 class="card-title"><i class="bi bi-phone-fill text-success me-2"></i> توزيع الأجهزة والمتصفحات</h2>
-          <span class="badge bg-success-subtle text-success">موبايل vs كمبيوتر</span>
-        </div>
-
-        <div class="device-stats-box">
-          <div class="device-bar-multi mb-3">
-            <div class="segment mobile-segment" [style.width.%]="analytics()!.devices.mobilePercent" title="موبايل"></div>
-            <div class="segment desktop-segment" [style.width.%]="analytics()!.devices.desktopPercent" title="كمبيوتر"></div>
-          </div>
-
-          <div class="device-legends-row">
-            <!-- Mobile -->
-            <div class="device-item">
-              <div class="device-icon-box bg-mobile">
-                <i class="bi bi-phone"></i>
-              </div>
-              <div class="device-data">
-                <span class="dev-name">الهواتف الذكية (Mobile)</span>
-                <strong class="dev-val">{{ analytics()!.devices.mobilePercent }}%</strong>
-                <small class="dev-count">{{ analytics()!.devices.mobileCount | number }} زيارة</small>
-              </div>
-            </div>
-
-            <!-- Desktop -->
-            <div class="device-item">
-              <div class="device-icon-box bg-desktop">
-                <i class="bi bi-laptop"></i>
-              </div>
-              <div class="device-data">
-                <span class="dev-name">أجهزة الكمبيوتر (Desktop)</span>
-                <strong class="dev-val">{{ analytics()!.devices.desktopPercent }}%</strong>
-                <small class="dev-count">{{ analytics()!.devices.desktopCount | number }} زيارة</small>
-              </div>
-            </div>
-          </div>
-
-          <!-- Optimization Insight -->
-          <div class="insight-callout mt-4">
-            <div class="insight-icon"><i class="bi bi-shield-check"></i></div>
-            <div class="insight-text">
-              <strong>تجربة التصفح فائقة السرعة</strong>
-              <p class="mb-0">أكثر من {{ analytics()!.devices.mobilePercent }}% من الزوار يتصفحون المتجر عبر الهواتف، والضغط التلقائي لصور المنتجات بصيغة WebP يضمن لهم تصفح المتجر في أقل من ثانية واحدة.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    }
-
-    <!-- Top Selling Products Section (Redesigned Ranked Bar List) -->
-    @if ((activeTab() === 'overview' || activeTab() === 'sales') && salesReport(); as sr) {
-      <section class="pbi-card top-products-card mb-3">
-        <div class="pbi-card-head">
-          <h3><i class="bi bi-trophy"></i> الأصناف الأكثر مبيعاً</h3>
-          <span class="adm-count-pill">{{ sr.topSellingProducts.length }} أصناف</span>
-        </div>
-        @if (sr.topSellingProducts.length > 0) {
-          <div class="top-rank-list">
-            @for (prod of sr.topSellingProducts; track prod.productId; let idx = $index) {
-              <div class="top-rank-row">
-                <span class="tr-badge" [class.gold]="idx === 0" [class.silver]="idx === 1" [class.bronze]="idx === 2">{{ idx + 1 }}</span>
-                <div class="tr-main">
-                  <div class="tr-head">
-                    <span class="tr-name">{{ prod.productNameAr }}</span>
-                    <div class="tr-stats">
-                      <span class="tr-qty">{{ prod.quantitySold }} <small>طلب</small></span>
-                      <span class="tr-share">{{ (prod.totalRevenue / totalSoldRevenue()) * 100 | number:'1.0-0' }}%</span>
-                      <strong class="tr-rev">{{ prod.totalRevenue | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+      <section class="dash-grid wide-first">
+        <div class="al-card">
+          <header class="al-card-head">
+            <h2>الزيارات والطلبات يوم بيوم</h2>
+            <div class="chart-keys"><span><i class="key hatch"></i>زيارات</span><span><i class="key solid"></i>طلبات</span></div>
+          </header>
+          <div class="al-card-body">
+            <div class="days">
+              <div class="axis" aria-hidden="true"><span>{{ maxDailyVisits() | number }}</span><span>{{ maxDailyVisits() / 2 | number:'1.0-0' }}</span><span>0</span></div>
+              @for (point of an.dailyTrend; track point.date) {
+                <div class="day" [class.now]="$last" [title]="point.dayNameAr + ' ' + point.date + ':\n' + point.visits + ' زيارة\n' + point.uniqueVisitors + ' زائر فريد\n' + point.orders + ' طلب'">
+                  <div class="day-track">
+                    <div class="day-bar" [style.height.%]="getBarHeightPercent(point.visits, maxDailyVisits())">
+                      <span class="day-val">{{ point.visits }}</span>
+                      @if (point.orders > 0) { <i class="day-orders" [style.height.%]="getBarHeightPercent(point.orders, point.visits || 1)"></i> }
                     </div>
                   </div>
-                  <div class="tr-bar-track">
-                    <div
-                      class="tr-bar-fill"
-                      [class.gold]="idx === 0"
-                      [style.width.%]="(prod.totalRevenue / maxSoldRevenue()) * 100"
-                    ></div>
-                  </div>
+                  <span class="day-name">{{ point.dayNameAr }}</span>
+                  <span class="day-num">{{ point.date.substring(8) }}</span>
                 </div>
-              </div>
-            }
+              }
+            </div>
           </div>
-        } @else {
-          <p class="pbi-empty">لا توجد مبيعات مسجلة في هذه الفترة.</p>
-        }
+        </div>
+
+        <div class="al-card">
+          <header class="al-card-head"><h2>أوقات الذروة</h2>@if (peakHour(); as peak) { <span class="al-chip brand">الأعلى {{ peak.hourLabel }}</span> }</header>
+          <div class="al-card-body">
+            <div class="hours">
+              @for (h of an.hourlyDistribution; track h.hour) {
+                <div class="hour" [title]="'الساعة ' + h.hourLabel + ': ' + h.visits + ' زيارة'">
+                  <div class="hour-track"><span class="al-spark" [class.on]="h.visits > 0 && h.visits >= maxHourlyVisits() * 0.7" [style.height.%]="getBarHeightPercent(h.visits, maxHourlyVisits())"></span></div>
+                  <span class="hour-lbl">{{ h.hour % 6 === 0 ? h.hourLabel : '' }}</span>
+                </div>
+              }
+            </div>
+            <p class="al-note mt">الأعمدة الملونة هي أكتر ساعات فيها زيارات في الفترة المختارة.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="dash-grid wide-first">
+        <div class="al-card">
+          <header class="al-card-head"><h2>أكثر الصفحات زيارة</h2><span class="al-note">{{ an.topPages.length }} صفحات</span></header>
+          <div class="al-rows">
+            @for (page of an.topPages; track page.path) {
+              <div class="al-row rank-row">
+                <div class="al-row-main"><strong>{{ page.pageNameAr }}</strong><small dir="ltr" class="path">{{ page.path }}</small><span class="al-meter"><i [style.width.%]="page.percentage"></i></span></div>
+                <span class="al-chip">{{ page.percentage }}%</span>
+                <span class="al-row-val">{{ page.visits | number }} <small>زيارة</small></span>
+              </div>
+            } @empty { <p class="al-empty">لا توجد زيارات في هذه الفترة.</p> }
+          </div>
+        </div>
+
+        <div class="al-card">
+          <header class="al-card-head"><h2>الأجهزة</h2></header>
+          <div class="al-card-body">
+            <div class="split" aria-hidden="true"><i class="on" [style.width.%]="an.devices.mobilePercent"></i><i [style.width.%]="an.devices.desktopPercent"></i></div>
+          </div>
+          <div class="al-rows with-top">
+            <div class="al-row"><span class="al-ico"><i class="bi bi-phone"></i></span><span class="al-row-main"><strong>موبايل</strong><small>{{ an.devices.mobileCount | number }} زيارة</small></span><span class="al-row-val">{{ an.devices.mobilePercent }}%</span></div>
+            <div class="al-row"><span class="al-ico"><i class="bi bi-laptop"></i></span><span class="al-row-main"><strong>كمبيوتر</strong><small>{{ an.devices.desktopCount | number }} زيارة</small></span><span class="al-row-val">{{ an.devices.desktopPercent }}%</span></div>
+          </div>
+        </div>
       </section>
     }
 
-    <!-- تفاصيل أخرى (متوسط الفاتورة + رسوم التوصيل) -->
-    @if (activeTab() === 'overview' || activeTab() === 'sales') {
-      @if (hasPos() && posDash(); as pd) {
-        <section class="pbi-card other-details-card" aria-label="تفاصيل أخرى">
-          <div class="pbi-card-head">
-            <h3><i class="bi bi-sliders2"></i> تفاصيل أخرى</h3>
-          </div>
-          <div class="other-details-grid">
-            <div class="bi-kpi bi-purple">
-              <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
-              <div class="bi-kpi-body">
-                <span>متوسط الفاتورة</span>
-                <strong>{{ pd.avgTicket | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
+    @if (activeTab() === 'sales' || (activeTab() === 'overview' && !posDash()?.topItems?.length)) {
+      @if (salesReport(); as sr) {
+      <section class="al-card">
+        <header class="al-card-head"><h2>الأصناف الأكثر مبيعًا</h2><span class="al-note">{{ sr.topSellingProducts.length }} أصناف</span></header>
+        <div class="al-rows">
+          @for (prod of sr.topSellingProducts; track prod.productId; let idx = $index) {
+            <div class="al-row rank-row">
+              <span class="al-ico">{{ idx + 1 }}</span>
+              <div class="al-row-main">
+                <strong>{{ prod.productNameAr }}</strong>
+                <span class="al-meter"><i [style.width.%]="(prod.totalRevenue / maxSoldRevenue()) * 100"></i></span>
               </div>
+              <span class="al-chip">{{ prod.quantitySold }} طلب</span>
+              <span class="al-row-val">{{ prod.totalRevenue | number:'1.0-0' }} <small>{{ currencySymbol }}</small></span>
             </div>
-            <div class="bi-kpi bi-cyan">
-              <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
-              <div class="bi-kpi-body">
-                <span>رسوم التوصيل</span>
-                <strong>{{ pd.deliveryFees | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
-              </div>
-            </div>
-          </div>
-        </section>
-      } @else if (salesReport(); as sr) {
-        <section class="pbi-card other-details-card" aria-label="تفاصيل أخرى">
-          <div class="pbi-card-head">
-            <h3><i class="bi bi-sliders2"></i> تفاصيل أخرى</h3>
-          </div>
-          <div class="other-details-grid">
-            <div class="bi-kpi bi-purple">
-              <div class="bi-kpi-ico"><i class="bi bi-cart-check"></i></div>
-              <div class="bi-kpi-body">
-                <span>متوسط الفاتورة</span>
-                <strong>{{ nonPosAvgTicket() | number:'1.0-0' }} <small>{{ currencySymbol }}</small></strong>
-              </div>
-            </div>
-            <div class="bi-kpi bi-cyan">
-              <div class="bi-kpi-ico"><i class="bi bi-bicycle"></i></div>
-              <div class="bi-kpi-body">
-                <span>رسوم التوصيل</span>
-                <strong>{{ sr.totalDeliveryFees | number:'1.0-2' }} <small>{{ currencySymbol }}</small></strong>
-              </div>
-            </div>
-          </div>
-        </section>
+          } @empty { <p class="al-empty">لا توجد مبيعات مسجلة في هذه الفترة.</p> }
+        </div>
+      </section>
       }
     }
   }

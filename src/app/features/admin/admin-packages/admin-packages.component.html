@@ -14,13 +14,13 @@
   <div class="row g-4 mb-4">
     <!-- Action 1: Export Store ZIP -->
     <div class="col-12 col-lg-6">
-      <div class="card p-4 h-100 border-0 shadow-sm" style="border-radius: 16px; background: #fff;">
+      <div class="card p-4 h-100 border-0 shadow-sm" style="border-radius: var(--al-r-card); background: var(--al-surface);">
         <div class="d-flex align-items-center gap-3 mb-3">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: #ECFDF5; color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--al-brand-s); color: var(--al-brand-t); display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
             <i class="bi bi-cloud-arrow-down-fill"></i>
           </div>
           <div>
-            <h4 class="fw-bold mb-0" style="color: #0F172A;">تصدير حزمة المتجر (Export Store ZIP)</h4>
+            <h4 class="fw-bold mb-0" style="color: var(--al-ink);">تصدير حزمة المتجر (Export Store ZIP)</h4>
             <small class="text-muted">تصدير الكتالوج والإعدادات والصور المرتبطة</small>
           </div>
         </div>
@@ -62,7 +62,7 @@
         <div class="mt-auto">
           <button
             class="btn w-100 py-3 fw-bold shadow-sm"
-            style="background: #6555D9; color: #fff; border-radius: 12px; font-size: .85rem;"
+            style="background: var(--al-brand); color: var(--al-on-brand); border-radius: var(--al-r-btn); font-size: .85rem;"
             (click)="onExportPackage()"
             [disabled]="isExporting()"
           >
@@ -78,13 +78,13 @@
 
     <!-- Action 2: Import & Seed Package -->
     <div class="col-12 col-lg-6">
-      <div class="card p-4 h-100 border-0 shadow-sm" style="border-radius: 16px; background: #fff;">
+      <div class="card p-4 h-100 border-0 shadow-sm" style="border-radius: var(--al-r-card); background: var(--al-surface);">
         <div class="d-flex align-items-center gap-3 mb-3">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: #EFF6FF; color: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
+          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--al-brand-s); color: var(--al-brand-t); display: flex; align-items: center; justify-content: center; font-size: 1.6rem;">
             <i class="bi bi-cloud-arrow-up-fill"></i>
           </div>
           <div>
-            <h4 class="fw-bold mb-0" style="color: #0F172A;">استيراد وزرع حزمة متجر (Import & Seed)</h4>
+            <h4 class="fw-bold mb-0" style="color: var(--al-ink);">استيراد وزرع حزمة متجر (Import & Seed)</h4>
             <small class="text-muted">رفع وتثبيت بيانات وصور قالب متجر جديد</small>
           </div>
         </div>
@@ -118,7 +118,7 @@
         <div class="mt-auto">
           <label
             class="btn w-100 py-3 px-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 cursor-pointer"
-            style="background: #6555D9; color: #fff; border-radius: 12px; font-size: .85rem; white-space: normal; text-align: center;"
+            style="background: var(--al-brand); color: var(--al-on-brand); border-radius: var(--al-r-btn); font-size: .85rem; white-space: normal; text-align: center;"
             [class.disabled]="isImporting()"
           >
             @if (isImporting()) {

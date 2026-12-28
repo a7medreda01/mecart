@@ -105,9 +105,9 @@
               </div>
 
               @if (orderAlert.permission() === 'denied') {
-                <div class="dropdown-item-row" style="background:#fef2f2; border-bottom:1px solid #fecaca;">
+                <div class="dropdown-item-row" style="background:var(--al-bad-s); border-bottom:1px solid var(--al-bad-e);">
                   <div class="item-info">
-                    <small class="item-sub" style="color:#991b1b; white-space:normal; line-height:1.45;">
+                    <small class="item-sub" style="color:var(--al-bad); white-space:normal; line-height:1.45;">
                       تم حظر الإشعارات مسبقاً من المتصفح. لتفعيلها: اضغط على أيقونة القفل (🔒) أو الإعدادات بجانب رابط الموقع في شريط العنوان ← اختر <strong>السماح (Allow)</strong> للإشعارات ثم اضغط «تحديث».
                     </small>
                   </div>
@@ -115,10 +115,10 @@
               }
 
               @if (orderAlert.needsIosInstallHint()) {
-                <div class="dropdown-item-row" style="background:#fffbeb; border-bottom:1px solid #fde68a;">
+                <div class="dropdown-item-row" style="background:var(--al-warn-s); border-bottom:1px solid var(--al-warn-e);">
                   <div class="item-info">
-                    <span class="item-title" style="color:#92400e;"><i class="bi bi-phone me-1"></i> تنبيه لمستخدمي آيفون</span>
-                    <small class="item-sub" style="color:#b45309; white-space:normal; line-height:1.4;">
+                    <span class="item-title" style="color:var(--al-warn);"><i class="bi bi-phone me-1"></i> تنبيه لمستخدمي آيفون</span>
+                    <small class="item-sub" style="color:var(--al-warn); white-space:normal; line-height:1.4;">
                       لتعمل إشعارات الموبايل على آيفون، اضغط مشاركة (Share) في Safari ثم «إضافة إلى الشاشة الرئيسية» وافتح التطبيق منها.
                     </small>
                   </div>

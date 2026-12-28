@@ -11,7 +11,7 @@
   <div class="registry-toolbar"><div class="store-search"><i class="bi bi-search"></i><input aria-label="البحث في المتاجر" placeholder="ابحث باسم المتجر، النطاق أو بيانات المالك..." [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); page.set(1)" /></div><select aria-label="تصفية حسب النشاط" [ngModel]="selectedDomainFilter()" (ngModelChange)="selectedDomainFilter.set($event); page.set(1)"><option value="all">جميع الأنشطة</option>@for (domain of businessDomainList; track domain.id) { <option [value]="domain.id">{{ domain.label }}</option> }</select><select aria-label="تصفية حسب الحالة" [ngModel]="selectedStatusFilter()" (ngModelChange)="selectedStatusFilter.set($event); page.set(1)"><option value="all">جميع الحالات</option><option value="Active">نشط</option><option value="Suspended">موقوف</option><option value="Expiring">قرب ينتهي / منتهي</option></select></div>
   @if (isLoading()) { <div class="registry-loading" role="status"><i class="bi bi-arrow-repeat"></i> جاري تحديث سجل المتاجر…</div> }
   <!-- Stores Table Grid -->
-  <div class="card border-0 shadow-sm" style="border-radius: 16px; background: #fff; overflow: hidden;">
+  <div class="card border-0 shadow-sm" style="border-radius: var(--al-r-card); background: var(--al-surface); overflow: hidden;">
     <div class="table-responsive">
       <table class="table table-hover align-middle mb-0" style="direction: rtl;">
         <thead class="bg-light text-muted small border-bottom">
@@ -30,7 +30,7 @@
               <!-- Store Name & Business Domain -->
               <td class="py-3 px-4">
                 <div class="d-flex align-items-center gap-3">
-                  <div style="width: 44px; height: 44px; border-radius: 10px; background: #F1F5F9; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+                  <div style="width: 44px; height: 44px; border-radius: 10px; background: var(--al-track); display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
                     @if (store.businessDomain === 'Supermarket') { <i class="bi bi-basket2-fill text-success"></i> }
                     @else if (store.businessDomain === 'Restaurant') { <i class="bi bi-egg-fried text-warning"></i> }
                     @else if (store.businessDomain === 'Pharmacy') { <i class="bi bi-capsule text-primary"></i> }
@@ -39,7 +39,7 @@
                     @else { <i class="bi bi-shop text-indigo"></i> }
                   </div>
                   <div>
-                    <a class="fw-bold" style="color:#0F172A" [routerLink]="['/admin/stores',store.id]">{{store.name}}</a>
+                    <a class="fw-bold" style="color:var(--al-ink)" [routerLink]="['/admin/stores',store.id]">{{store.name}}</a>
                     <span class="badge {{ getDomainBadgeClass(store.businessDomain) }} mt-1">
                       {{ getDomainLabel(store.businessDomain) }}
                     </span>
@@ -50,7 +50,7 @@
               <!-- Subdomain & Custom Domain -->
               <td class="py-3">
                 <div class="d-flex flex-column gap-1">
-                  <a [href]="storeUrl(store)" target="_blank" class="fw-bold text-decoration-none" style="color: #2563EB;">
+                  <a [href]="storeUrl(store)" target="_blank" class="fw-bold text-decoration-none" style="color: var(--al-brand-t);">
                     <i class="bi bi-link-45deg"></i> {{ store.subdomain }}.mecart.app
                   </a>
                   @if (store.customDomain) {
@@ -145,7 +145,7 @@
     <div class="modal-box-custom p-4 shadow-lg animate-fade-in" role="dialog" aria-modal="true" aria-label="إنشاء متجر" (click)="$event.stopPropagation()">
       <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
         <div class="d-flex align-items-center gap-2">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: #ECFDF5; color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
+          <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--al-brand-s); color: var(--al-brand-t); display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
             <i class="bi bi-plus-lg"></i>
           </div>
           <h4 class="fw-bold mb-0">إنشاء متجر جديد</h4>
@@ -295,7 +295,7 @@
 
         <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
           <button type="button" class="btn btn-light px-4 py-2" (click)="closeCreateModal()" [disabled]="isCreating()">إلغاء</button>
-          <button type="submit" class="btn btn-success fw-bold px-4 py-2" style="background: #10B981; border: none;" [disabled]="isCreating()">
+          <button type="submit" class="btn btn-success fw-bold px-4 py-2" style="background: var(--al-brand); color: var(--al-on-brand); border: none;" [disabled]="isCreating()">
             @if (isCreating()) {
               <i class="bi bi-hourglass-split me-1 animate-spin"></i> جاري التأسيس والزرع...
             } @else {

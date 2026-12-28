@@ -106,7 +106,7 @@
             <div class="actions">
               <button type="button" (click)="move(i,-1)" [disabled]="i===0" aria-label="تحريك لأعلى"><i class="bi bi-arrow-up"></i></button>
               <button type="button" (click)="move(i,1)" [disabled]="$last" aria-label="تحريك لأسفل"><i class="bi bi-arrow-down"></i></button>
-              <button type="button" (click)="remove(i)" aria-label="حذف السكشن" style="color: #ef4444;"><i class="bi bi-trash"></i></button>
+              <button type="button" (click)="remove(i)" aria-label="حذف السكشن" style="color: var(--al-bad);"><i class="bi bi-trash"></i></button>
             </div>
           </header>
 

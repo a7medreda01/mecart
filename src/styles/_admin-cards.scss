@@ -1,0 +1,205 @@
+// كروت اللوحة: حدود رفيعة، رقم كبير وعنوان صغير، وصفوف بفواصل بدل كروت متكررة.
+.admin-wrapper {
+  // ---------- الكارت ----------
+  .al-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--al-surface);
+    border: 1px solid var(--al-line);
+    border-radius: var(--al-r-card);
+    overflow: hidden;
+  }
+
+  .al-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--al-line-soft);
+
+    h2, h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.5;
+      color: var(--al-ink);
+    }
+  }
+
+  .al-card-body { padding: 20px; min-width: 0; }
+
+  .al-note { margin: 0; font-size: 0.8rem; color: var(--al-muted); }
+  .al-empty { margin: 0; padding: 34px 20px; text-align: center; font-size: 0.85rem; color: var(--al-muted); }
+
+  // ---------- كروت الأرقام ----------
+  .al-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .al-kpi {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    background: var(--al-surface);
+    border: 1px solid var(--al-line);
+    border-radius: var(--al-r-card);
+    text-align: start;
+    font: inherit;
+    color: inherit;
+
+    &.is-on { border-color: var(--al-brand); }
+  }
+
+  button.al-kpi {
+    cursor: pointer;
+
+    &:hover { border-color: var(--al-line-2); }
+    &:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--al-ring); }
+  }
+
+  .al-kpi-label { font-size: 0.78rem; font-weight: 500; color: var(--al-muted); }
+
+  .al-num {
+    margin: 2px 0 0;
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--al-ink);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+
+    small { font-size: 0.8rem; font-weight: 500; color: var(--al-muted); }
+  }
+
+  .al-kpi-viz { height: 30px; margin: 10px 0 12px; display: flex; align-items: flex-end; gap: 4px; }
+
+  .al-kpi-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-top: auto;
+    padding-top: 8px;
+    font-size: 0.76rem;
+    color: var(--al-muted);
+  }
+
+  // ---------- الشارات ----------
+  .al-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border: 1px solid var(--al-line);
+    border-radius: var(--al-r-chip);
+    background: var(--al-surface-2);
+    color: var(--al-text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.7;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    &.good { background: var(--al-good-s); border-color: var(--al-good-e); color: var(--al-good); }
+    &.warn { background: var(--al-warn-s); border-color: var(--al-warn-e); color: var(--al-warn); }
+    &.bad { background: var(--al-bad-s); border-color: var(--al-bad-e); color: var(--al-bad); }
+    &.info { background: var(--al-info-s); border-color: var(--al-info-e); color: var(--al-info); }
+    &.note { background: var(--al-note-s); border-color: var(--al-note-e); color: var(--al-note); }
+    &.brand { background: var(--al-brand-s); border-color: var(--al-brand-e); color: var(--al-brand-t); }
+  }
+
+  // ---------- شرايط ----------
+  .al-meter {
+    width: 100%;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--al-track);
+    overflow: hidden;
+
+    > i {
+      display: block;
+      height: 100%;
+      min-width: 4px;
+      border-radius: inherit;
+      background: var(--c, var(--al-brand));
+    }
+  }
+
+  .al-spark {
+    flex: 1;
+    min-width: 0;
+    min-height: 4px;
+    border-radius: 4px 4px 2px 2px;
+    background: var(--al-hatch), #f7f7f9;
+
+    &.on { background: var(--al-brand-s); border: 1.5px solid var(--al-brand); }
+  }
+
+  // ---------- صفوف جوه الكارت ----------
+  .al-rows { display: flex; flex-direction: column; min-width: 0; }
+
+  .al-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 20px;
+    border-top: 1px solid var(--al-line-soft);
+    color: var(--al-ink);
+    font-size: 0.88rem;
+
+    &:first-child { border-top: 0; }
+  }
+
+  .al-ico {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--al-line);
+    border-radius: 10px;
+    background: var(--al-surface);
+    color: var(--al-text);
+    font-size: 0.95rem;
+  }
+
+  .al-row-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+
+    strong { font-weight: 600; overflow-wrap: anywhere; }
+    small { font-size: 0.76rem; color: var(--al-muted); }
+  }
+
+  .al-row-val {
+    flex: none;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    small { font-weight: 500; font-size: 0.74rem; color: var(--al-muted); }
+    &.bad { color: var(--al-bad); }
+  }
+
+  @media (max-width: 1100px) {
+    .al-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @media (max-width: 640px) {
+    .al-kpis { gap: 10px; }
+    .al-kpi { padding: 13px 14px; }
+    .al-num { font-size: 1.35rem; }
+    .al-card-head { padding: 14px 16px; }
+    .al-card-body { padding: 16px; }
+    .al-row { padding: 12px 16px; }
+  }
+}

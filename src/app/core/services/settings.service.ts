@@ -1,6 +1,7 @@
 import { isPlatformContext } from './store-context';
 import { Injectable, inject, signal } from '@angular/core';
 import { setActiveStoreTimeZone } from '../../shared/utils/date-utils';
+import { brandTones } from '../../shared/utils/brand-tones';
 import { ApiService } from './api.service';
 import { StorefrontSettings } from '../models/models';
 import { StoreTheme, mergeThemeLook, previewThemeSlug } from '../models/store-theme';
@@ -278,6 +279,10 @@ export class SettingsService {
       root.style.setProperty('--color-primary', primary);
       root.style.setProperty('--bs-primary', primary);
       root.style.setProperty('--primary-rgb', this.hexToRgb(primary));
+      const tones = brandTones(primary);
+      root.style.setProperty('--al-brand', tones.fill);
+      root.style.setProperty('--al-on-brand', tones.on);
+      root.style.setProperty('--al-brand-t', tones.text);
     }
     // Main text color should remain a clean neutral dark unless explicitly customized
     const textColor = settings.textColor || '#0f172a';

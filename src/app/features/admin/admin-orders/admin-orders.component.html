@@ -85,87 +85,45 @@
         }
       </div>
     } @else {
-      @for (ord of orders(); track ord.id) {
-        <div 
-          class="order-row-card" 
-          [class.terminal-order]="isTerminalStatus(ord.status)"
-          (click)="viewOrder(ord)"
-        >
-
-          <!-- TOP BAR: سطر 1 رقم الطلب والحالة | سطر 2 التوقيتات والمجدول -->
-          <div class="card-top">
-            <div class="card-top-main">
+      <div class="al-card">
+        @for (ord of orders(); track ord.id) {
+          @let ch = channelBadge(ord);
+          @let payBadge = getPaymentBadge(ord);
+          <div class="order-row" [class.terminal-order]="isTerminalStatus(ord.status)" (click)="viewOrder(ord)">
+            <div class="or-id">
               <span class="ord-num" dir="ltr">#{{ ord.orderNumber }}</span>
-              @let ch = channelBadge(ord);
-              <span class="channel-badge" [ngClass]="ch.cls"><i class="bi" [ngClass]="ch.icon"></i> {{ ch.label }}</span>
-              <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">
-                {{ getStatusLabel(ord.status) }}
+              <span class="or-sub">{{ formatOrderTime(ord.createdAt) }}</span>
+            </div>
+
+            <div class="or-cust">
+              <strong>{{ ord.customerName }}</strong>
+              <span class="or-sub">
+                {{ ord.orderType === 'Delivery' ? (ord.deliveryZoneName || 'دليفري') : 'استلام' }} · {{ ord.orderLines.length }} صنف
+                @if (ord.orderLines[0]; as l) { · {{ l.productNameAr }}@if (l.preparationOptionNameAr) { ({{ l.preparationOptionNameAr }}) } @if (ord.orderLines.length > 1) { <span dir="ltr">+{{ ord.orderLines.length - 1 }}</span> } }
               </span>
             </div>
 
-            <div class="card-top-meta">
-              <span class="time-chip">
-                <i class="bi bi-clock"></i> {{ formatOrderTime(ord.createdAt) }}
-              </span>
-              <span class="live-timer-chip" [ngClass]="getTimerClass(ord.createdAt, ord.status)" title="الوقت المنقضي على الطلب">
-                <i class="bi bi-stopwatch"></i> {{ getElapsedTime(ord.createdAt) }}
-              </span>
-              @if (ord.status === 'OutForDelivery' && ord.outForDeliveryAt) {
-                <span class="live-timer-chip" [ngClass]="getTimerClass(ord.outForDeliveryAt, ord.status)" title="مدة خروج الطلب للتوصيل">
-                  <i class="bi bi-scooter"></i> خرج منذ {{ getElapsedTime(ord.outForDeliveryAt) }}
-                </span>
-              }
+            <div class="or-tags">
+              <span class="al-chip"><i class="bi" [ngClass]="ch.icon"></i> {{ ch.label }}</span>
+              <span class="payment-pill" [ngClass]="payBadge.cssClass"><i class="bi" [ngClass]="payBadge.icon"></i> {{ payBadge.label }}</span>
               @if (ord.scheduledFor) {
-                <span class="scheduled-banner-chip" title="طلب مجدول لموعد لاحق">
-                  <i class="bi bi-alarm-fill text-warning"></i>
-                  <span>مجدول: {{ formatScheduledDate(ord.scheduledFor) }}</span>
-                </span>
+                <span class="al-chip warn" title="طلب مجدول لموعد لاحق"><i class="bi bi-alarm"></i> مجدول: {{ formatScheduledDate(ord.scheduledFor) }}</span>
               }
             </div>
-          </div>
 
-          <!-- CUSTOMER ROW: الاسم + التاج + المنطقة -->
-          <div class="card-customer-row">
-            <div class="cust-main">
-              <i class="bi bi-person-fill text-primary"></i>
-              <strong class="cust-name">{{ ord.customerName }}</strong>
+            <div class="or-state">
+              <span class="badge-status" [ngClass]="'status-' + ord.status.toLowerCase()">{{ getStatusLabel(ord.status) }}</span>
+              <span class="or-timer" [ngClass]="getTimerClass(ord.createdAt, ord.status)" title="الوقت المنقضي على الطلب"><i class="bi bi-stopwatch"></i> {{ getElapsedTime(ord.createdAt) }}</span>
+              @if (ord.status === 'OutForDelivery' && ord.outForDeliveryAt) {
+                <span class="or-timer" [ngClass]="getTimerClass(ord.outForDeliveryAt, ord.status)" title="مدة خروج الطلب للتوصيل"><i class="bi bi-scooter"></i> خرج منذ {{ getElapsedTime(ord.outForDeliveryAt) }}</span>
+              }
             </div>
-            <div class="cust-tags">
-              <span class="type-pill" [class.delivery]="ord.orderType === 'Delivery'" [class.pickup]="ord.orderType === 'Pickup'">
-                <i class="bi" [class.bi-scooter]="ord.orderType === 'Delivery'" [class.bi-shop]="ord.orderType === 'Pickup'"></i>
-                {{ ord.orderType === 'Delivery' ? (ord.deliveryZoneName || 'دليفري') : 'استلام' }}
-              </span>
-              @let payBadge = getPaymentBadge(ord);
-              <span class="payment-pill" [ngClass]="payBadge.cssClass">
-                <i class="bi" [ngClass]="payBadge.icon"></i>
-                {{ payBadge.label }}
-              </span>
-            </div>
-          </div>
 
-          <!-- ITEMS + PRICE + ACTION: صف سفلي واحد -->
-          <div class="card-footer-row">
-            <div class="footer-items">
-              <span class="items-count">{{ ord.orderLines.length }} صنف</span>
-              <span class="items-preview">
-                @for (l of ord.orderLines; track l.id; let isFirst = $first) {
-                  @if (isFirst) {
-                    {{ l.productNameAr }}
-                    @if (l.preparationOptionNameAr) { ({{ l.preparationOptionNameAr }}) }
-                    @if (ord.orderLines.length > 1) { <span class="more-badge">+{{ ord.orderLines.length - 1 }}</span> }
-                  }
-                }
-              </span>
-            </div>
-            <div class="footer-actions">
-              <span class="price-val">{{ ord.finalTotal || ord.estimatedTotal }}<small> {{ currencySymbol }}</small></span>
-              <button class="btn-open" (click)="$event.stopPropagation(); viewOrder(ord)">
-                <i class="bi bi-chevron-left"></i>
-              </button>
-            </div>
+            <span class="or-price">{{ ord.finalTotal || ord.estimatedTotal }} <small>{{ currencySymbol }}</small></span>
+            <button type="button" class="or-open" (click)="$event.stopPropagation(); viewOrder(ord)" [attr.aria-label]="'فتح الطلب ' + ord.orderNumber"><i class="bi bi-chevron-left"></i></button>
           </div>
-        </div>
-      }
+        }
+      </div>
     }
   </div>
 

@@ -134,10 +134,10 @@ export class AdminRestaurantComponent implements OnInit {
   setRange(r: 'today' | 'week' | 'month'): void { this.range.set(r); void this.loadDashboard(); }
 
   readonly channelMeta: Record<string, { label: string; icon: string; color: string }> = {
-    takeaway: { label: 'تيكاواي', icon: 'bi-bag', color: '#0e8f82' },
-    delivery: { label: 'دليفري', icon: 'bi-truck', color: '#2563eb' },
-    dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#d97706' },
-    online: { label: 'أونلاين', icon: 'bi-globe2', color: '#7c3aed' }
+    takeaway: { label: 'تيكاواي', icon: 'bi-bag', color: 'var(--al-note)' },
+    delivery: { label: 'دليفري', icon: 'bi-truck', color: 'var(--al-info)' },
+    dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#c79a2b' },
+    online: { label: 'أونلاين', icon: 'bi-globe2', color: 'var(--al-brand)' }
   };
   maxChannel(): number { return Math.max(1, ...((this.dash()?.byChannel ?? []).map((c: any) => c.total))); }
   maxDay(): number { return Math.max(1, ...((this.dash()?.byDay ?? []).map((d: any) => d.total))); }

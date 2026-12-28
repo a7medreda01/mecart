@@ -3,26 +3,26 @@
 // Scoped under .admin-wrapper so the storefront is untouched.
 
 .admin-wrapper {
-  --adm-accent: var(--workspace-accent, #0f766e);
-  --adm-accent-hover: color-mix(in srgb, var(--adm-accent) 88%, #000000);
-  --adm-accent-soft: color-mix(in srgb, var(--adm-accent) 9%, #ffffff);
-  --adm-accent-border: color-mix(in srgb, var(--adm-accent) 28%, #e2e8f0);
+  --adm-accent: var(--al-brand);
+  --adm-accent-hover: var(--al-brand-h);
+  --adm-accent-soft: var(--al-brand-s);
+  --adm-accent-border: var(--al-brand-e);
 
-  --adm-bg: #f6f8fb;
-  --adm-surface: #ffffff;
-  --adm-surface-alt: #f8fafc;
-  --adm-track: #f1f5f9;
-  --adm-border: #e2e8f0;
-  --adm-border-subtle: #f1f5f9;
-  --adm-ink: #0f172a;
-  --adm-text: #334155;
-  --adm-muted: #64748b;
-  --adm-subtle: #94a3b8;
+  --adm-bg: var(--al-bg);
+  --adm-surface: var(--al-surface);
+  --adm-surface-alt: var(--al-surface-2);
+  --adm-track: var(--al-track);
+  --adm-border: var(--al-line);
+  --adm-border-subtle: var(--al-line-soft);
+  --adm-ink: var(--al-ink);
+  --adm-text: var(--al-text);
+  --adm-muted: var(--al-muted);
+  --adm-subtle: var(--al-subtle);
 
-  --adm-radius: 14px;
-  --adm-radius-ctrl: 9px;
-  --adm-ctrl-h: 36px;
-  --adm-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --adm-radius: var(--al-r-card);
+  --adm-radius-ctrl: var(--al-r-btn);
+  --adm-ctrl-h: 40px;
+  --adm-shadow: var(--al-shadow);
 
   background: var(--adm-bg);
 
@@ -50,15 +50,15 @@
     align-items: center;
     gap: 0.5rem;
     margin: 0;
-    font-size: 1.18rem;
-    font-weight: 800;
+    font-size: 1.4rem;
+    font-weight: 700;
     color: var(--adm-ink);
     line-height: 1.3;
     white-space: nowrap;
 
     > .bi {
       font-size: 1.1rem;
-      color: var(--adm-accent);
+      color: var(--al-brand-t);
       flex-shrink: 0;
     }
   }
@@ -74,11 +74,7 @@
   .adm-tabs {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
-    padding: 0.22rem;
-    background: var(--adm-track);
-    border: 1px solid var(--adm-border);
-    border-radius: 10px;
+    gap: 0.35rem;
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
@@ -92,14 +88,15 @@
     display: inline-flex;
     align-items: center;
     gap: 0.38rem;
-    height: 30px;
-    padding: 0 0.78rem;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--adm-muted);
+    height: 36px;
+    padding: 0 0.95rem;
+    border: 1px solid var(--al-line);
+    border-radius: 999px;
+    background: var(--al-surface);
+    color: var(--adm-text);
+    flex-shrink: 0;
     font-size: 0.81rem;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
@@ -115,17 +112,13 @@
     }
 
     &.active {
-      background: var(--adm-surface);
-      color: var(--adm-ink);
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-
-      .bi {
-        color: var(--adm-accent);
-      }
+      background: var(--al-ink);
+      border-color: var(--al-ink);
+      color: #ffffff;
 
       .adm-tab-count {
-        background: var(--adm-accent-soft);
-        color: var(--adm-accent);
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
       }
     }
   }
@@ -138,10 +131,10 @@
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    background: #e2e8f0;
+    background: var(--al-line);
     color: var(--adm-text);
     font-size: 0.69rem;
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
@@ -150,12 +143,12 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #dc2626;
+    background: var(--al-bad);
     flex-shrink: 0;
 
     &.is-on {
-      background: #16a34a;
-      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+      background: var(--al-good);
+      box-shadow: 0 0 0 3px var(--al-good-s);
     }
   }
 
@@ -166,10 +159,10 @@
     justify-content: center;
     gap: 0.38rem;
     height: var(--adm-ctrl-h);
-    padding: 0 0.88rem;
+    padding: 0 1.1rem;
     border-radius: var(--adm-radius-ctrl);
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
@@ -184,7 +177,7 @@
 
     &:hover:not(:disabled) {
       background: var(--adm-surface-alt);
-      border-color: #cbd5e1;
+      border-color: var(--al-line-2);
       color: var(--adm-ink);
     }
 
@@ -196,12 +189,12 @@
     &.adm-btn-primary {
       background: var(--adm-accent);
       border-color: var(--adm-accent);
-      color: #ffffff;
+      color: var(--al-on-brand);
 
       &:hover:not(:disabled) {
         background: var(--adm-accent-hover);
         border-color: var(--adm-accent-hover);
-        color: #ffffff;
+        color: var(--al-on-brand);
       }
     }
 
@@ -222,7 +215,7 @@
     margin-bottom: 1rem;
     background: var(--adm-surface);
     border: 1px solid var(--adm-border);
-    border-radius: 12px;
+    border-radius: var(--adm-radius);
     box-shadow: var(--adm-shadow);
   }
 
@@ -273,7 +266,7 @@
         outline: none;
         background: var(--adm-surface);
         border-color: var(--adm-accent);
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+        box-shadow: 0 0 0 3px var(--al-ring);
       }
     }
 
@@ -307,7 +300,7 @@
     background: var(--adm-track);
     color: var(--adm-muted);
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
@@ -332,7 +325,7 @@
 
   // Tighten topbar & content padding slightly for sharper SaaS density
   .admin-content {
-    padding: 18px 22px 36px;
+    padding: 22px 24px 40px;
   }
 
   @media (max-width: 767.98px) {
@@ -357,9 +350,13 @@
       padding: 0.55rem;
     }
 
+    .adm-toolbar-start {
+      flex-basis: 100%;
+    }
+
     .adm-search {
       max-width: none;
-      width: 100%;
+      flex: 1 0 100%;
       min-width: 0;
     }
   }

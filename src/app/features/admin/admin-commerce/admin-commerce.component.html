@@ -44,20 +44,12 @@
 
     <!-- Domain KPIs Row -->
     @if (domainKpis().length > 0) {
-      <div class="kpis-grid">
+      <div class="al-kpis kpis-row">
         @for (kpi of domainKpis(); track kpi.label) {
-          <div class="kpi-card" [class]="'tone-' + kpi.tone" (click)="setTab(kpi.tabId)" role="button" tabindex="0">
-            <div class="kpi-icon">
-              <i [class]="'bi ' + kpi.icon"></i>
-            </div>
-            <div class="kpi-content">
-              <span class="kpi-value">{{ kpi.value }}</span>
-              <span class="kpi-label">{{ kpi.label }}</span>
-            </div>
-            <div class="kpi-arrow">
-              <i class="bi bi-chevron-left"></i>
-            </div>
-          </div>
+          <button type="button" class="al-kpi" (click)="setTab(kpi.tabId)">
+            <span class="al-kpi-label">{{ kpi.label }}</span>
+            <strong class="al-num">{{ kpi.value }}</strong>
+          </button>
         }
       </div>
     }

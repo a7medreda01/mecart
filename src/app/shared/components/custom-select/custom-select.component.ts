@@ -135,17 +135,17 @@ export interface CustomSelectOption<T = any> {
 
     .cs-trigger {
       width: 100%;
-      min-height: 36px;
-      height: 36px;
+      min-height: 40px;
+      height: 40px;
       padding: 0.3rem 0.7rem;
       display: inline-flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 9px;
-      color: #0f172a;
+      background: var(--al-surface);
+      border: 1px solid var(--al-line);
+      border-radius: var(--al-r-btn);
+      color: var(--al-ink);
       font-size: 0.84rem;
       font-weight: 600;
       font-family: inherit;
@@ -155,32 +155,32 @@ export interface CustomSelectOption<T = any> {
       transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 
       &:hover:not(:disabled) {
-        border-color: #cbd5e1;
-        background: #f8fafc;
+        border-color: var(--al-line-2);
+        background: var(--al-surface-2);
       }
 
       &:focus-visible {
         outline: none;
-        border-color: #0f766e;
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+        border-color: var(--al-brand);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--al-brand) 12%, transparent);
       }
 
       &:disabled {
         opacity: 0.6;
         cursor: not-allowed;
-        background: #f8fafc;
+        background: var(--al-surface-2);
       }
     }
 
     .cs-open .cs-trigger {
-      border-color: #0f766e;
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-      background: #ffffff;
+      border-color: var(--al-brand);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--al-brand) 12%, transparent);
+      background: var(--al-surface);
     }
 
     .cs-sm .cs-trigger {
-      min-height: 32px;
-      height: 32px;
+      min-height: 36px;
+      height: 36px;
       padding: 0.22rem 0.62rem;
       border-radius: 8px;
       font-size: 0.82rem;
@@ -195,7 +195,7 @@ export interface CustomSelectOption<T = any> {
       flex: 1;
 
       &.is-placeholder {
-        color: #94a3b8;
+        color: var(--al-subtle);
         font-weight: 500;
       }
     }
@@ -208,30 +208,30 @@ export interface CustomSelectOption<T = any> {
 
     .cs-opt-icon {
       font-size: 0.92rem;
-      color: #64748b;
+      color: var(--al-muted);
       flex-shrink: 0;
     }
 
     .cs-chevron {
       font-size: 0.72rem;
-      color: #64748b;
+      color: var(--al-muted);
       flex-shrink: 0;
       transition: transform 0.18s ease, color 0.18s ease;
     }
 
     .cs-open .cs-chevron {
       transform: rotate(180deg);
-      color: #0f766e;
+      color: var(--al-brand-t);
     }
 
     .cs-menu {
       position: fixed;
       z-index: 2050;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--al-surface);
+      border: 1px solid var(--al-line);
       border-radius: 12px;
       padding: 0.3rem;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--al-shadow-pop);
       overflow-y: auto;
       overscroll-behavior: contain;
       animation: csMenuIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
@@ -253,7 +253,7 @@ export interface CustomSelectOption<T = any> {
       align-items: center;
       justify-content: space-between;
       gap: 0.6rem;
-      color: #1e293b;
+      color: var(--al-ink);
       font-family: inherit;
       text-align: start;
       cursor: pointer;
@@ -261,24 +261,24 @@ export interface CustomSelectOption<T = any> {
 
       &:hover:not(:disabled),
       &.is-active:not(:disabled) {
-        background: #f8fafc;
+        background: var(--al-surface-2);
       }
 
       &.is-selected {
-        background: #f0fdfa;
-        color: #0f766e;
+        background: var(--al-brand-s);
+        color: var(--al-brand-t);
 
         &:hover:not(:disabled),
         &.is-active:not(:disabled) {
-          background: #e6faf6;
+          background: var(--al-brand-s);
         }
 
         .cs-opt-icon {
-          color: #0f766e;
+          color: var(--al-brand-t);
         }
 
         .cs-option-sub {
-          color: #0d9488;
+          color: var(--al-brand-t);
         }
       }
 
@@ -311,21 +311,21 @@ export interface CustomSelectOption<T = any> {
     .cs-option-sub {
       font-size: 0.72rem;
       font-weight: 500;
-      color: #64748b;
+      color: var(--al-muted);
       line-height: 1.3;
       margin-top: 1px;
     }
 
     .cs-check {
       font-size: 1rem;
-      color: #0f766e;
+      color: var(--al-brand-t);
       flex-shrink: 0;
     }
 
     .cs-empty {
       padding: 0.6rem 0.75rem;
       font-size: 0.82rem;
-      color: #94a3b8;
+      color: var(--al-subtle);
       text-align: center;
     }
 

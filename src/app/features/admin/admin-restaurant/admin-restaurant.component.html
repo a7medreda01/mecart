@@ -48,13 +48,14 @@
       </div>
 
       @if (dash(); as d) {
-        <div class="stats">
-          <div class="stat primary"><div class="s-ico"><i class="bi bi-cash-coin"></i></div><div><span class="s-val">{{ d.sales | number:'1.0-0' }}</span><span class="s-lbl">المبيعات</span></div></div>
-          <div class="stat"><div class="s-ico blue"><i class="bi bi-receipt"></i></div><div><span class="s-val">{{ d.orders }}</span><span class="s-lbl">عدد الطلبات</span></div></div>
-          <div class="stat"><div class="s-ico amber"><i class="bi bi-cart-check"></i></div><div><span class="s-val">{{ d.avgTicket | number:'1.0-0' }}</span><span class="s-lbl">متوسط الفاتورة</span></div></div>
-          <div class="stat"><div class="s-ico violet"><i class="bi bi-truck"></i></div><div><span class="s-val">{{ d.deliveryFees | number:'1.0-0' }}</span><span class="s-lbl">رسوم التوصيل</span></div></div>
-          <div class="stat"><div class="s-ico rose"><i class="bi bi-x-octagon"></i></div><div><span class="s-val">{{ d.cancelled.count }}</span><span class="s-lbl">ملغي ({{ d.cancelled.total | number:'1.0-0' }})</span></div></div>
+        <div class="al-kpis mb-3">
+          <div class="al-kpi"><span class="al-kpi-label">المبيعات</span><strong class="al-num">{{ d.sales | number:'1.0-0' }}</strong></div>
+          <div class="al-kpi"><span class="al-kpi-label">عدد الطلبات</span><strong class="al-num">{{ d.orders }}</strong></div>
+          <div class="al-kpi"><span class="al-kpi-label">متوسط الفاتورة</span><strong class="al-num">{{ d.avgTicket | number:'1.0-0' }}</strong></div>
+          <div class="al-kpi"><span class="al-kpi-label">رسوم التوصيل</span><strong class="al-num">{{ d.deliveryFees | number:'1.0-0' }}</strong></div>
+          <div class="al-kpi"><span class="al-kpi-label">ملغي ({{ d.cancelled.total | number:'1.0-0' }})</span><strong class="al-num">{{ d.cancelled.count }}</strong></div>
         </div>
+
 
         <div class="cols">
           <!-- الرصيد -->

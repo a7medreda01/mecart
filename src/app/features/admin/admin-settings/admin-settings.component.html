@@ -2416,7 +2416,7 @@
           <summary><i class="bi bi-bar-chart-fill text-primary me-2"></i> 1. ملخص وإحصائيات بيانات المتجر وإرشادات التجهيز <small>v1.3.0 التحديث الشامل</small></summary>
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 p-3 border rounded-3 bg-light">
             <div>
-              <h5 class="fw-bold mb-1" style="color: #0F172A;">نسخ وإدارة بيانات المتجر (Store Packages)</h5>
+              <h5 class="fw-bold mb-1" style="color: var(--al-ink);">نسخ وإدارة بيانات المتجر (Store Packages)</h5>
               <p class="text-muted small mb-0">تصدير نسخة احتياطية أو قالب متكامل يشمل المنتجات والأقسام، الـ 17 نوع سكشن للرئيسية (بما فيها معرض الفيديوهات MP4/WebM)، بانرات القوالب المستقلة، إعدادات ضغط الصور وزر الشراء، أو استيراد حزمة إلى متجر فارغ أو مزامنتها مع المتجر الحالي.</p>
             </div>
             <div>
@@ -2429,44 +2429,44 @@
           @if (packageStats()) {
             <div class="row g-3">
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-bag-check-fill text-success" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-4 mt-1" style="color: #0F172A;">{{ packageStats().productsCount }}</div>
+                  <div class="fw-bold fs-4 mt-1" style="color: var(--al-ink);">{{ packageStats().productsCount }}</div>
                   <div class="text-muted small">إجمالي المنتجات</div>
                 </div>
               </div>
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-grid-fill text-primary" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-4 mt-1" style="color: #0F172A;">{{ packageStats().categoriesCount }}</div>
+                  <div class="fw-bold fs-4 mt-1" style="color: var(--al-ink);">{{ packageStats().categoriesCount }}</div>
                   <div class="text-muted small">أقسام المتجر</div>
                 </div>
               </div>
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-geo-alt-fill text-warning" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-4 mt-1" style="color: #0F172A;">{{ packageStats().zonesCount }}</div>
+                  <div class="fw-bold fs-4 mt-1" style="color: var(--al-ink);">{{ packageStats().zonesCount }}</div>
                   <div class="text-muted small">مناطق التوصيل @if (packageStats().branchesCount) { ({{ packageStats().branchesCount }} فرع) }</div>
                 </div>
               </div>
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-images text-danger" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-5 mt-1" style="color: #0F172A;">{{ packageStats().uploadsFilesCount }}</div>
+                  <div class="fw-bold fs-5 mt-1" style="color: var(--al-ink);">{{ packageStats().uploadsFilesCount }}</div>
                   <div class="text-muted small">{{ packageStats().uploadsSizeMb }} MB وسائط</div>
                 </div>
               </div>
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-layout-text-window-reverse text-info" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-5 mt-1" style="color: #0F172A;">{{ packageStats().sectionsCount ?? layoutOptions.sections.length }} سكشن</div>
+                  <div class="fw-bold fs-5 mt-1" style="color: var(--al-ink);">{{ packageStats().sectionsCount ?? layoutOptions.sections.length }} سكشن</div>
                   <div class="text-muted small">القالب: {{ getThemeLabel(packageStats().homeTheme || layoutOptions.homeTheme) }}</div>
                 </div>
               </div>
               <div class="col-6 col-md-4 col-lg-2">
-                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: #fff;">
+                <div class="card p-3 text-center border shadow-sm h-100" style="border-radius: 12px; background: var(--al-surface);">
                   <i class="bi bi-lightning-charge-fill text-warning" style="font-size: 1.6rem;"></i>
-                  <div class="fw-bold fs-6 mt-1" style="color: #0F172A;">{{ (packageStats().enableImageCompression ?? layoutOptions.enableImageCompression) !== false ? (packageStats().maxImageCompressionKb || layoutOptions.maxImageCompressionKb || 150) + ' KB' : 'بدون ضغط' }}</div>
+                  <div class="fw-bold fs-6 mt-1" style="color: var(--al-ink);">{{ (packageStats().enableImageCompression ?? layoutOptions.enableImageCompression) !== false ? (packageStats().maxImageCompressionKb || layoutOptions.maxImageCompressionKb || 150) + ' KB' : 'بدون ضغط' }}</div>
                   <div class="text-muted small">شراء الآن: {{ (packageStats().enableBuyNow ?? settings()?.enableBuyNow) ? 'مفعّل' : 'معطّل' }}</div>
                 </div>
               </div>
@@ -2515,7 +2515,7 @@
           <button
             type="button"
             class="btn w-100 py-3 fw-bold shadow-sm d-flex align-items-center justify-content-center"
-            style="background: #10B981; color: #fff; border-radius: 12px; font-size: 1.05rem;"
+            style="background: var(--al-brand); color: var(--al-on-brand); border-radius: 12px; font-size: 1.05rem;"
             (click)="onExportPackage()"
             [disabled]="isExporting()"
           >
@@ -2567,7 +2567,7 @@
           <div class="d-grid">
             <label
               class="btn py-3 px-3 fw-bold shadow-sm d-flex align-items-center justify-content-center gap-2 cursor-pointer"
-              style="background: #2563EB; color: #fff; border-radius: 12px; font-size: 1rem;"
+              style="background: var(--al-brand); color: var(--al-on-brand); border-radius: 12px; font-size: 1rem;"
               [class.disabled]="isImporting()"
             >
               @if (isImporting()) {

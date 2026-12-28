@@ -59,13 +59,13 @@ export class AdminAnalyticsComponent implements OnInit {
     const raw: any[] = this.posDash()?.byChannel ?? [];
     const total = Math.max(1, raw.reduce((s, r) => s + Number(r.total || 0), 0));
     const meta: Record<string, { label: string; icon: string; color: string }> = {
-      online: { label: 'أونلاين', icon: 'bi-globe', color: '#2563eb' },
-      delivery: { label: 'توصيل (دليفري)', icon: 'bi-truck', color: '#0e8f82' },
-      takeaway: { label: 'استلام (تيكاواي)', icon: 'bi-bag', color: '#ea580c' },
-      dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#7c3aed' }
+      online: { label: 'أونلاين', icon: 'bi-globe', color: 'var(--al-brand)' },
+      delivery: { label: 'توصيل (دليفري)', icon: 'bi-truck', color: 'var(--al-info)' },
+      takeaway: { label: 'استلام (تيكاواي)', icon: 'bi-bag', color: 'var(--al-note)' },
+      dinein: { label: 'صالة', icon: 'bi-cup-hot', color: '#c79a2b' }
     };
     return raw.map(r => {
-      const m = meta[r.channel] || { label: r.channel, icon: 'bi-circle', color: '#64748b' };
+      const m = meta[r.channel] || { label: r.channel, icon: 'bi-circle', color: 'var(--al-subtle)' };
       const val = Number(r.total || 0);
       return { ...r, ...m, total: val, pct: Math.round((val / total) * 100) };
     }).sort((a, b) => b.total - a.total);
@@ -95,22 +95,34 @@ export class AdminAnalyticsComponent implements OnInit {
     return ok > 0 ? Math.round((sr.totalFinalRevenue || 0) / ok) : 0;
   });
 
-  readonly channelDonutGradient = computed<string>(() => {
-    const rows = this.channelRows();
-    const total = this.channelTotal();
-    if (!rows.length || total <= 0) return 'conic-gradient(#e2e8f0 0deg 360deg)';
-    let acc = 0;
-    const stops: string[] = [];
-    rows.forEach((r, idx) => {
-      const share = (r.total / total) * 100;
-      const start = acc;
-      const end = idx === rows.length - 1 ? 100 : acc + share;
-      const gap = rows.length > 1 ? 0.6 : 0;
-      stops.push(`${r.color} ${start.toFixed(2)}% ${Math.max(start, end - gap).toFixed(2)}%`);
-      if (gap > 0) stops.push(`#ffffff ${Math.max(start, end - gap).toFixed(2)}% ${end.toFixed(2)}%`);
-      acc = end;
+  /** قطاعات دائرة القنوات كمسارات SVG بفاصل بسيط بينها */
+  readonly channelArcs = computed(() => {
+    const rows = this.channelRows().filter(r => r.total > 0);
+    const total = rows.reduce((s, r) => s + r.total, 0);
+    const outer = 94, inner = 68, gap = rows.length > 1 ? 3 : 0;
+    const at = (radius: number, deg: number) => {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      return `${(100 + radius * Math.cos(rad)).toFixed(2)} ${(100 + radius * Math.sin(rad)).toFixed(2)}`;
+    };
+    let from = 0;
+    return rows.map(r => {
+      const sweep = (r.total / total) * 360;
+      const start = from + gap;
+      const end = Math.max(start + 1, from + Math.min(sweep, 359.9) - gap);
+      from += sweep;
+      const large = end - start > 180 ? 1 : 0;
+      return {
+        channel: r.channel,
+        color: r.color,
+        d: `M ${at(outer, start)} A ${outer} ${outer} 0 ${large} 1 ${at(outer, end)} L ${at(inner, end)} A ${inner} ${inner} 0 ${large} 0 ${at(inner, start)} Z`
+      };
     });
-    return `conic-gradient(${stops.join(', ')})`;
+  });
+
+  readonly peakHour = computed(() => {
+    const hours = this.analytics()?.hourlyDistribution ?? [];
+    const top = hours.reduce<(typeof hours)[number] | null>((best, h) => (!best || h.visits > best.visits ? h : best), null);
+    return top && top.visits > 0 ? top : null;
   });
 
   readonly maxTopItemTotal = computed(() => {
@@ -169,8 +181,8 @@ export class AdminAnalyticsComponent implements OnInit {
   private async loadBranchesAndPosUrl(): Promise<void> {
     if (this.hasPos()) {
       try {
-        const list = await firstValueFrom(this.api.get<any[]>('admin/restaurant/branches'));
-        this.branches.set((list || []).map(b => ({ id: b.id, name: b.name })));
+        const res = await firstValueFrom(this.api.get<{ items: { id: number; name: string }[] }>('admin/restaurant/branches'));
+        this.branches.set((res?.items || []).map(b => ({ id: b.id, name: b.name })));
       } catch { /* silent */ }
       try {
         const res = await firstValueFrom(this.api.get<{ server?: { subdomain?: string | null; customDomain?: string | null } }>('admin/workspace-status'));

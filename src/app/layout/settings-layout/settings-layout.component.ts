@@ -157,8 +157,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: #f5f7fb;
-      color: #0f172a;
+      background: var(--al-bg);
+      color: var(--al-ink);
     }
 
     .studio-toolbar {
@@ -169,7 +169,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       padding: 0 18px;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--al-line);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -187,10 +187,10 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       display: none;
       width: 38px;
       height: 38px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      background: #ffffff;
-      color: #334155;
+      border-radius: var(--al-r-btn);
+      border: 1px solid var(--al-line);
+      background: var(--al-surface);
+      color: var(--al-text);
       font-size: 20px;
       align-items: center;
       justify-content: center;
@@ -208,8 +208,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       width: 38px;
       height: 38px;
       border-radius: 11px;
-      background: linear-gradient(135deg, #0a3d62, #1e5f8c);
-      color: #ffffff;
+      background: var(--al-brand);
+      color: var(--al-on-brand);
       display: grid;
       place-items: center;
       font-size: 18px;
@@ -220,7 +220,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
         width: 100%;
         height: 100%;
         object-fit: contain;
-        background: #ffffff;
+        background: var(--al-surface);
         padding: 3px;
       }
     }
@@ -239,8 +239,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
       strong {
         font-size: 14px;
-        font-weight: 800;
-        color: #0f172a;
+        font-weight: 700;
+        color: var(--al-ink);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -250,11 +250,11 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
     .studio-badge {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 700;
       padding: 2px 8px;
-      border-radius: 999px;
-      background: #e0f2fe;
-      color: #0369a1;
+      border-radius: var(--al-r-chip);
+      background: var(--al-brand-s);
+      color: var(--al-brand-t);
       white-space: nowrap;
     }
 
@@ -263,11 +263,11 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       align-items: center;
       gap: 5px;
       font-size: 11.5px;
-      color: #64748b;
+      color: var(--al-muted);
       white-space: nowrap;
 
-      i { font-size: 10px; color: #94a3b8; }
-      .crumb-current { color: #0f172a; font-weight: 700; }
+      i { font-size: 10px; color: var(--al-subtle); }
+      .crumb-current { color: var(--al-ink); font-weight: 600; }
     }
 
     .toolbar-center {
@@ -286,7 +286,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       i {
         position: absolute;
         right: 12px;
-        color: #94a3b8;
+        color: var(--al-subtle);
         font-size: 14px;
         pointer-events: none;
       }
@@ -296,17 +296,17 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
         height: 38px;
         padding: 0 36px 0 12px;
         border-radius: 10px;
-        border: 1px solid #e2e8f0;
-        background: #f8fafc;
+        border: 1px solid var(--al-line);
+        background: var(--al-surface-2);
         font-size: 13px;
-        color: #0f172a;
+        color: var(--al-ink);
         outline: none;
         transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 
         &:focus {
-          background: #ffffff;
-          border-color: #0284c7;
-          box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+          background: var(--al-surface);
+          border-color: var(--al-brand);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--al-brand) 12%, transparent);
         }
       }
     }
@@ -322,11 +322,11 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       height: 38px;
       padding: 0 14px;
       border: 0;
-      border-radius: 10px;
-      background: #00875a;
-      color: #ffffff;
+      border-radius: var(--al-r-btn);
+      background: var(--al-brand);
+      color: var(--al-on-brand);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -335,7 +335,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       transition: background 0.15s ease, transform 0.12s ease;
 
       &:hover:not(:disabled) {
-        background: #006e49;
+        background: var(--al-good);
         transform: translateY(-1px);
       }
 
@@ -348,12 +348,12 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
     .btn-toolbar-ghost {
       height: 38px;
       padding: 0 12px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
-      background: #ffffff;
-      color: #334155;
+      border-radius: var(--al-r-btn);
+      border: 1px solid var(--al-line);
+      background: var(--al-surface);
+      color: var(--al-text);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 600;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
@@ -362,9 +362,9 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
       &:hover {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-        color: #0a3d62;
+        background: var(--al-surface-2);
+        border-color: var(--al-line-2);
+        color: var(--al-brand-t);
       }
     }
 
@@ -378,8 +378,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
     .studio-sidebar {
       width: 288px;
       flex-shrink: 0;
-      background: #ffffff;
-      border-left: 1px solid #e2e8f0;
+      background: var(--al-surface);
+      border-left: 1px solid var(--al-line);
       display: flex;
       flex-direction: column;
       position: sticky;
@@ -410,8 +410,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
     .studio-group-title {
       font-size: 11px;
-      font-weight: 800;
-      color: #94a3b8;
+      font-weight: 700;
+      color: var(--al-subtle);
       padding: 0 10px 4px;
       letter-spacing: 0.2px;
     }
@@ -420,7 +420,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       width: 100%;
       border: 1px solid transparent;
       background: transparent;
-      border-radius: 12px;
+      border-radius: var(--al-r-btn);
       padding: 9px 10px;
       display: flex;
       align-items: center;
@@ -430,34 +430,34 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       transition: background 0.15s ease, border-color 0.15s ease;
 
       &:hover {
-        background: #f8fafc;
+        background: var(--al-surface-2);
       }
 
       &.active {
-        background: #eff6ff;
-        border-color: #bfdbfe;
+        background: var(--al-brand-s);
+        border-color: var(--al-brand-e);
 
         .nav-icon-box {
-          background: #0a3d62;
-          color: #ffffff;
+          background: var(--al-brand);
+          color: var(--al-on-brand);
         }
 
         .nav-text-col strong {
-          color: #0a3d62;
+          color: var(--al-brand-t);
         }
       }
 
       &.l1-item.active {
-        background: #fef3c7;
-        border-color: #fde68a;
+        background: var(--al-warn-s);
+        border-color: var(--al-warn-e);
 
         .nav-icon-box {
-          background: #b45309;
+          background: var(--al-warn);
           color: #ffffff;
         }
 
         .nav-text-col strong {
-          color: #92400e;
+          color: var(--al-warn);
         }
       }
     }
@@ -466,8 +466,8 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       width: 34px;
       height: 34px;
       border-radius: 9px;
-      background: #f1f5f9;
-      color: #475569;
+      background: var(--al-track);
+      color: var(--al-text);
       display: grid;
       place-items: center;
       font-size: 15px;
@@ -482,14 +482,14 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
       strong {
         font-size: 13px;
-        font-weight: 700;
-        color: #1e293b;
+        font-weight: 600;
+        color: var(--al-ink);
         line-height: 1.3;
       }
 
       small {
         font-size: 11px;
-        color: #64748b;
+        color: var(--al-muted);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -499,7 +499,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
     .studio-nav-empty {
       padding: 28px 12px;
       text-align: center;
-      color: #94a3b8;
+      color: var(--al-subtle);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -509,7 +509,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
 
     .studio-sidebar-footer {
       padding: 12px;
-      border-top: 1px solid #f1f5f9;
+      border-top: 1px solid var(--al-line-soft);
     }
 
     .studio-guide-link {
@@ -520,16 +520,16 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
       width: 100%;
       padding: 9px 12px;
       border-radius: 10px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      color: #0a3d62;
+      background: var(--al-surface-2);
+      border: 1px solid var(--al-line);
+      color: var(--al-brand-t);
       font-size: 12.5px;
-      font-weight: 700;
+      font-weight: 600;
       text-decoration: none;
       transition: background 0.15s ease;
 
       &:hover {
-        background: #eff6ff;
+        background: var(--al-brand-s);
       }
     }
 
@@ -568,7 +568,7 @@ import { SETTINGS_NAV_ITEMS, SettingsNavItem, SettingsStudioService, SettingsTab
         z-index: 1040;
         transform: translateX(100%);
         transition: transform 0.22s ease;
-        box-shadow: -8px 0 30px rgba(15, 23, 42, 0.12);
+        box-shadow: var(--al-shadow);
 
         &.open {
           transform: translateX(0);

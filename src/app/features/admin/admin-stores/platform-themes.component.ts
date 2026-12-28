@@ -37,13 +37,13 @@ import { ThemeCoverComponent } from '../../../shared/components/theme-cover/them
     </details>
   `,
   styles: [`
-    .box { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; margin-block: 14px; }
-    summary { cursor: pointer; font-weight: 700; }
-    .hint { color: #64748b; margin-block: 10px; }
+    .box { border: 1px solid var(--al-line); border-radius: 12px; padding: 14px; background: var(--al-surface); margin-block: 14px; }
+    summary { cursor: pointer; font-weight: 600; }
+    .hint { color: var(--al-muted); margin-block: 10px; }
     .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .form input { border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; }
+    .form input { border: 1px solid var(--al-line-2); border-radius: 8px; padding: 7px 10px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
-    article { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+    article { border: 1px solid var(--al-line); border-radius: 12px; overflow: hidden; }
     .hidden-theme { opacity: 0.55; }
     .meta { display: flex; align-items: center; gap: 6px; padding: 8px; }
     .meta strong { flex: 1; }
