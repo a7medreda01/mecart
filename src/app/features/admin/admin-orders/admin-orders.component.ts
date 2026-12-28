@@ -126,10 +126,16 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
 
   // Selected Order for Modal
   selectedOrder = signal<Order | null>(null);
+  /** نافذة تغيير الحالة يدويًا، فوق نافذة الطلب */
+  readonly showStates = signal(false);
   invoiceOrder = signal<Order | null>(null);
   updatingStatus = signal<OrderStatus | null>(null);
   updatingOrderId = signal<number | null>(null);
   readonly manualStates: OrderStatus[] = ['Confirmed', 'Preparing', 'ReadyForPickup', 'OutForDelivery', 'Completed', 'Cancelled'];
+  readonly stateIcons: Partial<Record<OrderStatus, string>> = {
+    Confirmed: 'bi-check2-circle', Preparing: 'bi-box-seam', ReadyForPickup: 'bi-bag-check',
+    OutForDelivery: 'bi-scooter', Completed: 'bi-flag', Cancelled: 'bi-x-circle'
+  };
   savingWeights = signal<boolean>(false);
   resendingWa = signal<boolean>(false);
 
@@ -334,6 +340,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   }
 
   closeModal() {
+    this.showStates.set(false);
     this.selectedOrder.set(null);
   }
 
@@ -523,6 +530,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
         this.updatingOrderId.set(null);
         this.toast.success(`تم تحديث حالة الطلب #${updated.orderNumber} إلى «${this.getStatusLabel(status)}»`);
         if (open) this.selectedOrder.set(updated);
+        this.showStates.set(false);
         // من غير فلتر حالة بنحدّث الكارت مكانه بدل ما القايمة كلها تتحمّل من جديد
         if (this.selectedStatus) this.loadOrders();
         else this.orders.update(list => list.map(o => (o.id === orderId ? { ...o, status: updated.status, outForDeliveryAt: updated.outForDeliveryAt } : o)));

@@ -6,7 +6,7 @@ import { SheetRef, SheetStackService } from '../../core/services/sheet-stack.ser
 export const shouldSwipeClose = (distance: number, elapsedMs: number): boolean =>
   distance > 85 || (distance > 42 && elapsedMs < 280);
 
-const HEAD = '.modal-header, .dropdown-head, .acct-head';
+const HEAD = '.modal-header, .dropdown-head, .acct-head, .sheet-head, .assign-head';
 const NO_SWIPE = 'input, textarea, select, [contenteditable="true"], .no-swipe, .drag-handle, .leaflet-container';
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 

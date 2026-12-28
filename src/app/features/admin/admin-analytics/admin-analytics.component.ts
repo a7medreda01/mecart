@@ -12,6 +12,8 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
 import { ConfirmService } from '../../../core/services/confirm.service';
 
+interface OpenDay { branchId: number; branch: string; date: string; openedAt: string; openedByName: string }
+
 @Component({
   selector: 'app-admin-analytics',
   standalone: true,
@@ -56,6 +58,9 @@ export class AdminAnalyticsComponent implements OnInit {
     { value: null, label: 'كل الفروع' },
     ...this.branches().map(b => ({ value: b.id, label: b.name }))
   ]);
+
+  /** أيام العمل المفتوحة اللي «اليوم» محسوب عليها. فاضية = اليوم العادي من 12 بالليل */
+  readonly openDays = computed<OpenDay[]>(() => (this.activePeriod() === 'today' ? this.posDash()?.openDays ?? [] : []));
 
   readonly channelRows = computed(() => {
     const raw: any[] = this.posDash()?.byChannel ?? [];
@@ -132,23 +137,14 @@ export class AdminAnalyticsComponent implements OnInit {
     return Math.max(1, ...list.map(x => Number(x.total || 0)));
   });
 
-  readonly maxSoldRevenue = computed<number>(() => {
-    const list = this.salesReport()?.topSellingProducts;
-    if (!list || list.length === 0) return 1;
-    return Math.max(...list.map(p => Number(p.totalRevenue || 0)), 1);
-  });
+  readonly soldItems = computed<{ name: string; qty: number; total: number }[]>(() =>
+    this.hasPos()
+      ? this.posDash()?.topItems ?? []
+      : (this.salesReport()?.topSellingProducts ?? []).map(p => ({ name: p.productNameAr, qty: p.quantitySold, total: Number(p.totalRevenue || 0) }))
+  );
+  readonly maxSoldTotal = computed(() => Math.max(1, ...this.soldItems().map(i => Number(i.total || 0))));
 
-  readonly totalSoldRevenue = computed<number>(() => {
-    const list = this.salesReport()?.topSellingProducts;
-    if (!list || list.length === 0) return 1;
-    return Math.max(1, list.reduce((s, p) => s + Number(p.totalRevenue || 0), 0));
-  });
-
-  maxSoldQuantity = computed<number>(() => {
-    const list = this.salesReport()?.topSellingProducts;
-    if (!list || list.length === 0) return 1;
-    return Math.max(...list.map(p => p.quantitySold), 1);
-  });
+  readonly periodLabel = computed(() => ({ today: 'اليوم', week: 'آخر 7 أيام', month: 'آخر 30 يوم' })[this.activePeriod()]);
 
   currentPeriodData = computed<PeriodTraffic | null>(() => {
     const data = this.analytics();
@@ -205,43 +201,66 @@ export class AdminAnalyticsComponent implements OnInit {
     this.loadPosDashboard();
   }
 
+  /** بداية الفترة ونهايتها بتوقيت الجهاز */
+  private periodRange(): { from: string; to: string } {
+    const start = new Date();
+    const p = this.activePeriod();
+    start.setDate(start.getDate() - (p === 'week' ? 6 : p === 'month' ? 29 : 0));
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    return { from: start.toISOString(), to: end.toISOString() };
+  }
+
+  // تغيير الفترة بسرعة: آخر طلب بس هو اللي يتعرض
+  private posLoad = 0;
+  private pageLoad = 0;
+
   private loadPosDashboard(): void {
     if (!this.hasPos()) return;
-    const now = new Date();
-    const start = new Date(now);
-    const p = this.activePeriod();
-    if (p === 'week') start.setDate(start.getDate() - 6);
-    else if (p === 'month') start.setDate(start.getDate() - 29);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(now);
-    end.setHours(23, 59, 59, 999);
-    const params: Record<string, any> = { from: start.toISOString(), to: end.toISOString() };
+    const params: Record<string, any> = { period: this.activePeriod(), ...this.periodRange() };
     if (this.selectedBranch()) params['branchId'] = this.selectedBranch();
+    const load = ++this.posLoad;
     this.api.get<any>('admin/restaurant/dashboard', params).subscribe({
-      next: d => this.posDash.set(d),
-      error: () => {}
+      next: d => {
+        if (load !== this.posLoad) return;
+        this.posDash.set(d);
+        if (!this.hasOnline()) this.isLoading.set(false);
+      },
+      error: () => {
+        if (load !== this.posLoad) return;
+        if (!this.hasOnline()) this.isLoading.set(false);
+        this.toast.error('تعذر جلب إحصائيات المبيعات.');
+      }
     });
   }
 
   loadAnalytics(): void {
     this.isLoading.set(true);
     this.loadPosDashboard();
-    this.adminService.getSalesReport().subscribe({
-      next: (s) => this.salesReport.set(s),
-      error: () => {}
-    });
+    const load = ++this.pageLoad;
+    // متجر فيه POS أرقامه كلها من لوحة المبيعات، عشان الفترة والفرع يبقوا واحد
+    if (!this.hasPos()) {
+      const { from, to } = this.periodRange();
+      this.adminService.getSalesReport(from, to).subscribe({
+        next: (s) => { if (load === this.pageLoad) this.salesReport.set(s); },
+        error: () => {}
+      });
+    }
     if (this.hasOnline()) {
       this.adminService.getVisitAnalytics(this.activePeriod()).subscribe({
         next: (data) => {
+          if (load !== this.pageLoad) return;
           this.analytics.set(data);
           this.isLoading.set(false);
         },
         error: () => {
+          if (load !== this.pageLoad) return;
           this.isLoading.set(false);
           this.toast.error('تعذر جلب إحصائيات الزيارات.');
         }
       });
-    } else {
+    } else if (!this.hasPos()) {
       this.isLoading.set(false);
     }
   }

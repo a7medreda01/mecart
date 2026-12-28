@@ -21,7 +21,8 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
   flex-direction: column;
   width: 100%;
   max-width: var(--sheet-w, 560px);
-  max-height: calc(100dvh - 40px);
+  /* تفضل تحت الشريط العلوي (66px) ومعاها هامش زيه من تحت */
+  max-height: calc(100dvh - 150px);
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -174,7 +175,7 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
     width: 100%;
     max-width: none;
     min-width: 0;
-    max-height: calc(100dvh - 28px);
+    max-height: calc(100dvh - 88px);
     border: 0;
     border-radius: 28px 28px 0 0;
     background: var(--al-surface);
@@ -220,6 +221,11 @@ body:has(.al-sheet:not(.al-sheet-menu)) { overflow: hidden; }
     overscroll-behavior: contain;
     padding: 0 10px calc(14px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* شاشة قصيرة (موبايل بالعرض): المساحة أهم من الهامش */
+@media (max-height: 560px) {
+  html .al-sheet.al-sheet:not(.al-sheet-menu) > .al-sheet-panel.al-sheet-panel { max-height: calc(100dvh - 20px); }
 }
 
 @keyframes al-sheet-fade { from { background-color: transparent; } }

@@ -159,9 +159,9 @@ function pad2(n: number): string {
       align-items: center;
       gap: 7px;
       width: 100%;
-      min-height: 38px;
-      padding: 6px 10px;
-      border-radius: 10px;
+      min-height: 42px;
+      padding: 6px 13px;
+      border-radius: 12px;
       border: 1.5px solid var(--line-2, #dde3ea);
       background: var(--surface, #fff);
       color: var(--ink, #0f172a);
@@ -171,9 +171,9 @@ function pad2(n: number): string {
       user-select: none;
       transition: border-color 0.14s, box-shadow 0.14s;
     }
-    .pdi:hover { border-color: var(--primary, #0e8f82); }
-    .pdi.has-val { border-color: #99f6e4; background: #f0fdfa; }
-    .pdi-ico { color: var(--primary, #0e8f82); font-size: 14px; flex-shrink: 0; }
+    .pdi:hover { border-color: var(--al-brand); }
+    .pdi.has-val { border-color: var(--al-brand-e); background: var(--al-brand-s); }
+    .pdi-ico { color: var(--al-brand-t); font-size: 14px; flex-shrink: 0; }
     .pdi-txt {
       flex: 1;
       min-width: 0;
@@ -202,25 +202,25 @@ function pad2(n: number): string {
     .pdi-clr:hover { background: #fee2e2; color: #e11d48; }
 
     .pdi-portal {
-      --pdi-primary: #0e8f82;
-      --pdi-primary-2: #0b7568;
-      --pdi-primary-soft: #d6f4ef;
-      --pdi-primary-tint: #effbf9;
-      --pdi-ink: #0f172a;
-      --pdi-ink-2: #334155;
-      --pdi-muted: #64748b;
-      --pdi-line: #e7ebf1;
-      --pdi-line-2: #dde3ea;
-      --pdi-surface: #ffffff;
-      --pdi-surface-2: #f8fafc;
-      --pdi-surface-3: #f1f5f9;
+      --pdi-primary: var(--al-brand);
+      --pdi-primary-t: var(--al-brand-t);
+      --pdi-primary-soft: var(--al-brand-s);
+      --pdi-primary-tint: var(--al-brand-s);
+      --pdi-ink: var(--al-ink);
+      --pdi-ink-2: var(--al-text);
+      --pdi-muted: var(--al-muted);
+      --pdi-line: var(--al-line-soft);
+      --pdi-line-2: var(--al-line);
+      --pdi-surface: var(--al-surface);
+      --pdi-surface-2: var(--al-surface-2);
+      --pdi-surface-3: var(--al-track);
       font-family: 'Cairo', 'Tajawal', system-ui, 'Segoe UI', sans-serif;
     }
     .pdi-portal * { box-sizing: border-box; }
     .pdi-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 1500;
+      z-index: 2900;
       background: rgba(15, 23, 42, 0.52);
       backdrop-filter: blur(2px);
       display: flex;
@@ -234,7 +234,7 @@ function pad2(n: number): string {
 
     .pdi-modal {
       width: min(410px, 100%);
-      max-height: calc(100dvh - 24px);
+      max-height: calc(100dvh - 88px);
       background: var(--pdi-surface);
       border-radius: 18px;
       box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
@@ -258,18 +258,18 @@ function pad2(n: number): string {
     .pdi-head-text h3 {
       margin: 0;
       font-size: 16px;
-      font-weight: 800;
+      font-weight: 600;
       display: flex;
       align-items: center;
       gap: 7px;
       color: var(--pdi-ink);
     }
-    .pdi-head-text h3 .bi { color: var(--pdi-primary); }
+    .pdi-head-text h3 .bi { color: var(--pdi-primary-t); }
     .pdi-preview {
       margin: 3px 0 0;
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--pdi-primary);
+      color: var(--pdi-primary-t);
     }
     .pdi-x {
       width: 34px;
@@ -311,15 +311,15 @@ function pad2(n: number): string {
       background: var(--pdi-surface);
       color: var(--pdi-ink-2);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       transition: all 0.12s;
     }
-    .pdi-qbtn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary); }
+    .pdi-qbtn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary-t); }
     .pdi-qbtn.on {
       background: var(--pdi-primary-tint);
       border-color: var(--pdi-primary);
-      color: var(--pdi-primary);
+      color: var(--pdi-primary-t);
     }
 
     .pdi-cal {
@@ -336,7 +336,7 @@ function pad2(n: number): string {
     }
     .pdi-month-lbl {
       font-size: 14.5px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--pdi-ink);
     }
     .pdi-nav-btn {
@@ -351,7 +351,7 @@ function pad2(n: number): string {
       cursor: pointer;
       font-size: 14px;
     }
-    .pdi-nav-btn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary); }
+    .pdi-nav-btn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary-t); }
 
     .pdi-weekdays {
       display: grid;
@@ -362,7 +362,7 @@ function pad2(n: number): string {
     }
     .pdi-weekdays span {
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--pdi-muted);
       padding: 2px 0;
     }
@@ -387,13 +387,13 @@ function pad2(n: number): string {
       transition: all 0.12s;
     }
     .pdi-day:hover { background: var(--pdi-surface-3); }
-    .pdi-day.today { border-color: var(--pdi-primary); color: var(--pdi-primary); font-weight: 800; }
+    .pdi-day.today { border-color: var(--pdi-primary); color: var(--pdi-primary-t); font-weight: 600; }
     .pdi-day.on {
-      background: linear-gradient(135deg, var(--pdi-primary), var(--pdi-primary-2));
+      background: var(--al-grad);
       border-color: transparent;
-      color: #fff;
-      font-weight: 800;
-      box-shadow: 0 4px 10px rgba(14, 143, 130, 0.28);
+      color: var(--al-on-brand);
+      font-weight: 600;
+      box-shadow: var(--al-glow);
     }
 
     .pdi-time {
@@ -413,17 +413,17 @@ function pad2(n: number): string {
     }
     .pdi-time-title {
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--pdi-ink-2);
       display: inline-flex;
       align-items: center;
       gap: 5px;
     }
-    .pdi-time-title .bi { color: var(--pdi-primary); }
+    .pdi-time-title .bi { color: var(--pdi-primary-t); }
     .pdi-time-badge {
       font-size: 13.5px;
-      font-weight: 800;
-      color: var(--pdi-primary);
+      font-weight: 600;
+      color: var(--pdi-primary-t);
       background: var(--pdi-primary-soft);
       padding: 2px 10px;
       border-radius: 999px;
@@ -445,18 +445,18 @@ function pad2(n: number): string {
       background: transparent;
       color: var(--pdi-muted);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       transition: all 0.12s;
     }
     .pdi-period button.on {
       background: var(--pdi-surface);
-      color: var(--pdi-primary);
+      color: var(--pdi-primary-t);
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
     .pdi-sub-lbl {
       font-size: 11.5px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--pdi-muted);
     }
     .pdi-min-head {
@@ -481,17 +481,17 @@ function pad2(n: number): string {
       background: var(--pdi-surface-3);
       color: var(--pdi-ink-2);
       font-size: 11px;
-      font-weight: 800;
+      font-weight: 600;
       border-radius: 999px;
       padding: 2px 8px;
       cursor: pointer;
     }
-    .pdi-nudge button:hover { background: var(--pdi-primary-soft); color: var(--pdi-primary); }
+    .pdi-nudge button:hover { background: var(--pdi-primary-soft); color: var(--pdi-primary-t); }
     .pdi-nudge span {
       min-width: 24px;
       text-align: center;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
       color: var(--pdi-ink);
     }
     .pdi-grid6 {
@@ -507,16 +507,16 @@ function pad2(n: number): string {
       background: var(--pdi-surface);
       color: var(--pdi-ink-2);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       transition: all 0.1s;
     }
-    .pdi-tbtn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary); }
+    .pdi-tbtn:hover { border-color: var(--pdi-primary); color: var(--pdi-primary-t); }
     .pdi-tbtn.on {
       background: var(--pdi-primary);
       border-color: var(--pdi-primary);
-      color: #fff;
-      box-shadow: 0 3px 8px rgba(14, 143, 130, 0.25);
+      color: var(--al-on-brand);
+      box-shadow: var(--al-glow);
     }
 
     .pdi-foot {
@@ -537,7 +537,7 @@ function pad2(n: number): string {
       background: var(--pdi-surface);
       color: var(--pdi-ink-2);
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -547,9 +547,9 @@ function pad2(n: number): string {
     .pdi-btn.primary {
       flex: 1;
       border: 0;
-      background: linear-gradient(135deg, var(--pdi-primary), var(--pdi-primary-2));
-      color: #fff;
-      box-shadow: 0 6px 14px rgba(14, 143, 130, 0.28);
+      background: var(--al-grad);
+      color: var(--al-on-brand);
+      box-shadow: var(--al-glow);
     }
     .pdi-btn.danger-soft {
       border-color: #fecaca;

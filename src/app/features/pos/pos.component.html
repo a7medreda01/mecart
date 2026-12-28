@@ -127,17 +127,14 @@
 
   <!-- ===================== شاشة البيع ===================== -->
   @if (view() === 'sell' && boot(); as b) {
+    <div class="selling">
     <header class="topbar">
       <div class="who">
-        <div class="who-top">
-          <strong>{{ b.branch.name }}</strong>
-          @if (!isDesktopApp) {
-            <a class="dl-app-btn" [href]="desktopDownloadUrl" download="MeCartPOS.zip" title="تحميل تطبيق الكاشير للكمبيوتر (مربوط بمتجرك تلقائياً ومدمج مع الطباعة)">
-              <i class="bi bi-windows"></i><span>تحميل التطبيق</span>
-            </a>
-          }
-        </div>
+        <span class="who-ico" aria-hidden="true"><i class="bi bi-shop"></i></span>
+        <div class="who-text">
+        <strong>{{ b.branch.name }}</strong>
         <span class="muted">{{ user()?.fullName }}@if (shift()) { · {{ shiftLabel(shift()!) }} } @else if (businessDay()) { · اليوم {{ dayLabel(businessDay()!.businessDate) }} }</span>
+        </div>
       </div>
       <div class="status">
         <span class="net" [class.off]="!online()">{{ online() ? 'متصل' : 'أوفلاين' }}</span>
@@ -145,17 +142,20 @@
         @if (rejectedCount()) { <button class="pill err" (click)="openOrders('shift')">{{ rejectedCount() }} مرفوض</button> }
       </div>
       <nav class="actions">
-        <button class="tb" (click)="openOrders('delivery')"><i class="bi bi-receipt"></i><span>الطلبات</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
-        @if (b.modules.drivers && b.channels.includes('delivery') && canDrivers()) { <button class="tb" (click)="openDrivers()"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
+        @if (!isDesktopApp) {
+          <a class="tb icon-only dl-app" [href]="desktopDownloadUrl" download="MeCartPOS.zip" aria-label="تحميل تطبيق الكاشير للكمبيوتر" title="تحميل تطبيق الكاشير للكمبيوتر (مربوط بمتجرك تلقائياً ومدمج مع الطباعة)"><i class="bi bi-windows"></i></a>
+        }
+        <button class="tb keep" (click)="openOrders('delivery')"><i class="bi bi-receipt"></i><span>الطلبات</span>@if (onlineCount()) { <span class="badge">{{ onlineCount() }}</span> }</button>
+        @if (b.modules.drivers && b.channels.includes('delivery') && canDrivers()) { <button class="tb" (click)="openDrivers()" title="الطيارين"><i class="bi bi-truck"></i><span>الطيارين</span></button> }
         <button class="tb icon-only" (click)="openPrinter()" aria-label="الطابعة" title="الطابعة"><i class="bi bi-printer"></i></button>
         @if (user()?.isManager) {
           <a class="tb icon-only" href="/admin" aria-label="لوحة التحكم" title="لوحة التحكم"><i class="bi bi-gear"></i></a>
         }
         @if (can('pos.shift.close')) {
-          <button class="tb" (click)="openClose()"><i class="bi bi-safe2"></i><span>غلق الوردية</span></button>
+          <button class="tb" (click)="openClose()" title="غلق الوردية"><i class="bi bi-safe2"></i><span>غلق الوردية</span></button>
         }
         <button class="tb" (click)="switchUser()" title="تبديل المستخدم"><i class="bi bi-arrow-left-right"></i><span>تبديل المستخدم</span></button>
-        <button class="tb danger-ghost" (click)="logout()"><i class="bi bi-box-arrow-right"></i><span>خروج</span></button>
+        <button class="tb danger-ghost" (click)="logout()" title="خروج"><i class="bi bi-box-arrow-right"></i><span>خروج</span></button>
       </nav>
     </header>
 
@@ -186,10 +186,13 @@
         </div>
         <div class="grid">
           @for (p of pagedProducts(); track p.id) {
+            @let opts = p.op || p.v.length || p.pg.length || p.mg.length;
             <button class="item" [style.--c]="catColor(p.c)" [class.off]="!p.a" (click)="tapProduct(p)">
-              @if (p.op || p.v.length || p.pg.length || p.mg.length) { <i class="bi bi-sliders2 mark" aria-hidden="true"></i> }
               <span class="n">{{ p.n }}</span>
-              <span class="p">@if (p.op) { <small>سعر مفتوح</small> } @else { {{ p.p | number:'1.0-2' }}<small>@if (p.w) { /كجم } @else { {{ currency() }} }</small> }</span>
+              <span class="item-foot">
+                <span class="p">@if (p.op) { <small>سعر مفتوح</small> } @else { {{ p.p | number:'1.0-2' }}<small>@if (p.w) { /كجم } @else { {{ currency() }} }</small> }</span>
+                <i class="bi go" [class.bi-sliders2]="opts" [class.bi-plus-lg]="!opts" aria-hidden="true"></i>
+              </span>
             </button>
           } @empty {
             <p class="empty"><i class="bi bi-search"></i>مفيش أصناف بالبحث ده.</p>
@@ -205,8 +208,9 @@
       </section>
 
       <!-- السلة -->
+      @if (showCart()) { <div class="cart-dim" (click)="showCart.set(false)"></div> }
       <aside class="cart" [class.open]="showCart()" aria-label="الطلب">
-        <div class="cart-head">
+        <div class="cart-head" (touchstart)="cartTouchY = $event.touches[0].clientY" (touchend)="onCartSwipe($event)">
           <div class="switch" role="tablist" aria-label="نوع الطلب">
             @for (ch of b.channels; track ch) {
               @if (canChannel(ch)) {
@@ -421,16 +425,14 @@
         <strong>{{ total() | number:'1.0-2' }} {{ currency() }} <i class="bi bi-chevron-up"></i></strong>
       </button>
     </main>
+    </div>
   }
 
   <!-- ===================== النوافذ ===================== -->
-  @if (panel()) {
-    <div class="overlay" (click)="panel() !== 'closed' && panel.set(null)"></div>
-  }
-
   <!-- اختيارات الصنف -->
   @if (panel() === 'item' && itemProduct(); as p) {
-    <div class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="p.n">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet" [attr.aria-label]="p.n">
       <div class="sheet-head item-head">
         <div class="item-head-main">
           <h2>{{ p.n }}</h2>
@@ -542,11 +544,13 @@
         <button class="btn primary big full" (click)="confirmItem()"><i class="bi bi-plus-lg"></i> أضف — {{ itemPreview() | number:'1.0-2' }} {{ currency() }}</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- الطلبات -->
   @if (panel() === 'orders' || panel() === 'assign' || panel() === 'pay' || (panel() === 'cancel' && cancelReturnPanel() === 'orders')) {
-    <div class="sheet wide orders-sheet" role="dialog" aria-modal="true" aria-label="الطلبات">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet wide orders-sheet" aria-label="الطلبات">
       <div class="sheet-head">
         <div class="switch small">
           <button [class.on]="ordersTab() === 'delivery'" (click)="setOrdersTab('delivery')"><i class="bi bi-truck"></i> توصيل @if (deliveryCounts().new) { <span class="badge-inline">{{ deliveryCounts().new }}</span> }</button>
@@ -670,11 +674,13 @@
         }
       </div>
     </div>
+    </div>
   }
 
   <!-- مودال البحث الشامل في الطلبات (كل الحالات) -->
   @if (panel() === 'orders-search') {
-    <div class="sheet wide orders-sheet" role="dialog" aria-modal="true" aria-label="بحث في كل الطلبات">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet wide orders-sheet" aria-label="بحث في كل الطلبات">
       <div class="sheet-head">
         <h2><i class="bi bi-search"></i> بحث في كل الطلبات <small class="muted">(كل الحالات)</small></h2>
         <button class="x" (click)="panel.set('orders')" aria-label="رجوع">✕</button>
@@ -752,12 +758,13 @@
         }
       </div>
     </div>
+    </div>
   }
 
   <!-- اختيار الطيار -->
   @if (panel() === 'assign' && (selectedOrder() || isBatchAssign())) {
-    <div class="dialog-backdrop" (click)="panel.set('orders')"></div>
-    <div class="dialog assign-dialog" role="dialog" aria-modal="true" aria-label="اختار الطيار">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="dialog assign-dialog" aria-label="اختار الطيار">
       <div class="assign-head">
         <h2>{{ isBatchAssign() ? ('خروج ' + selectedOrderIds().length + ' طلب مع مين؟') : (selectedOrder()!.driverId ? ('تغيير طيار طلب ' + seqLabel(selectedOrder()!)) : ('طلب ' + seqLabel(selectedOrder()!) + ' يخرج مع مين؟')) }}</h2>
         <button class="x" (click)="panel.set('orders')" aria-label="رجوع">✕</button>
@@ -789,11 +796,13 @@
         <button class="btn full" (click)="panel.set('orders')">رجوع</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- حساب الترابيزة -->
   @if (panel() === 'pay' && selectedOrder(); as o) {
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="الحساب">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="dialog" aria-label="الحساب">
       <h2>حساب {{ o.table ? 'ترابيزة ' + o.table : seqLabel(o) }}</h2>
       <div class="big-total">{{ o.total | number:'1.0-2' }} {{ currency() }}</div>
       @if (!splitMode()) {
@@ -817,11 +826,13 @@
       }
       @if (!splitMode()) { <button class="btn link full" (click)="panel.set(null)">إلغاء</button> }
     </div>
+    </div>
   }
 
   <!-- الإلغاء -->
   @if (panel() === 'cancel' && selectedOrder(); as o) {
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="إلغاء الطلب">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="dialog" aria-label="إلغاء الطلب">
       <h2>إلغاء طلب {{ seqLabel(o) }}</h2>
       <label class="field"><span>السبب</span>
         <input type="text" [ngModel]="cancelReason()" (ngModelChange)="cancelReason.set($event)" />
@@ -841,11 +852,13 @@
         <button class="btn big" (click)="panel.set(cancelReturnPanel())">رجوع</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- الطيارين -->
   @if (panel() === 'drivers') {
-    <div class="sheet wide" role="dialog" aria-modal="true" aria-label="الطيارين">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet wide" aria-label="الطيارين">
       <div class="sheet-head">
         <h2><i class="bi bi-truck"></i> الطيارين</h2>
         <div class="head-acts">
@@ -892,10 +905,12 @@
         } @empty { <p class="empty"><i class="bi bi-truck"></i>مفيش طيارين.</p> }
       </div>
     </div>
+    </div>
   }
 
   @if (panel() === 'statement' && statement(); as st) {
-    <div class="sheet wide" role="dialog" aria-modal="true" aria-label="كشف الطيار">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet wide" aria-label="كشف الطيار">
       <div class="sheet-head"><h2><i class="bi bi-person-lines-fill"></i> كشف {{ st.driverName }}</h2><button class="x" (click)="openDrivers()" aria-label="رجوع">✕</button></div>
       <div class="sheet-body">
         <table class="tbl">
@@ -919,11 +934,13 @@
         <button class="btn primary big full" [disabled]="busy() || statementOutCount() > 0" (click)="openConfirmSettle()"><i class="bi bi-cash-coin"></i> تسوية وطباعة</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- مودال تأكيد التسوية الأنيق -->
   @if (panel() === 'confirm-settle' && statement(); as st) {
-    <div class="dialog settle-dialog" role="dialog" aria-modal="true" aria-label="تأكيد التسوية">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="dialog settle-dialog" aria-label="تأكيد التسوية">
       <div class="settle-head">
         <div class="settle-ico"><i class="bi bi-shield-check"></i></div>
         <h2>تأكيد تسوية الطيار</h2>
@@ -954,11 +971,13 @@
         <button class="btn big" (click)="panel.set('statement')">رجوع</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- سجلات الطيارين -->
   @if (panel() === 'driver-logs') {
-    <div class="sheet wide" role="dialog" aria-modal="true" aria-label="سجلات الطيارين">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet wide" aria-label="سجلات الطيارين">
       <div class="sheet-head"><h2><i class="bi bi-journal-text"></i> سجلات الطيارين</h2><button class="x" (click)="openDrivers()" aria-label="رجوع">✕</button></div>
       <div class="sheet-body">
         <div class="dlog-filters">
@@ -1018,11 +1037,13 @@
         }
       </div>
     </div>
+    </div>
   }
 
   <!-- عرض تفاصيل أوردر من السجل -->
   @if (panel() === 'order-view' && viewingOrder(); as vo) {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="تفاصيل الطلب">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet" aria-label="تفاصيل الطلب">
       <div class="sheet-head">
         <h2><i class="bi bi-receipt"></i> طلب {{ seqLabel(vo) }}</h2>
         <button class="x" (click)="panel.set(viewReturnPanel())" aria-label="رجوع">✕</button>
@@ -1067,11 +1088,13 @@
         @if (canEdit(vo)) { <button class="btn primary big span2" (click)="startEditOrder(vo)"><i class="bi bi-pencil"></i> تعديل الطلب</button> }
       </div>
     </div>
+    </div>
   }
 
   <!-- غلق الوردية -->
   @if (panel() === 'close') {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق الوردية">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet" aria-label="غلق الوردية">
       <div class="sheet-head"><h2><i class="bi bi-safe2"></i> غلق الوردية</h2><button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button></div>
       <div class="sheet-body">
         @if (summary(); as s) {
@@ -1147,11 +1170,13 @@
         </button>
       </div>
     </div>
+    </div>
   }
 
   <!-- غلق اليوم (Z-Report) -->
   @if (panel() === 'day-close') {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="غلق اليوم">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet" aria-label="غلق اليوم">
       <div class="sheet-head">
         <h2><i class="bi bi-calendar-x"></i> غلق اليوم @if (businessDay()) { {{ dayLabel(businessDay()!.businessDate) }} }</h2>
         <button class="x" (click)="panel.set(null)" aria-label="إغلاق">✕</button>
@@ -1195,11 +1220,12 @@
         <button type="button" class="btn ghost full" (click)="panel.set(null)">إلغاء</button>
       </div>
     </div>
+    </div>
   }
 
   @if (panel() === 'close' && closeConfirmOpen()) {
-    <div class="close-warn-backdrop" (click)="closeConfirmOpen.set(false)">
-      <div class="close-warn-modal" role="alertdialog" aria-modal="true" aria-label="تنبيه قبل إغلاق الوردية" (click)="$event.stopPropagation()">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closeConfirmOpen.set(false)">
+      <div class="dialog close-warn-modal" aria-label="تنبيه قبل إغلاق الوردية">
         <div class="cwm-head">
           <span class="cwm-ico"><i class="bi bi-exclamation-triangle-fill"></i></span>
           <h3>تنبيه قبل إغلاق الوردية</h3>
@@ -1229,7 +1255,8 @@
   }
 
   @if (panel() === 'closed' && closedResult(); as r) {
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="الوردية اتقفلت">
+    <div appSheet [sheetAsk]="false" [sheetBusy]="true" (sheetClose)="closePanel()">
+    <div class="dialog" aria-label="الوردية اتقفلت">
       <h2><i class="bi bi-check-circle"></i> {{ r.businessDayClosed ? 'الوردية واليوم اتقفلوا' : 'الوردية اتقفلت' }}</h2>
       <div class="sum">
         <div class="row"><span>المفروض</span><span>{{ r.shift.expectedCash | number:'1.0-2' }}</span></div>
@@ -1248,11 +1275,13 @@
         <button class="btn big" (click)="panel.set(null); logout()">خروج</button>
       </div>
     </div>
+    </div>
   }
 
   <!-- الطابعة -->
   @if (panel() === 'printer') {
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="الطابعة">
+    <div appSheet [sheetAsk]="false" (sheetClose)="closePanel()">
+    <div class="sheet" aria-label="الطابعة">
       <div class="sheet-head"><h2><i class="bi bi-printer"></i> الطابعة</h2><button class="x" (click)="panel.set(null)" aria-label="قفل">✕</button></div>
       <div class="sheet-body">
         @if (!isDesktopApp) {
@@ -1342,6 +1371,7 @@
         }
         <button type="button" class="btn primary big" [class.full]="printerSettings().mode === 'agent'" (click)="savePrinter()">حفظ</button>
       </div>
+    </div>
     </div>
   }
 </div>

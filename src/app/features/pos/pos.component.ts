@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { PosApiService } from './pos-api.service';
+import { SheetDirective } from '../../shared/directives/sheet.directive';
 import { PosDateInputComponent } from '../../shared/components/pos-date-input/pos-date-input.component';
 import { dayLabel, getActiveStoreTimeZone, parseUtcDate, shiftLabel } from '../../shared/utils/date-utils';
 import { PosRealtimeService } from './pos-realtime.service';
@@ -27,7 +28,7 @@ function uid(): string {
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, PosDateInputComponent],
+  imports: [CommonModule, FormsModule, DecimalPipe, PosDateInputComponent, SheetDirective],
   templateUrl: './pos.component.html',
   styleUrls: ['./pos.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -43,8 +44,8 @@ export class PosComponent implements OnInit {
   readonly channelLabels = CHANNEL_LABELS;
   readonly channelIcons: Record<PosChannel, string> = { takeaway: 'bi-bag', delivery: 'bi-truck', dinein: 'bi-cup-hot' };
   /** ألوان ثابتة للأقسام عشان المنيو يبقى منظّم بصريًا */
-  private readonly catPalette = ['#0e8f82', '#2563eb', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#65a30d', '#dc2626', '#4f46e5', '#ea580c'];
-  catColor(id: number | null): string { return id == null ? '#0e8f82' : this.catPalette[Math.abs(id) % this.catPalette.length]; }
+  private readonly catPalette = ['#5b78ee', '#f29a4e', '#a55fd8', '#35b3c9', '#e0699b', '#4fae72', '#d9a520', '#ef6f5e', '#6f7bd9', '#8a9a3b'];
+  catColor(id: number | null): string { return id == null ? 'var(--al-brand)' : this.catPalette[Math.abs(id) % this.catPalette.length]; }
 
   readonly statusLabels = STATUS_LABELS;
 
@@ -2571,8 +2572,8 @@ export class PosComponent implements OnInit {
     if (matches.length === 1) { this.tapProduct(matches[0]); this.search.set(''); this.page.set(1); }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  /** إغلاق النافذة اللي فوق بالسحب أو الخلفية أو Escape أو زر الرجوع (بتتنده من appSheet) */
+  closePanel(): void {
     const p = this.panel();
     if (!p || p === 'closed') return;
     this.panel.set(p === 'cancel' ? this.cancelReturnPanel() : p === 'order-view' ? this.viewReturnPanel() : (p === 'assign' || p === 'pay' || p === 'orders-search') ? 'orders' : p === 'confirm-settle' ? 'statement' : (p === 'statement' || p === 'driver-logs') ? 'drivers' : null);
@@ -2590,6 +2591,13 @@ export class PosComponent implements OnInit {
   /** البون للي في المطبخ بس؛ الطلب الجديد بونه بيطلع مع "إرسال للمطبخ". */
   canPrintKitchen(o: PosOrder): boolean { return !o.isHold && (o.st === 4 || o.st === 5); }
   canCancel(o: PosOrder): boolean { return !o.pending && o.st !== 8 && o.st !== 9 && !o.settled; }
+
+  /** السلة على الموبايل بتقفل بالسحب لتحت من فوقها */
+  cartTouchY = 0;
+  onCartSwipe(e: TouchEvent): void {
+    if (e.changedTouches[0].clientY - this.cartTouchY > 60) this.showCart.set(false);
+  }
+
   trackById(_: number, x: { id: number }) { return x.id; }
   trackKey(_: number, x: { key: string }) { return x.key; }
   trackRef(_: number, x: QueuedOrder) { return x.clientRef; }

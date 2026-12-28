@@ -358,17 +358,11 @@
             <button type="button" (click)="printOrder(o)"><span class="od-tool-ico" style="--c: var(--al-a3)"><i class="bi bi-printer"></i></span>طباعة البون</button>
           </div>
 
-          <details class="od-card od-change" [open]="!next">
-            <summary>تغيير الحالة يدويًا <i class="bi bi-chevron-down"></i></summary>
-            <div class="od-states">
-              @for (s of manualStates; track s) {
-                <button type="button" class="btn-st" [class.is-current]="o.status === s" [class.danger]="s === 'Cancelled'" [disabled]="!!updatingStatus() || o.status === s" (click)="updateOrderStatus(o.id, s)">
-                  @if (updatingStatus() === s) { <span class="spinner-border spinner-border-sm"></span> } @else if (o.status === s) { <i class="bi bi-check-lg"></i> }
-                  {{ s === 'Cancelled' ? 'إلغاء الطلب' : getStatusLabel(s) }}
-                </button>
-              }
-            </div>
-          </details>
+          <button type="button" class="od-card od-change" aria-haspopup="dialog" (click)="showStates.set(true)">
+            <span class="od-tool-ico" style="--c: var(--al-a2)"><i class="bi bi-arrow-repeat"></i></span>
+            <span class="od-change-text"><strong>تغيير الحالة يدويًا</strong><small>دلوقتي: {{ getStatusLabel(o.status) }}</small></span>
+            <i class="bi bi-chevron-left"></i>
+          </button>
         </div>
 
         @if (next) {
@@ -379,6 +373,27 @@
             </button>
           </div>
         }
+      </div>
+    </div>
+  }
+
+  <!-- تغيير الحالة: نافذة صغيرة فوق تفاصيل الطلب -->
+  @if (showStates() && selectedOrder(); as o) {
+    <div appSheet [sheetAsk]="false" [sheetBusy]="!!updatingStatus()" (sheetClose)="showStates.set(false)">
+      <div class="states-dialog" style="--sheet-w: 380px">
+        <div class="modal-header">
+          <h3>تغيير الحالة <small>طلب <b dir="ltr">#{{ o.orderNumber }}</b></small></h3>
+          <button type="button" class="sheet-x" (click)="showStates.set(false)" aria-label="إغلاق"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <div class="modal-body od-states">
+          @for (s of manualStates; track s) {
+            <button type="button" class="btn-st" [class.is-current]="o.status === s" [class.danger]="s === 'Cancelled'" [disabled]="!!updatingStatus() || o.status === s" (click)="updateOrderStatus(o.id, s)">
+              <i class="bi" [ngClass]="stateIcons[s]"></i>
+              <span>{{ s === 'Cancelled' ? 'إلغاء الطلب' : getStatusLabel(s) }}</span>
+              @if (updatingStatus() === s) { <span class="spinner-border spinner-border-sm"></span> } @else if (o.status === s) { <i class="bi bi-check-lg"></i> }
+            </button>
+          }
+        </div>
       </div>
     </div>
   }

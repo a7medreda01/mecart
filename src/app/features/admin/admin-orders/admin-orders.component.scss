@@ -492,50 +492,48 @@ button.od-thumb { cursor: pointer; }
 }
 
 .od-change {
-  summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--al-ink);
-    list-style: none;
-    cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  color: var(--al-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 
-    &::-webkit-details-marker { display: none; }
-    .bi { color: var(--al-muted); transition: transform 0.18s ease; }
-  }
-  &[open] summary .bi { transform: rotate(180deg); }
+  .od-change-text { flex: 1; min-width: 0; }
+  strong { display: block; font-size: 0.9rem; font-weight: 600; }
+  small { font-size: 0.78rem; color: var(--al-muted); }
+  > .bi { color: var(--al-muted); transition: transform 0.18s ease; }
+  &:hover > .bi { transform: translateX(-3px); }
 }
 
-.od-states {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
+.states-dialog .od-states { display: grid; gap: 8px; }
 
 .btn-st {
-  min-height: 44px;
-  display: inline-flex;
+  min-height: 48px;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 11px;
+  padding: 8px 16px;
   border: 1px solid var(--al-line);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--al-surface);
   color: var(--al-text);
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   font-weight: 600;
+  text-align: start;
   cursor: pointer;
 
+  > span:not(.spinner-border) { flex: 1; }
+  > .bi { font-size: 1.05rem; color: var(--al-muted); }
   &:hover:not(:disabled) { background: var(--al-surface-2); }
   &:disabled { cursor: not-allowed; }
   &:disabled:not(.is-current) { opacity: 0.55; }
-  &.danger { border-color: var(--al-bad-e); color: var(--al-bad); }
-  &.is-current { border-color: transparent; background: var(--al-brand-s); color: var(--al-brand-t); }
+  &.danger, &.danger > .bi { border-color: var(--al-bad-e); color: var(--al-bad); }
+  &.is-current, &.is-current > .bi { border-color: transparent; background: var(--al-brand-s); color: var(--al-brand-t); }
 }
 
 .od-next {
