@@ -19,6 +19,10 @@ interface ChannelsSettings {
   hasPosDelivery: boolean;
   adminPhone: string;
   adminDelaySeconds: number;
+  /** New chats allowed per 24 hours, 0 = no limit. Missing on servers without this feature. */
+  dailyNewChatLimit?: number | null;
+  newChatsLast24h?: number;
+  skippedLast24h?: number;
   online: ChannelSettings;
   posDelivery: ChannelSettings;
 }
@@ -38,6 +42,31 @@ interface ChannelsSettings {
             <ng-container *ngTemplateOutlet="channel; context: { c: d.posDelivery, key: 'pos', title: 'دليفري الكاشير (POS)', icon: 'bi-bicycle', email: false }" />
           }
         </div>
+
+        @if (d.newChatsLast24h !== undefined) {
+          <section class="card admin-card">
+            <h4><i class="bi bi-shield-check"></i> الحد اليومي للشاتات الجديدة</h4>
+            <p class="hint">أول رسالة لرقم عمرك ما بعتله بتفتح شات جديد، وكترتها في اليوم ممكن تحظر رقمك. لما الحد يخلص، إشعارات الأرقام الجديدة بتقف، والعملاء اللي ليهم شات قبل كده بيوصلهم عادي.</p>
+            <label class="switch main"><input type="checkbox" name="limitOn" [ngModel]="limitOn()" (ngModelChange)="limitOn.set($event)"><span>تفعيل الحد اليومي</span></label>
+            @if (limitOn()) {
+              <div class="row2">
+                <label>أقصى عدد شاتات جديدة خلال 24 ساعة
+                  <input type="number" name="chatLimit" [(ngModel)]="d.dailyNewChatLimit" min="1" max="1000" step="1" inputmode="numeric" dir="ltr">
+                </label>
+              </div>
+            }
+            <div class="usage">
+              <span>اتفتح في آخر 24 ساعة</span>
+              <b>{{ d.newChatsLast24h }}@if (limitOn() && d.dailyNewChatLimit) { من {{ d.dailyNewChatLimit }}}</b>
+            </div>
+            @if (limitOn() && d.dailyNewChatLimit) {
+              <div class="bar" [class.full]="d.newChatsLast24h >= d.dailyNewChatLimit"><i [style.width.%]="usedPercent(d)"></i></div>
+            }
+            @if (d.skippedLast24h) {
+              <p class="hint skipped"><i class="bi bi-slash-circle"></i> إشعارات ماتبعتتش بسبب الحد: {{ d.skippedLast24h }}</p>
+            }
+          </section>
+        }
 
         <section class="card admin-card">
           <h4><i class="bi bi-person-badge"></i> رقم واتساب الإدارة</h4>
@@ -123,6 +152,11 @@ interface ChannelsSettings {
     .tags { display: flex; gap: 6px; flex-wrap: wrap; }
     .tags button { border: 1px dashed var(--al-subtle); background: var(--al-surface-2); border-radius: 8px; padding: 3px 8px; font-size: 0.8rem; }
     .hint { color: var(--al-muted); font-size: 0.85rem; }
+    .usage { display: flex; justify-content: space-between; gap: 12px; max-width: 560px; margin-top: 12px; font-size: 0.9rem; }
+    .bar { max-width: 560px; height: 8px; margin-top: 6px; border-radius: 99px; background: var(--al-line); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: inherit; background: var(--al-brand); }
+    .bar.full i { background: #d92d20; }
+    .skipped { margin: 10px 0 0; }
     .save-row { margin-top: 16px; }
     .save { border: 0; border-radius: 10px; padding: 10px 22px; background: var(--al-grad); color: var(--al-on-brand); font-weight: 600; }
     .save:disabled { opacity: 0.6; }
@@ -136,6 +170,7 @@ export class NotificationChannelsComponent {
   readonly data = signal<ChannelsSettings | null>(null);
   readonly saving = signal(false);
   readonly failed = signal(false);
+  readonly limitOn = signal(false);
   readonly tags = ['{اسم_العميل}', '{رقم_الطلب}', '{اسم_المتجر}'];
   private readonly url = 'admin/notifications/channels';
 
@@ -144,9 +179,19 @@ export class NotificationChannelsComponent {
   load() {
     this.failed.set(false);
     this.api.get<ChannelsSettings>(this.url).subscribe({
-      next: data => this.data.set(data),
+      next: data => this.show(data),
       error: () => this.failed.set(true)
     });
+  }
+
+  private show(data: ChannelsSettings) {
+    this.limitOn.set(!!data.dailyNewChatLimit);
+    data.dailyNewChatLimit ||= 35;
+    this.data.set(data);
+  }
+
+  usedPercent(data: ChannelsSettings): number {
+    return Math.min(100, ((data.newChatsLast24h ?? 0) / (data.dailyNewChatLimit || 1)) * 100);
   }
 
   insert(channel: ChannelSettings, tag: string) {
@@ -156,11 +201,16 @@ export class NotificationChannelsComponent {
   save() {
     const data = this.data();
     if (!data || this.saving()) return;
+    const limit = this.limitOn() ? Number(data.dailyNewChatLimit) : 0;
+    if (this.limitOn() && (!Number.isInteger(limit) || limit < 1 || limit > 1000)) {
+      this.notice.error('اكتب الحد اليومي رقم من 1 إلى 1000');
+      return;
+    }
     this.saving.set(true);
-    this.api.put<ChannelsSettings>(this.url, data).subscribe({
+    this.api.put<ChannelsSettings>(this.url, { ...data, dailyNewChatLimit: limit }).subscribe({
       next: updated => {
         this.saving.set(false);
-        this.data.set(updated);
+        this.show(updated);
         this.notice.success('تم حفظ إعدادات الإشعارات');
         this.saved.emit();
       },

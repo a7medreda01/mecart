@@ -136,7 +136,7 @@
             <div class="or-foot">
               <span class="or-items"><b>{{ ord.orderLines.length }} صنف</b>@if (ord.orderLines[0]; as l) { · {{ l.productNameAr }}@if (ord.orderLines.length > 1) { <span dir="ltr">+{{ ord.orderLines.length - 1 }}</span> } }</span>
               @if (next) {
-                <button type="button" class="or-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(ord.id, next.status)">
+                <button type="button" class="or-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(ord, next.status)">
                   @if (updatingOrderId() === ord.id) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi" [ngClass]="next.icon"></i> }
                   <span>{{ next.label }}</span>
                 </button>
@@ -384,7 +384,7 @@
 
         @if (next) {
           <div class="modal-footer od-foot">
-            <button type="button" class="od-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(o.id, next.status)">
+            <button type="button" class="od-next" [disabled]="!!updatingStatus()" (click)="updateOrderStatus(o, next.status)">
               @if (updatingStatus()) { <span class="spinner-border spinner-border-sm"></span> } @else { <i class="bi" [ngClass]="next.icon"></i> }
               <span>{{ updatingStatus() ? 'جاري التحديث...' : next.label }}</span>
             </button>
@@ -404,7 +404,7 @@
         </div>
         <div class="modal-body od-states">
           @for (s of manualStates; track s) {
-            <button type="button" class="btn-st" [class.is-current]="o.status === s" [class.danger]="s === 'Cancelled'" [disabled]="!!updatingStatus() || o.status === s" (click)="updateOrderStatus(o.id, s)">
+            <button type="button" class="btn-st" [class.is-current]="o.status === s" [class.danger]="s === 'Cancelled'" [disabled]="!!updatingStatus() || o.status === s" (click)="updateOrderStatus(o, s)">
               <i class="bi" [ngClass]="stateIcons[s]"></i>
               <span>{{ s === 'Cancelled' ? 'إلغاء الطلب' : getStatusLabel(s) }}</span>
               @if (updatingStatus() === s) { <span class="spinner-border spinner-border-sm"></span> } @else if (o.status === s) { <i class="bi bi-check-lg"></i> }

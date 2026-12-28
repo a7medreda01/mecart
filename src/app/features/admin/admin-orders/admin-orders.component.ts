@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { InvoiceService } from '../../../core/services/invoice.service';
 import { AdminOrderAlertService } from '../../../core/services/admin-order-alert.service';
@@ -36,6 +37,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
+  private readonly confirm = inject(ConfirmService);
   readonly settingsService = inject(SettingsService);
   readonly invoiceService = inject(InvoiceService);
   readonly alertService = inject(AdminOrderAlertService);
@@ -565,13 +567,25 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
   }
 
-  updateOrderStatus(orderId: number, status: OrderStatus) {
+  /** كل تغيير حالة بيتأكد الأول، عشان الضغطة بالغلط ماتغيرش الطلب. */
+  async updateOrderStatus(order: Order, status: OrderStatus) {
     if (this.updatingStatus()) return;
+    const orderId = order.id;
     const open = this.selectedOrder()?.id === orderId;
     if (open && this.selectedOrder()?.status === status) {
       this.toast.info(`الطلب بالفعل في حالة «${this.getStatusLabel(status)}»`);
       return;
     }
+
+    const cancel = status === 'Cancelled';
+    const ok = await this.confirm.ask({
+      title: cancel ? `إلغاء الطلب #${order.orderNumber}؟` : `تغيير حالة الطلب #${order.orderNumber}؟`,
+      message: `${order.customerName}: من «${this.getStatusLabel(order.status)}» إلى «${this.getStatusLabel(status)}»`,
+      confirmText: cancel ? 'إلغاء الطلب' : 'تأكيد التغيير',
+      cancelText: 'رجوع',
+      danger: cancel
+    });
+    if (!ok || this.updatingStatus()) return;
 
     this.updatingStatus.set(status);
     this.updatingOrderId.set(orderId);
