@@ -56,6 +56,23 @@
         [(ngModel)]="selectedStatus"
         (ngModelChange)="onStatusChange()"
       ></app-custom-select>
+
+      <app-custom-select
+        [fullWidth]="false"
+        [minMenuWidth]="190"
+        [options]="dateFilterOptions"
+        [ngModel]="dateFilter()"
+        (ngModelChange)="onDateFilterChange($event)"
+      ></app-custom-select>
+
+      @if (dateFilter() === 'day' || dateFilter() === 'range') {
+        <div class="date-pick">
+          <app-pos-date-input past mode="date" [placeholder]="dateFilter() === 'day' ? 'اختار اليوم' : 'من تاريخ'" [value]="dateFrom()" (valueChange)="dateFrom.set($event); onDatesChange()" />
+          @if (dateFilter() === 'range') {
+            <app-pos-date-input past mode="date" placeholder="إلى تاريخ" [value]="dateTo()" (valueChange)="dateTo.set($event); onDatesChange()" />
+          }
+        </div>
+      }
     </div>
 
     <span class="adm-count-pill">{{ totalCount() }} طلب</span>
@@ -77,8 +94,8 @@
         </div>
         <h3 class="empty-title">لا توجد طلبات مطابقة حالياً</h3>
         <p class="empty-desc">لم نجد أي طلبات مطابقة للبحث أو الفلتر المحدد. يمكنك تغيير كلمة البحث أو إعادة تعيين الفلتر.</p>
-        @if (searchTerm || selectedStatus) {
-          <button class="btn-reset-filters" (click)="clearSearch(); selectedStatus = ''; onStatusChange()" type="button">
+        @if (searchTerm || selectedStatus || dateFilter()) {
+          <button class="btn-reset-filters" (click)="resetFilters()" type="button">
             <i class="bi bi-arrow-counterclockwise me-1"></i>
             <span>إعادة ضبط الفلاتر</span>
           </button>

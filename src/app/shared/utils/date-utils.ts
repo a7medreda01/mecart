@@ -8,6 +8,40 @@ export function getActiveStoreTimeZone(): string {
   return activeStoreTimeZone;
 }
 
+/** تاريخ اليوم بتوقيت المتجر (YYYY-MM-DD)، أو قبله/بعده بعدد أيام. */
+export function storeDay(offsetDays = 0): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: activeStoreTimeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return addDays(today, offsetDays);
+}
+
+function addDays(day: string, days: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** بداية اليوم بتوقيت المتجر */
+function storeDayStart(day: string): number {
+  const target = Date.parse(`${day}T00:00:00Z`);
+  const shown = (ms: number): number => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+      timeZone: activeStoreTimeZone, hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+    return Date.UTC(+p['year'], +p['month'] - 1, +p['day'], +p['hour'], +p['minute'], +p['second']);
+  };
+  // مرتين عشان يوم تغيير التوقيت الصيفي
+  let ms = target - (shown(target) - target);
+  ms = target - (shown(ms) - ms);
+  return ms;
+}
+
+/** من أول يوم لآخر يوم كاملين بتوقيت المتجر، جاهزين للإرسال للسيرفر. */
+export function storeDayRange(fromDay: string, toDay = fromDay): { from: string; to: string } {
+  const [a, b] = fromDay <= toDay ? [fromDay, toDay] : [toDay, fromDay];
+  return { from: new Date(storeDayStart(a)).toISOString(), to: new Date(storeDayStart(addDays(b, 1)) - 1).toISOString() };
+}
+
 /**
  * Returns Egypt's current UTC offset formatted for Angular DatePipe (e.g. "+0200" in winter, "+0300" in summer DST).
  * Uses IANA timezone "Africa/Cairo" when supported, with a fallback implementing Egypt's DST law

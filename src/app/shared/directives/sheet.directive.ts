@@ -22,7 +22,7 @@ let nextTitleId = 0;
   host: {
     class: 'al-sheet',
     '[class.al-sheet-menu]': 'sheetMenu()',
-    '(pointerdown)': 'pressedBackdrop = $event.target === host',
+    '(pointerdown)': 'onPointerDown($event)',
     '(click)': 'onClick($event)'
   }
 })
@@ -86,6 +86,7 @@ export class SheetDirective implements AfterViewInit, OnDestroy, SheetRef {
 
     this.panel.addEventListener('input', this.onTyped);
     this.panel.addEventListener('change', this.onTyped);
+    this.panel.addEventListener('focusin', this.selectZero);
     this.panel.addEventListener('pointerdown', this.takeSnapshot, true);
     this.panel.addEventListener('keydown', this.takeSnapshot, true);
 
@@ -149,6 +150,11 @@ export class SheetDirective implements AfterViewInit, OnDestroy, SheetRef {
     }
   }
 
+  // لازم دالة مابترجعش قيمة: لو الحدث رجّع false، Angular بيلغي الضغطة والخانات مابتاخدش التركيز
+  protected onPointerDown(event: PointerEvent): void {
+    this.pressedBackdrop = event.target === this.host;
+  }
+
   protected onClick(event: MouseEvent): void {
     // تحديد نص بينتهي بره النافذة مش ضغطة على الخلفية
     if (event.target === this.host && this.pressedBackdrop) this.dismiss();
@@ -164,6 +170,12 @@ export class SheetDirective implements AfterViewInit, OnDestroy, SheetRef {
 
   private readonly onTyped = (event: Event): void => {
     if (!(event.target as HTMLElement).closest('[type="search"], [readonly], .no-dirty')) this.typed = true;
+  };
+
+  // خانة رقم فيها 0: نحدده عشان الكتابة تحل مكانه بدل ما تبقى 085
+  private readonly selectZero = (event: Event): void => {
+    const field = event.target as HTMLInputElement;
+    if (field.type === 'number' && field.value === '0') setTimeout(() => document.activeElement === field && field.select());
   };
 
   private readonly takeSnapshot = (): void => {

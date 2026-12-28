@@ -688,8 +688,8 @@
       <div class="sheet-body">
         <div class="search-bar-row">
           <input type="search" class="sb-q" placeholder="رقم الموبايل أو رقم الطلب أو الاسم…" [ngModel]="searchQuery()" (ngModelChange)="onSearchInput($event)" (keyup.enter)="searchNow()" />
-          <app-pos-date-input class="sb-dt" mode="datetime" defaultTime="start" placeholder="من تاريخ…" [value]="searchFrom()" (valueChange)="searchFrom.set($event); searchNow()" />
-          <app-pos-date-input class="sb-dt" mode="datetime" defaultTime="end" placeholder="إلى تاريخ…" [value]="searchTo()" (valueChange)="searchTo.set($event); searchNow()" />
+          <app-pos-date-input past class="sb-dt" mode="datetime" defaultTime="start" placeholder="من تاريخ…" [value]="searchFrom()" (valueChange)="searchFrom.set($event); searchNow()" />
+          <app-pos-date-input past class="sb-dt" mode="datetime" defaultTime="end" placeholder="إلى تاريخ…" [value]="searchTo()" (valueChange)="searchTo.set($event); searchNow()" />
           <button class="btn sm primary sb-go" (click)="searchNow()"><i class="bi bi-search"></i> بحث</button>
           @if (searchQuery() || searchFrom() || searchTo()) {
             <button class="btn sm sb-clr" (click)="clearSearch()">مسح</button>
@@ -993,8 +993,8 @@
               <option [ngValue]="dr.id">{{ dr.name }}</option>
             }
           </select>
-          <app-pos-date-input mode="date" placeholder="من تاريخ…" [value]="driverLogFrom()" (valueChange)="driverLogFrom.set($event)" />
-          <app-pos-date-input mode="date" placeholder="إلى تاريخ…" [value]="driverLogTo()" (valueChange)="driverLogTo.set($event)" />
+          <app-pos-date-input past mode="date" placeholder="من تاريخ…" [value]="driverLogFrom()" (valueChange)="driverLogFrom.set($event)" />
+          <app-pos-date-input past mode="date" placeholder="إلى تاريخ…" [value]="driverLogTo()" (valueChange)="driverLogTo.set($event)" />
           <button class="btn sm primary" [disabled]="driverLogsLoading()" (click)="loadDriverLogs()"><i class="bi bi-search"></i> عرض</button>
           @if (driverLogOrders().length) {
             <button class="btn sm" (click)="printDriverLog()"><i class="bi bi-printer"></i> طباعة بون</button>

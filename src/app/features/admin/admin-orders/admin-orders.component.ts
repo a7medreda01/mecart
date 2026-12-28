@@ -14,18 +14,20 @@ import { LoadingStateComponent } from '../../../shared/components/loading-state/
 import { InvoiceModalComponent } from '../../../shared/components/invoice-modal/invoice-modal.component';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 import { CustomSelectComponent, CustomSelectOption } from '../../../shared/components/custom-select/custom-select.component';
-import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime } from '../../../shared/utils/date-utils';
+import { parseUtcDate, formatEgyptTime, formatEgyptDateTime, formatElapsedTime, storeDay, storeDayRange } from '../../../shared/utils/date-utils';
 import { SheetDirective } from '../../../shared/directives/sheet.directive';
 import { COUNTRIES_LIST } from '../../../shared/components/phone-input/phone-countries.data';
 import { TapOpenDirective } from '../../../shared/directives/tap-open.directive';
+import { PosDateInputComponent } from '../../../shared/components/pos-date-input/pos-date-input.component';
 
+type DateFilter = '' | 'today' | 'yesterday' | 'week' | 'month' | 'day' | 'range';
 interface OrderStep { status: OrderStatus; label: string; icon: string; }
 
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent, SheetDirective, TapOpenDirective],
+  imports: [CommonModule, FormsModule, LoadingStateComponent, InvoiceModalComponent, ImageUrlPipe, CustomSelectComponent, SheetDirective, TapOpenDirective, PosDateInputComponent],
   templateUrl: './admin-orders.component.html',
   styleUrl: './admin-orders.component.scss'
 })
@@ -61,6 +63,55 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     { value: 'Completed', label: 'مكتمل' },
     { value: 'Cancelled', label: 'ملغي' }
   ]);
+
+  // فلتر التاريخ: بتاريخ تسجيل الطلب وبتوقيت المتجر
+  readonly dateFilter = signal<DateFilter>('');
+  /** اليوم المحدد أو بداية الفترة */
+  readonly dateFrom = signal('');
+  readonly dateTo = signal('');
+  readonly dateFilterOptions: CustomSelectOption[] = [
+    { value: '', label: 'كل الأيام' },
+    { value: 'today', label: 'اليوم' },
+    { value: 'yesterday', label: 'أمبارح' },
+    { value: 'week', label: 'آخر 7 أيام' },
+    { value: 'month', label: 'آخر 30 يوم' },
+    { value: 'day', label: 'يوم محدد' },
+    { value: 'range', label: 'من تاريخ إلى تاريخ' }
+  ];
+
+  onDateFilterChange(value: DateFilter): void {
+    this.dateFilter.set(value);
+    this.dateFrom.set('');
+    this.dateTo.set('');
+    this.onDatesChange();
+  }
+
+  onDatesChange(): void {
+    this.pageIndex.set(1);
+    this.loadOrders();
+  }
+
+  private dateRange(): { from?: string; to?: string } {
+    const from = this.dateFrom();
+    const to = this.dateTo();
+    switch (this.dateFilter()) {
+      case 'today': return storeDayRange(storeDay());
+      case 'yesterday': return storeDayRange(storeDay(-1));
+      case 'week': return storeDayRange(storeDay(-6), storeDay());
+      case 'month': return storeDayRange(storeDay(-29), storeDay());
+      case 'day': return from ? storeDayRange(from) : {};
+      case 'range':
+        if (from && to) return storeDayRange(from, to);
+        return { from: from ? storeDayRange(from).from : undefined, to: to ? storeDayRange(to).to : undefined };
+      default: return {};
+    }
+  }
+
+  resetFilters(): void {
+    this.searchTerm = '';
+    this.selectedStatus = '';
+    this.onDateFilterChange('');
+  }
 
   readonly channelOptions = computed(() => {
     const mods = this.auth.currentAdmin()?.modules ?? [];
@@ -243,10 +294,12 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     const statusParam = this.selectedStatus ? (this.selectedStatus as OrderStatus) : undefined;
     const search = this.searchTerm ? this.searchTerm.trim() : undefined;
 
+    const { from, to } = this.dateRange();
+
     this.adminService.getOrders(
       statusParam,
-      undefined,
-      undefined,
+      from,
+      to,
       search,
       this.pageIndex(),
       this.pageSize(),

@@ -1,4 +1,4 @@
-import {
+import { booleanAttribute,
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
@@ -60,9 +60,9 @@ function pad2(n: number): string {
 
             <div class="pdi-body">
               <div class="pdi-quick">
-                <button type="button" class="pdi-qbtn" [class.on]="isQuickDay(0)" (click)="selectQuickDay(0)">اليوم</button>
-                <button type="button" class="pdi-qbtn" [class.on]="isQuickDay(1)" (click)="selectQuickDay(1)">غداً</button>
-                <button type="button" class="pdi-qbtn" [class.on]="isQuickDay(2)" (click)="selectQuickDay(2)">بعد غد</button>
+                @for (q of quickDays(); track q.offset) {
+                  <button type="button" class="pdi-qbtn" [class.on]="isQuickDay(q.offset)" (click)="selectQuickDay(q.offset)">{{ q.label }}</button>
+                }
               </div>
 
               <div class="pdi-cal">
@@ -162,9 +162,9 @@ function pad2(n: number): string {
       min-height: 42px;
       padding: 6px 13px;
       border-radius: 12px;
-      border: 1.5px solid var(--line-2, #dde3ea);
-      background: var(--surface, #fff);
-      color: var(--ink, #0f172a);
+      border: 1.5px solid var(--al-line);
+      background: var(--al-surface);
+      color: var(--al-ink);
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
@@ -183,7 +183,7 @@ function pad2(n: number): string {
       text-align: start;
       direction: rtl;
     }
-    .pdi-txt.placeholder { color: var(--muted, #64748b); font-weight: 600; }
+    .pdi-txt.placeholder { color: var(--al-muted); font-weight: 600; }
     .pdi-clr {
       width: 20px;
       height: 20px;
@@ -571,7 +571,13 @@ export class PosDateInputComponent implements AfterViewInit, OnDestroy {
   readonly placeholder = input<string>('اختر التاريخ');
   /** الوقت اللي بيفتح عليه لو مفيش قيمة: أول اليوم أو آخره (لفلاتر من/إلى). */
   readonly defaultTime = input<'now' | 'start' | 'end'>('now');
+  /** للفلاتر: أزرار سريعة لأيام فاتت بدل أيام جاية */
+  readonly past = input(false, { transform: booleanAttribute });
   readonly valueChange = output<string>();
+
+  readonly quickDays = computed(() => this.past()
+    ? [{ offset: 0, label: 'اليوم' }, { offset: -1, label: 'أمبارح' }, { offset: -2, label: 'أول أمبارح' }]
+    : [{ offset: 0, label: 'اليوم' }, { offset: 1, label: 'غداً' }, { offset: 2, label: 'بعد غد' }]);
 
   @ViewChild('portalHost') private readonly portalHost?: ElementRef<HTMLDivElement>;
 

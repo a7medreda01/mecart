@@ -714,3 +714,17 @@ button.od-thumb { cursor: pointer; }
     border-radius: 12px;
   }
 }
+
+/* فلتر التاريخ */
+.date-pick {
+  display: flex;
+  gap: 8px;
+
+  app-pos-date-input { width: 158px; }
+
+  @media (max-width: 767.98px) {
+    flex: 1 0 100%;
+
+    app-pos-date-input { flex: 1; width: auto; }
+  }
+}
