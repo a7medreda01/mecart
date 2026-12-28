@@ -2,6 +2,8 @@ import { Injectable, signal } from '@angular/core';
 
 export type SettingsTabId =
   | 'foundation'
+  | 'orders'
+  | 'navigation'
   | 'layout'
   | 'menu'
   | 'cart'
@@ -20,6 +22,8 @@ export interface SettingsNavItem {
   label: string;
   description: string;
   icon: string;
+  /** كلمات للبحث عن حاجة جوه القسم ومش ظاهرة في اسمه */
+  keywords: string;
   platformOnly?: boolean;
 }
 
@@ -30,90 +34,118 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     label: 'الأساسيات (Level 1)',
     description: 'الدولة، العملة، المجال واللغات',
     icon: 'bi-shield-lock-fill',
+    keywords: 'دولة عملة لغة نشاط توقيت',
     platformOnly: true
   },
   {
-    id: 'layout',
-    group: 'الواجهة والمظهر',
-    label: 'الرئيسية والأقسام',
-    description: 'قالب الصفحة الرئيسية وترتيب الأقسام',
-    icon: 'bi-house-door'
+    id: 'info',
+    group: 'المتجر والطلبات',
+    label: 'بيانات المتجر',
+    description: 'الاسم، الهواتف، العنوان والسوشيال',
+    icon: 'bi-shop',
+    keywords: 'وصف تليفون واتساب مدينة فيسبوك انستجرام تيك توك خرائط'
   },
   {
-    id: 'branding',
-    group: 'الواجهة والمظهر',
-    label: 'الهوية والتصميم',
-    description: 'الشعار، الألوان، الخطوط والبانرات',
-    icon: 'bi-palette'
-  },
-  {
-    id: 'menu',
-    group: 'الواجهة والمظهر',
-    label: 'المنيو والمنتجات',
-    description: 'عرض الأصناف والأقسام والبحث',
-    icon: 'bi-grid'
-  },
-  {
-    id: 'cart',
-    group: 'الواجهة والمظهر',
-    label: 'سلة المشتريات',
-    description: 'إعدادات السلة والطلبات السريعة',
-    icon: 'bi-bag'
+    id: 'orders',
+    group: 'المتجر والطلبات',
+    label: 'استقبال الطلبات',
+    description: 'حالة المتجر، الحد الأدنى، الضريبة والترقيم',
+    icon: 'bi-receipt',
+    keywords: 'فتح قفل إغلاق ضيف كود otp واتساب حسابي طلباتي vat zatca زكاة سياسة رسوم فاتورة'
   },
   {
     id: 'checkout',
-    group: 'الطلبات والدفع والتوصيل',
-    label: 'الطلبات والدفع والسياسات',
-    description: 'بوابات الدفع، التحويل اليدوي والسياسات',
-    icon: 'bi-credit-card'
+    group: 'المتجر والطلبات',
+    label: 'التوصيل والدفع',
+    description: 'طرق التسليم، بوابات الدفع والتحويل',
+    icon: 'bi-credit-card',
+    keywords: 'استلام فرع خريطة موقع جدولة كاش cod فودافون انستاباي paymob fawry tap neoleap إتمام الطلب checkout'
   },
   {
     id: 'discounts',
-    group: 'الطلبات والدفع والتوصيل',
-    label: 'العروض والتوصيل',
-    description: 'الكوبونات، الشحن المجاني والحد الأدنى',
-    icon: 'bi-tags'
+    group: 'المتجر والطلبات',
+    label: 'العروض والخصومات',
+    description: 'الكوبونات، التوصيل المجاني وشريط الإعلان',
+    icon: 'bi-tags',
+    keywords: 'كوبون خصم شرائح بانر ترويجي promo'
   },
   {
-    id: 'info',
-    group: 'معلومات المتجر والظهور',
-    label: 'بيانات المتجر والتواصل',
-    description: 'الاسم، الوصف، الهواتف والسوشيال',
-    icon: 'bi-shop'
+    id: 'branding',
+    group: 'شكل المتجر',
+    label: 'الهوية والألوان',
+    description: 'الشعار، الألوان، الخطوط والزوايا',
+    icon: 'bi-palette',
+    keywords: 'لوجو logo أيقونة favicon خط ظلال حواف تصميم'
+  },
+  {
+    id: 'navigation',
+    group: 'شكل المتجر',
+    label: 'الهيدر والفوتر',
+    description: 'شريط التنقل، الفوتر والأزرار العائمة',
+    icon: 'bi-window-dock',
+    keywords: 'navbar footer بحث واتساب اتصال شراء الآن خدمة العملاء مواعيد ساعات العمل'
+  },
+  {
+    id: 'layout',
+    group: 'شكل المتجر',
+    label: 'الصفحة الرئيسية',
+    description: 'الثيم، البانر وترتيب السكشنات',
+    icon: 'bi-house-door',
+    keywords: 'قالب theme أقسام سكشن واجهة صور'
+  },
+  {
+    id: 'menu',
+    group: 'شكل المتجر',
+    label: 'المنتجات والأقسام',
+    description: 'كارت المنتج، صفحة التفاصيل والمسميات',
+    icon: 'bi-grid',
+    keywords: 'منيو صور ضغط أعمدة مقاسات حركات أنيميشن شارة قالب ملابس سوبر ماركت'
+  },
+  {
+    id: 'cart',
+    group: 'شكل المتجر',
+    label: 'السلة والمفضلة',
+    description: 'المسميات والرسائل الفارغة',
+    icon: 'bi-bag',
+    keywords: 'wishlist cart عداد'
   },
   {
     id: 'domain',
-    group: 'معلومات المتجر والظهور',
+    group: 'الظهور والتسويق',
     label: 'الدومين والربط',
-    description: 'الدومين المخصص وشهادة الأمان',
-    icon: 'bi-globe2'
+    description: 'الدومين المخصص وسجلات DNS',
+    icon: 'bi-globe2',
+    keywords: 'رابط نطاق ssl hostinger'
   },
   {
     id: 'seo',
-    group: 'معلومات المتجر والظهور',
-    label: 'السيو والأرشفة',
-    description: 'الظهور في محركات البحث والميتا',
-    icon: 'bi-search'
+    group: 'الظهور والتسويق',
+    label: 'الظهور في جوجل',
+    description: 'العنوان والوصف وخريطة الموقع',
+    icon: 'bi-search',
+    keywords: 'سيو seo أرشفة كلمات search console sitemap'
   },
   {
     id: 'integrations',
-    group: 'متقدم',
-    label: 'التكاملات والقياس',
-    description: 'بيكسل الإعلانات وأدوات التتبع',
-    icon: 'bi-graph-up'
+    group: 'الظهور والتسويق',
+    label: 'أدوات القياس',
+    description: 'بيكسل الإعلانات وGoogle Analytics',
+    icon: 'bi-graph-up',
+    keywords: 'pixel meta facebook tiktok snapchat تتبع تكاملات ga4'
   },
   {
     id: 'packages',
     group: 'متقدم',
     label: 'النسخ والاستيراد',
     description: 'تصدير واستيراد حزم المتجر',
-    icon: 'bi-box-seam'
+    icon: 'bi-box-seam',
+    keywords: 'نسخة احتياطية backup zip حزمة'
   }
 ];
 
 @Injectable({ providedIn: 'root' })
 export class SettingsStudioService {
-  readonly activeTab = signal<SettingsTabId>('layout');
+  readonly activeTab = signal<SettingsTabId>('info');
   readonly searchQuery = signal<string>('');
   readonly isSaving = signal<boolean>(false);
   readonly canToolbarSave = signal<boolean>(false);

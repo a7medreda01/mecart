@@ -67,7 +67,7 @@
         <fieldset [disabled]="!level1Unlocked()" class="level1-fieldset">
           <!-- 1. Country, Localization & Currency Engine -->
           <details class="settings-card settings-disclosure" open>
-            <summary><i class="bi bi-globe-americas text-primary me-2"></i> 1. الدولة، العملة والنطاق الزمني للمتجر <small>{{ settings()!.countryCode || 'EG' }} — {{ settings()!.currencySymbol || 'ج.م' }}</small></summary>
+            <summary><i class="bi bi-globe-americas text-primary me-2"></i> الدولة، العملة والنطاق الزمني للمتجر <small>{{ settings()!.countryCode || 'EG' }} — {{ settings()!.currencySymbol || 'ج.م' }}</small></summary>
             <p class="card-subtitle text-muted small mb-3">تحديد بلد المتجر، العملة الرسمية المعتمدة، كود الدولة للهواتف، والتوقيت المحلي</p>
 
             <div class="country-presets-bar mb-3 p-3 rounded border bg-light">
@@ -140,7 +140,7 @@
 
           <!-- 2. Multi-Domain & Business Activities Configuration -->
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-briefcase-fill text-primary me-2"></i> 2. نوع النشاط والمجال التجاري <small>{{ settings()!.businessDomainLabel || settings()!.defaultDomain || 'تخصص المتجر' }}</small></summary>
+            <summary><i class="bi bi-briefcase-fill text-primary me-2"></i> نوع النشاط والمجال التجاري <small>{{ settings()!.businessDomainLabel || settings()!.defaultDomain || 'تخصص المتجر' }}</small></summary>
             <p class="card-subtitle text-muted small mb-3">تحديد نوع النشاط الأساسي للمتجر، تفعيل التعدد في الأنشطة، ونمط التشغيل الافتراضي</p>
 
             <div class="form-row">
@@ -185,7 +185,7 @@
 
           <!-- 3. Multi-Language & Localization Engine -->
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-translate text-primary me-2"></i> 3. نظام اللغات والترجمة (Multi-Language Engine) <small>{{ settings()!.defaultLanguage === 'en' ? 'English' : 'العربية' }}</small></summary>
+            <summary><i class="bi bi-translate text-primary me-2"></i> نظام اللغات والترجمة (Multi-Language Engine) <small>{{ settings()!.defaultLanguage === 'en' ? 'English' : 'العربية' }}</small></summary>
             <div class="section-title-wrap mb-3">
               <p class="section-desc">تحكم في نمط اللغات المدعومة بالمتجر، واللغة الافتراضية، وظهور حقول الترجمة والخط الإنجليزي في المستوى الثاني.</p>
             </div>
@@ -248,7 +248,7 @@
       <div class="tab-content animate-fade-in">
         <app-theme-library (applied)="loadSettings()" />
         <details class="settings-card home-theme-settings settings-disclosure">
-          <summary><i class="bi bi-palette2 text-primary me-2"></i> 1. شكل واجهة المتجر (القالب الرئيسي) <small>قالب {{ selectedHomeThemeName }}</small></summary>
+          <summary><i class="bi bi-palette2 text-primary me-2"></i> شكل الصفحة الرئيسية <small>قالب {{ selectedHomeThemeName }}</small></summary>
           <p class="text-muted">اختر طريقة العرض المناسبة. تغيير القالب لا يحذف ترتيب الأقسام أو محتواها.</p>
           <div class="home-theme-options" role="radiogroup" aria-label="قوالب واجهة المتجر">
             @for(theme of homeThemeOptions; track theme.id) {
@@ -262,7 +262,7 @@
         </details>
 
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-image text-primary me-2"></i> 2. بانر واجهة المتجر وقوالب البانرات <small>خاص بقالب {{ selectedHomeThemeName }}</small></summary>
+          <summary><i class="bi bi-image text-primary me-2"></i> البانر الرئيسي <small>خاص بقالب {{ selectedHomeThemeName }}</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">لكل قالب بانراته الخاصة وتنسيقه المخصص. يمكنك اختيار أحد البانرات المقترحة أو رفع وتصميم بانرك الخاص للقالب الحالي.</p>
           </div>
@@ -278,6 +278,8 @@
               <label class="checkbox-label"><input type="checkbox" [ngModel]="layoutOptions.showHomeSearch !== false" (ngModelChange)="onHomeSearchToggle($event)"> إظهار شريط البحث في الصفحة الرئيسية</label>
             </div>
           </div>
+
+          <div class="form-group"><label for="heroTextColor">لون نص البانر الرئيسي (العنوان والوصف)</label><input id="heroTextColor" type="color" [ngModel]="settings()!.heroTextColor || '#FFFFFF'" (ngModelChange)="settings()!.heroTextColor=$event" /><p class="text-muted">اختر لونًا واضحًا فوق صورة البانر، ثم احفظ الإعدادات.</p></div>
 
           <!-- Template Banners Presets Gallery -->
           @if (activeThemePresets && activeThemePresets.length) {
@@ -423,7 +425,7 @@
 
         @if (isEnglishEnabled && !layoutOptions.useCustomHome) {
           <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-translate text-primary me-2"></i> 4. نصوص الرئيسية بالإنجليزية <small>English Titles</small></summary>
+            <summary><i class="bi bi-translate text-primary me-2"></i> نصوص الرئيسية بالإنجليزية <small>English Titles</small></summary>
             <div class="form-row">
               <label class="form-group">عنوان البانر<input type="text" dir="ltr" class="form-control" maxlength="160" [(ngModel)]="layoutOptions.homeTitleEn"></label>
               <label class="form-group">وصف البانر<input type="text" dir="ltr" class="form-control" maxlength="600" [(ngModel)]="layoutOptions.homeSubtitleEn"></label>
@@ -449,8 +451,8 @@
 
     @if(activeTab()==='integrations') {
       <div class="tab-content animate-fade-in">
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-graph-up-arrow text-primary me-2"></i> 1. Pixels السوشيال ميديا وأدوات القياس <small>Meta, TikTok, Snapchat</small></summary>
+        <details class="settings-card settings-disclosure" open>
+          <summary><i class="bi bi-graph-up-arrow text-primary me-2"></i> بيكسل السوشيال ميديا <small>Meta, TikTok, Snapchat</small></summary>
           <p class="text-muted small mb-3">أدخل معرف Pixel فقط، وليس كود JavaScript. تترك الخانة فارغة لتعطيل المنصة.</p>
           <div class="row g-3 mb-3">
             <div class="col-12 col-md-4">
@@ -469,6 +471,20 @@
           <div class="p-3 rounded-3 bg-light border small text-muted">
             <p class="mb-2"><strong>الأحداث المدعومة:</strong> زيارة الصفحات، مشاهدة المنتج، الإضافة للسلة، بدء إتمام الطلب، والشراء عند نجاح إنشاء الطلب. إرسال الأحداث يبدأ بعد موافقة الزائر على التتبع. لا يتم إرسال الاسم أو الهاتف أو العنوان أو رابط تتبع الطلب.</p>
             <p class="mb-0">الشراء هنا يعني إنشاء الطلب، بما فيه الدفع عند الاستلام، ولا يعني تحصيل المبلغ. استخدم أدوات Test Events في كل منصة للتحقق؛ حظر الإعلانات أو رفض الموافقة قد يمنع الإرسال.</p>
+          </div>
+        </details>
+
+        <details class="settings-card settings-disclosure">
+          <summary><i class="bi bi-graph-up text-primary me-2"></i> Google Analytics <small>{{ settings()!.googleAnalyticsId || 'غير مربوط' }}</small></summary>
+          <div class="form-group mb-3">
+            <label class="form-label fw-bold">
+              <i class="bi bi-graph-up text-primary me-1"></i> معرف تتبع Google Analytics 4 (GA4 ID)
+            </label>
+            <input type="text" class="form-control" [(ngModel)]="settings()!.googleAnalyticsId" 
+              placeholder="مثال: G-XXXXXXXXXX">
+            <div class="form-text text-muted small">
+              معرف تتبع إحصائيات جوجل لمعرفة عدد الزيارات والصفحات الأكثر زيارة والمبيعات.
+            </div>
           </div>
         </details>
 
@@ -551,7 +567,7 @@
 
         <!-- 1. Free Delivery Rule -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-truck text-success me-2"></i> 1. ميزة التوصيل المجاني <small>{{ settings()!.isFreeDeliveryEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
+          <summary><i class="bi bi-truck text-success me-2"></i> ميزة التوصيل المجاني <small>{{ settings()!.isFreeDeliveryEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
           <div class="discount-rule-box p-3">
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-success d-flex align-items-center cursor-pointer m-0">
@@ -578,7 +594,7 @@
 
         <!-- 2. Tiered Threshold Discount Rule -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-graph-up-arrow text-primary me-2"></i> 2. خصم الشرائح عند وصول الطلب لمبلغ معين <small>{{ settings()!.isTieredDiscountEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
+          <summary><i class="bi bi-graph-up-arrow text-primary me-2"></i> خصم الشرائح عند وصول الطلب لمبلغ معين <small>{{ settings()!.isTieredDiscountEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
           <div class="discount-rule-box p-3">
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-primary d-flex align-items-center cursor-pointer m-0">
@@ -614,7 +630,7 @@
 
         <!-- 3. Flat Discount on All Orders -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-percent text-warning me-2"></i> 3. خصم نسبة مئوية عامة على أي طلب <small>{{ settings()!.isFlatDiscountEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
+          <summary><i class="bi bi-percent text-warning me-2"></i> خصم نسبة مئوية عامة على أي طلب <small>{{ settings()!.isFlatDiscountEnabled ? 'نشط الآن' : 'معطل' }}</small></summary>
           <div class="discount-rule-box p-3">
             <div class="flex-between align-center mb-2">
               <label class="checkbox-label font-bold text-warning d-flex align-items-center cursor-pointer m-0">
@@ -641,7 +657,7 @@
 
         <!-- 4. Active Promotion Banner Text -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-megaphone-fill text-danger me-2"></i> 4. شريط الإعلان الترويجي العلوي (Promo Banner) <small>{{ settings()!.activePromotionBanner ? 'مفعّل' : 'فارغ' }}</small></summary>
+          <summary><i class="bi bi-megaphone-fill text-danger me-2"></i> شريط الإعلان الترويجي العلوي (Promo Banner) <small>{{ settings()!.activePromotionBanner ? 'مفعّل' : 'فارغ' }}</small></summary>
           <div class="form-group mb-3">
             <label class="font-bold mb-1">
               نص شريط الإعلان الترويجي العلوي (بالعربية):
@@ -695,18 +711,456 @@
       </div>
     }
 
-    <!-- TAB 2: Branding & Media & Colors -->
-    <!-- ========================================================= -->
-    <!-- TAB 2: BRANDING, VISUAL MEDIA & FULL UI CUSTOMIZATION 🎨✨ -->
-    <!-- ========================================================= -->
-    @if (activeTab() === 'branding' || activeTab() === 'menu' || activeTab() === 'checkout' || activeTab() === 'cart') {
+    <!-- أقسام بتتحفظ بزر واحد. ترتيب القائمة الجانبية في settings-studio.service.ts -->
+    @if (hasSharedSave()) {
       <div class="tab-content animate-fade-in">
+        @switch (activeTab()) {
+          @case ('orders') {
+        <details class="settings-card settings-disclosure" open>
+            <summary><i class="bi bi-shield-check text-primary me-2"></i> استقبال الطلبات والحد الأدنى والسياسة <small>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح' : 'المتجر مغلق مؤقتاً' }}</small></summary>
 
-@if (activeTab() === 'branding') {
-        <!-- 1. LOGO, HERO BANNERS & MEDIA ASSETS -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-award text-primary me-2"></i> 1. شعار المتجر وأيقونته (Logo & Favicon) <small>الشعار وأبعاده وأيقونة المتصفح</small></summary>
+            <div class="form-group mb-4">
+              <div class="store-status-toggle-box p-3 rounded d-flex align-items-center justify-content-between">
+                <div>
+                  <strong class="d-block mb-1">حالة استقبال الطلبات أونلاين:</strong>
+                  <small class="text-muted">عند الإيقاف، لن يتمكن العملاء من إرسال طلبات جديدة وسيظهر لهم رسالة التوقف المؤقت.</small>
+                </div>
+                <button
+                  type="button"
+                  class="badge-toggle"
+                  [class.available]="settings()!.isOrdersOpen"
+                  [class.unavailable]="!settings()!.isOrdersOpen"
+                  (click)="settings()!.isOrdersOpen = !settings()!.isOrdersOpen"
+                >
+                  <i class="bi" [class.bi-check-circle-fill]="settings()!.isOrdersOpen" [class.bi-x-circle-fill]="!settings()!.isOrdersOpen"></i>
+                  <span>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح لاستقبال الطلبات' : 'المتجر مغلق حالياً' }}</span>
+                </button>
+              </div>
+            </div>
+
+            @if (!settings()!.isOrdersOpen) {
+              <div class="form-group animate-fade-in">
+                <label for="setPauseMsg">رسالة التوقف المؤقت للعملاء:</label>
+                <input
+                  id="setPauseMsg"
+                  type="text"
+                  class="form-control"
+                  placeholder="مثال: نعتذر، نستقبل الطلبات يومياً من 11 صباحاً حتى 11 مساءً."
+                  [(ngModel)]="settings()!.pauseMessage"
+                />
+              </div>
+            }
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="setMinOrd">الحد الأدنى لقيمة الطلب ({{ settings()!.currencySymbol || 'ج.م' }}) *</label>
+                <div class="input-with-unit">
+                  <input id="setMinOrd" type="number" class="form-control" [(ngModel)]="settings()!.minimumOrderAmount" />
+                  <span class="unit-text">{{ settings()!.currencySymbol || 'ج.م' }}</span>
+                </div>
+                <small class="text-muted">أقل قيمة طلب يُسمح للعميل بإرسالها للمتجر.</small>
+              </div>
+
+              <div class="form-group flex-1">
+                <label for="setDefFee">رسوم التوصيل والخدمة الافتراضية ({{ settings()!.currencySymbol || 'ج.م' }}) *</label>
+                <div class="input-with-unit">
+                  <input id="setDefFee" type="number" class="form-control" [(ngModel)]="settings()!.defaultDeliveryFee" />
+                  <span class="unit-text">{{ settings()!.currencySymbol || 'ج.م' }}</span>
+                </div>
+                <small class="text-muted">تُطبق للمناطق التي لم يُحدد لها رسوم خاصة.</small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label for="setDiscl">نص إقرار وضمان الجودة وسياسة المتجر (بالعربية):</label>
+                <textarea
+                  id="setDiscl"
+                  class="form-control"
+                  rows="2"
+                  placeholder="جميع المنتجات أصلية وتخضع لأعلى معايير الجودة والسلامة..."
+                  [(ngModel)]="settings()!.estimatedWeightDisclaimer"
+                ></textarea>
+                <small class="text-muted">يظهر للعملاء في السلة وصفحة الدفع (بالعربية).</small>
+              </div>
+              @if (isEnglishEnabled) {
+                <div class="form-group flex-1">
+                  <label for="setDisclEn">Quality & Store Policy Notice (English):</label>
+                  <textarea
+                    id="setDisclEn"
+                    dir="ltr"
+                    class="form-control"
+                    rows="2"
+                    placeholder="All items meet strict quality & safety standards..."
+                    [(ngModel)]="layoutOptions.estimatedWeightDisclaimerEn"
+                  ></textarea>
+                  <small class="text-muted">Shown to customers on cart & checkout (English).</small>
+                </div>
+              }
+            </div>
+          </details>
+
+        <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-person-check text-primary me-2"></i> الطلب كضيف بدون تسجيل دخول <small>{{ layoutOptions.guestCheckout !== false ? 'الطلب كضيف متاح' : 'يتطلب تسجيل دخول' }}</small></summary>
+            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.guestCheckout !== false" (ngModelChange)="layoutOptions.guestCheckout=$event" [disabled]="!settings()!.isOrdersOpen">
+              <span>السماح بالطلب كضيف بدون تسجيل دخول</span>
+            </label>
+            <p class="text-muted small mb-0 mt-2">عند السماح للضيف، يمكن إتمام الطلب دون إنشاء حساب. بيانات الطلب تظل قابلة للمتابعة من رابط الطلب.</p>
+          </details>
+
+        <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-whatsapp text-success me-2"></i> تأكيد رقم الهاتف بكود واتساب (WhatsApp OTP) <small>{{ layoutOptions.requireWhatsAppOtp === true ? 'مفعّل' : 'غير مفعّل' }}</small></summary>
+            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.requireWhatsAppOtp === true" (ngModelChange)="layoutOptions.requireWhatsAppOtp = $event" />
+              <span>تفعيل إرسال كود تأكيد رقم الهاتف عبر واتساب عند تسجيل الدخول</span>
+            </label>
+            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small d-flex align-items-start gap-2">
+              <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+              <div>
+                <strong>ملاحظة هامة:</strong> يجب مراجعة <a routerLink="../whatsapp" queryParamsHandling="preserve" class="fw-bold text-decoration-underline">إعدادات بوابة الواتساب</a> لربط رقم المتجر والتأكد من اتصال البوابة قبل تفعيل هذه الميزة. عند إيقافها يدخل العميل برقم هاتفه مباشرة بدون إرسال كود.
+              </div>
+            </div>
+          </details>
+
+        <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-person-lines-fill text-primary me-2"></i> صفحة الحساب وطلباتي <small>{{ layoutOptions.showOrdersPage !== false ? 'ظاهرة للعملاء' : 'مخفية' }}</small></summary>
+            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light"><input type="checkbox" [ngModel]="layoutOptions.showOrdersPage !== false" (ngModelChange)="layoutOptions.showOrdersPage=$event"> <span>إظهار صفحة طلباتي وحساب العميل في قوائم المتجر</span></label>
+            <p class="text-muted small mb-0 mt-2">عند إيقافها يُخفى رابط «حسابي وطلباتي» وأيقونة الحساب من الهيدر والقوائم، وتظل روابط تتبع الطلبات التي يفتحها العميل مباشرة متاحة.</p>
+          </details>
+
+        <details class="settings-card settings-disclosure">
+            <summary><i class="bi bi-hash text-primary me-2"></i> ترقيم الطلبات <small>تخصيص أرقام الفواتير</small></summary>
+            <div class="form-row">
+              <label class="form-group flex-1">طريقة ترقيم الطلبات
+                <select class="form-control" [ngModel]="layoutOptions.orderNumberMode ?? null" (ngModelChange)="layoutOptions.orderNumberMode = $event">
+                  <option [ngValue]="null">الترقيم اليومي الحالي</option>
+                  <option value="random">رمز عشوائي (حروف وأرقام)</option>
+                  <option value="continuous">تسلسل مستمر</option>
+                  <option value="daily">تسلسل يومي</option>
+                  <option value="weekly">تسلسل أسبوعي</option>
+                  <option value="monthly">تسلسل شهري</option>
+                </select>
+              </label>
+              @if (layoutOptions.orderNumberMode && layoutOptions.orderNumberMode !== 'random') {
+                <label class="form-group flex-1">بداية التسلسل<input class="form-control" type="number" min="1" max="999999999" step="1" [ngModel]="layoutOptions.orderNumberStart ?? 400" (ngModelChange)="layoutOptions.orderNumberStart = $event ?? 400"></label>
+              }
+            </div>
+            <p class="text-muted small mb-0 mt-2">الترقيم الدوري يضيف تاريخ الفترة إلى الرقم. يبدأ الأسبوع يوم الاثنين. يسري الإعداد على الطلبات الجديدة.</p>
+          </details>
+
+        <details class="settings-card settings-disclosure">
+  <summary><i class="bi bi-percent text-success me-2"></i> ضريبة القيمة المضافة والزكاة (VAT / ZATCA) <small>{{ settings()!.taxEnabled ? ((settings()!.taxRate || 0) + '%') : 'معطلة' }}</small></summary>
+  <div class="form-row" style="margin-bottom:10px">
+    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" [(ngModel)]="settings()!.taxEnabled" />
+      <span>تفعيل ضريبة القيمة المضافة</span>
+    </label>
+    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+      <input type="checkbox" [(ngModel)]="settings()!.pricesIncludeTax" [disabled]="!settings()!.taxEnabled" />
+      <span>الأسعار شاملة الضريبة</span>
+    </label>
+  </div>
+  @if (settings()!.taxEnabled) {
+    <div class="form-row">
+      <label class="form-group flex-1">نسبة الضريبة (%) — مثل 15 للسعودية أو 14 لمصر
+        <input type="number" class="form-control" min="0" max="100" step="0.5" [(ngModel)]="settings()!.taxRate" placeholder="15" />
+      </label>
+      <label class="form-group flex-1">الرقم الضريبي (15 رقم للزكاة والضريبة)
+        <input type="text" dir="ltr" class="form-control" maxlength="40" [(ngModel)]="settings()!.vatRegistrationNumber" placeholder="300000000000003" />
+      </label>
+    </div>
+    <small class="text-muted">عند تفعيل الضريبة وإدخال الرقم الضريبي، يتم تلقائياً طباعة فاتورة ضريبية مبسطة مع رمز QR متوافق مع المرحلة الأولى لهيئة الزكاة والضريبة والجمارك (ZATCA).</small>
+  }
+</details>
+          }
+          @case ('checkout') {
+        <details class="settings-card settings-disclosure" open><summary><i class="bi bi-truck text-primary me-2"></i> التوصيل والاستلام <small>التوصيل، الاستلام من الفرع، والجدولة</small></summary>
           <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في الشعار الرسمي وبانرات الواجهة الرئيسية على أجهزة الكمبيوتر والموبايل.</p>
+            <p class="section-desc">تحكم في خيارات التسليم المتاحة للعميل وجدولة مواعيد التوصيل.</p>
+          </div>
+
+          <div class="compact-toggles-grid mb-3">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableDelivery" />
+              <span class="ms-2 fw-bold">التوصيل (Delivery)</span>
+            </label>
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnablePickup" />
+              <span class="ms-2 fw-bold">الاستلام من الفرع (Pickup)</span>
+            </label>
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableScheduled" />
+              <span class="ms-2 fw-bold">جدولة المواعيد</span>
+            </label>
+          </div>
+
+          @if (settings()!.checkoutEnableDelivery) {
+            <div class="p-3 bg-light rounded-3 border mb-3">
+              <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-pin-map-fill text-primary me-1"></i> إعدادات تحديد الموقع عند التوصيل (GPS / الخريطة):</h6>
+              <div class="d-flex flex-column gap-2">
+                <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-white">
+                  <input type="checkbox" [ngModel]="layoutOptions.checkoutEnableLocation !== false" (ngModelChange)="layoutOptions.checkoutEnableLocation = $event; layoutOptions.checkoutRequireLocation = $event ? layoutOptions.checkoutRequireLocation : false" />
+                  <span class="fw-bold">تفعيل تحديد الموقع على الخريطة عند الطلب (موقعي الحالي / الخريطة)</span>
+                </label>
+                @if (layoutOptions.checkoutEnableLocation !== false) {
+                  <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-white">
+                    <input type="checkbox" [ngModel]="layoutOptions.checkoutRequireLocation === true" (ngModelChange)="layoutOptions.checkoutRequireLocation = $event" />
+                    <span class="fw-bold">جعل تحديد الموقع إجبارياً قبل تأكيد الطلب</span>
+                  </label>
+                }
+              </div>
+            </div>
+          }
+
+          @if (!settings()!.checkoutEnableDelivery && !settings()!.checkoutEnablePickup) {
+            <div class="alert alert-info py-2 px-3 small mb-3">
+              <i class="bi bi-info-circle-fill me-1"></i> عند إيقاف التوصيل والاستلام من الفرع معاً، ستختفي خطوة التسليم والعنوان ورسوم التوصيل بالكامل من صفحة إتمام الطلب.
+            </div>
+          }
+
+          <!-- Pickup Options Details -->
+          @if (settings()!.checkoutEnablePickup) {
+            <div class="p-3 bg-light rounded-3 border mb-3">
+              <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-geo-alt-fill text-warning me-1"></i> بيانات فرع الاستلام (Pickup):</h6>
+              <div class="form-row">
+                <div class="form-group flex-1">
+                  <label>اسم فرع الاستلام:</label>
+                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupLocationLabel" placeholder="مثال: الفرع الرئيسي - شارع النصر" />
+                </div>
+                <div class="form-group flex-1">
+                  <label>عنوان فرع الاستلام:</label>
+                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupLocationAddress" placeholder="مثال: القاهرة - مدينة نصر - شارع النصر" />
+                </div>
+                <div class="form-group flex-1">
+                  <label>ساعات عمل الاستلام (نفس مواعيد الفوتر):</label>
+                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupWorkingHours" placeholder="مثال: يومياً من 8 ص حتى 11 م" />
+                </div>
+                <div class="form-group flex-1">
+                  <label>تعليمات وإرشادات الاستلام:</label>
+                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupInstructions" placeholder="مثال: يرجى إحضار رقم الطلب عند الاستلام" />
+                </div>
+              </div>
+            </div>
+          }
+        </details>
+
+        <details class="settings-card settings-disclosure">
+          <summary>
+            <i class="bi bi-shield-check text-primary me-2"></i>
+            بوابات الدفع الإلكتروني ({{ settings()!.countryCode === 'SA' ? 'السعودية' : 'مصر' }})
+            <small>{{ activeGateway() ? 'مفعّلة: ' + activeGateway()!.providerCode : 'معطّلة' }}</small>
+          </summary>
+
+          @if (gatewayLoadError()) {
+            <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center justify-content-between gap-2">
+              <span><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ gatewayLoadError() }}</span>
+              <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" (click)="loadPaymentGateways()">تحديث</button>
+            </div>
+          }
+
+          <div class="gateway-selector-tabs" role="tablist" aria-label="اختيار بوابة الدفع">
+            @for (item of paymentGateways(); track item.providerCode) {
+              <button
+                type="button"
+                role="tab"
+                class="gateway-tab-btn"
+                [class.is-selected]="selectedGateway().providerCode === item.providerCode"
+                [class.is-enabled]="item.isEnabled"
+                [attr.aria-selected]="selectedGateway().providerCode === item.providerCode"
+                (click)="selectedGatewayCode.set(item.providerCode)">
+                <span class="gateway-tab-title">
+                  @if (item.isEnabled) {
+                    <span class="gateway-active-dot" title="مفعّلة حالياً"></span>
+                  }
+                  {{ item.providerCode }}
+                </span>
+                <span class="gateway-tab-status">
+                  @if (item.isEnabled) {
+                    مفعّلة
+                  } @else if (item.isConfigured) {
+                    جاهزة
+                  } @else {
+                    غير مفعّلة
+                  }
+                </span>
+              </button>
+            }
+          </div>
+
+          @if (selectedGateway(); as gw) {
+            @let draft = gatewayDrafts[gw.providerCode];
+            <div class="payment-subcard gateway-card">
+              <div class="payment-subcard-header">
+                <div>
+                  <strong class="text-dark">{{ gw.displayNameAr }}</strong>
+                  <small class="d-block text-muted">
+                    {{ gw.isConfigured ? (gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)') : 'أدخل بيانات البوابة واحفظها، ثم فعّل بوابة واحدة فقط للعملاء' }}
+                  </small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="badge" [class.bg-success]="gw.isConfigured" [class.bg-secondary]="!gw.isConfigured">
+                    {{ gw.isConfigured ? 'جاهزة' : 'غير مكتملة' }}
+                  </span>
+                  <label class="checkbox-label flex-center mb-0">
+                    <input type="checkbox" [checked]="gw.isEnabled" [disabled]="!gw.isConfigured" (change)="toggleGatewayEnabled(gw, $any($event.target).checked)" />
+                    <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّلة للعملاء' : 'تفعيل البوابة' }}</span>
+                  </label>
+                </div>
+              </div>
+
+              @if (draft) {
+                <div class="payment-subcard-body">
+                  <div class="gateway-grid">
+                    <div class="form-group">
+                      <label class="form-label fw-bold small">وضع التشغيل:</label>
+                      <select class="form-control fw-bold" [ngModel]="draft.mode" (ngModelChange)="onGatewayModeChange(gw, $event)">
+                        <option value="Sandbox">تجريبي (Sandbox / Test)</option>
+                        <option value="Live">فعلي (Live)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label fw-bold small">
+                        {{ gw.providerCode === 'Fawry' ? 'Merchant Code:' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID:' : 'Public Key:') }}
+                      </label>
+                      <input type="text" dir="ltr" class="form-control" autocomplete="off" [(ngModel)]="draft.publicKey"
+                        [placeholder]="gw.providerCode === 'Paymob' ? 'egy_pk_test_...' : (gw.providerCode === 'Fawry' ? '1tSa6uxz2n...' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID' : 'pk_test_...'))" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label fw-bold small">
+                        {{ gw.providerCode === 'Fawry' ? 'Security Key:' : (gw.providerCode === 'Neoleap' ? 'Tranportal Password:' : 'Secret Key:') }}
+                        @if (gw.maskedSecretKey && draft.mode === gw.mode) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }
+                      </label>
+                      <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey"
+                        [placeholder]="(gw.maskedSecretKey && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : (gw.providerCode === 'Tap' ? 'sk_test_...' : 'أدخل المفتاح السري'))" />
+                    </div>
+                    @if (gw.providerCode === 'Paymob') {
+                      <div class="form-group">
+                        <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret'" />
+                      </div>
+                      <div class="form-group gateway-grid-full">
+                        <label class="form-label fw-bold small">Integration IDs:</label>
+                        <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 6091392" />
+                      </div>
+                    }
+                    @if (gw.providerCode === 'Neoleap') {
+                      <div class="form-group">
+                        <label class="form-label fw-bold small">Resource Key (مطلوب): @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
+                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
+                      </div>
+                    }
+                  </div>
+
+                  @if (gw.isConfigured && draft.mode !== gw.mode) {
+                    <div class="alert alert-info py-2 px-3 mt-2 mb-0 small">
+                      <i class="bi bi-info-circle-fill me-1"></i>
+                      أنت تقوم بالتبديل من <strong>{{ gw.mode }}</strong> إلى <strong>{{ draft.mode }}</strong> — أدخل مفاتيح بيئة <strong>{{ draft.mode }}</strong> الجديدة ثم اضغط حفظ (سيتم مسح المفاتيح القديمة تلقائياً).
+                    </div>
+                  }
+
+                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
+                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة، وتفعيل بوابة يعطّل الأخرى تلقائياً.</small>
+                    <div class="d-flex align-items-center gap-2">
+                      @if (gw.isConfigured || gw.publicKey || gw.maskedSecretKey || gw.hasHmacSecret) {
+                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold px-3" (click)="deleteGatewayConfig(gw)" [disabled]="savingGateway()">
+                          <i class="bi bi-trash3 me-1"></i>
+                          حذف بيانات الربط
+                        </button>
+                      }
+                      <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
+                        <i class="bi bi-floppy2-fill me-1"></i>
+                        {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </details>
+
+        <details class="settings-card settings-disclosure">
+          <summary><i class="bi bi-wallet2 text-primary me-2"></i> الدفع عند الاستلام والتحويل اليدوي <small>COD، فودافون كاش، وإنستاباي</small></summary>
+
+          <div class="compact-toggles-grid mb-3">
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableCOD" />
+              <span class="ms-2 fw-bold">الدفع عند الاستلام (COD)</span>
+            </label>
+            <label class="checkbox-label flex-center p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableWalletTransfer" />
+              <span class="ms-2 fw-bold">التحويل اليدوي (فودافون كاش / إنستاباي)</span>
+            </label>
+          </div>
+
+          @if (settings()!.paymentEnableWalletTransfer !== false) {
+            <div class="payment-subcard mb-3">
+              <div class="payment-subcard-body">
+                <div class="form-row">
+                  <div class="form-group flex-1">
+                    <label class="fw-bold small text-dark"><i class="bi bi-phone text-danger me-1"></i> رقم فودافون كاش:</label>
+                    <input type="text" class="form-control" [(ngModel)]="settings()!.vodafoneCashNumber" placeholder="01012345678" dir="ltr" />
+                  </div>
+                  <div class="form-group flex-1">
+                    <label class="fw-bold small text-dark"><i class="bi bi-send-check text-primary me-1"></i> حساب إنستاباي (InstaPay):</label>
+                    <input type="text" class="form-control" [(ngModel)]="settings()!.instaPayAccount" placeholder="username@instapay" dir="ltr" />
+                  </div>
+                </div>
+
+                <div class="form-group mt-2">
+                  <label for="online-payment-instructions" class="fw-bold small text-dark">تعليمات التحويل للعميل:</label>
+                  <textarea id="online-payment-instructions" class="form-control" rows="2" maxlength="1000" [(ngModel)]="settings()!.onlinePaymentInstructions" placeholder="مثال: برجاء التحويل وكتابة رقم المرسل في الملاحظات."></textarea>
+                </div>
+
+                <div class="mt-2 pt-2 border-top">
+                  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <span class="fw-bold small text-dark">طرق تحويل مخصصة:</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="addCustomPaymentMethod()">
+                      <i class="bi bi-plus-lg me-1"></i> إضافة طريقة
+                    </button>
+                  </div>
+                  @for (pm of (layoutOptions.customPaymentMethods || []); track $index) {
+                    <div class="row g-2 align-items-center mb-2 p-2 bg-light rounded border">
+                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.name" placeholder="اسم الطريقة" /></div>
+                      <div class="col-md-3"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.nameEn" placeholder="Name EN" dir="ltr" /></div>
+                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.number" placeholder="الرقم أو الحساب" dir="ltr" /></div>
+                      <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف"><i class="bi bi-trash"></i></button></div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+        </details>
+
+        <details class="settings-card settings-disclosure">
+          <summary><i class="bi bi-input-cursor-text text-primary me-2"></i> نصوص صفحة إتمام الطلب <small>العنوان والأزرار وأسماء طرق التسليم</small></summary>
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>عنوان صفحة الـ Checkout:</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.checkoutPageTitle" placeholder="إتمام الطلب" />
+            </div>
+            <div class="form-group flex-1">
+              <label>الوصف الفرعي لصفحة الـ Checkout:</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.checkoutPageSubtitle" placeholder="أدخل بيانات التوصيل لتأكيد الطلب" />
+            </div>
+            <div class="form-group flex-1">
+              <label>نص زر تأكيد الطلب:</label>
+              <input type="text" class="form-control fw-bold" [(ngModel)]="settings()!.checkoutSubmitBtnText" placeholder="تأكيد الطلب" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-group flex-1">مسمى التوصيل<input class="form-control" [(ngModel)]="settings()!.labelDelivery" placeholder="توصيل للعنوان"></label>
+            <label class="form-group flex-1">مسمى الاستلام<input class="form-control" [(ngModel)]="settings()!.labelPickup" placeholder="استلام من الفرع"></label>
+          </div>
+        </details>
+          }
+          @case ('branding') {
+        <details class="settings-card settings-disclosure" open><summary><i class="bi bi-award text-primary me-2"></i> شعار المتجر وأيقونته (Logo & Favicon) <small>الشعار وأبعاده وأيقونة المتصفح</small></summary>
+          <div class="section-title-wrap mb-3">
+            <p class="section-desc">الشعار الرسمي للمتجر والأيقونة اللي بتظهر في تبويب المتصفح ونتائج البحث.</p>
           </div>
 
           <div class="row g-4">
@@ -765,7 +1219,7 @@
                 </div>
                 <fieldset class="mt-3">
                   <legend class="fs-6 fw-bold">أبعاد اللوجو في الهيدر</legend>
-                  <p class="text-muted small">الأبعاد بالبكسل. استخدم 0 للمقاس الافتراضي (لإعدادات لوجو واسم الفوتر انتقل لقسم الفوتر).</p>
+                  <p class="text-muted small">الأبعاد بالبكسل. استخدم 0 للمقاس الافتراضي (لوجو واسم الفوتر من قسم «الهيدر والفوتر»).</p>
                   <div class="row g-2">
                     <label class="col-6">عرض اللوجو في شريط التنقل
                       <input class="form-control" type="number" min="0" max="240" step="1" [(ngModel)]="layoutOptions.navbarLogoWidth">
@@ -777,105 +1231,10 @@
                 </fieldset>
               </div>
             </div>
-
-            <div class="form-group"><label for="heroTextColor">لون نص البانر الرئيسي (العنوان والوصف)</label><input id="heroTextColor" type="color" [ngModel]="settings()!.heroTextColor || '#FFFFFF'" (ngModelChange)="settings()!.heroTextColor=$event" /><p class="text-muted">اختر لونًا واضحًا فوق صورة البانر، ثم احفظ الإعدادات.</p></div>
 </div>
-
-
-
-
-
         </details>
 
-        <!-- 2. BRAND PRESENTATION MODE IN NAVBAR -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-window-dock text-primary me-2"></i> 2. الهيدر وطريقة عرض العلامة التجارية والشريط السفلي <small>Navbar & Bottom Nav</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">حدد كيف يظهر اسم المتجر واللوجو في شريط الهيدر العلوي، والتحكم في ظهور عناصر الواجهة.</p>
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label fw-bold mb-2">طريقة عرض الهوية في الهيدر:</label>
-            <div class="brand-mode-selector">
-              @for (bm of brandModes; track bm.id) {
-                <div
-                  class="brand-mode-card"
-                  [class.active]="(settings()!.navbarBrandMode || 'both') === bm.id"
-                  (click)="settings()!.navbarBrandMode = bm.id"
-                >
-                  <div class="mode-icon"><i class="bi {{ bm.icon }}"></i></div>
-                  <strong class="d-block mt-2">{{ bm.label }}</strong>
-                  <small class="text-muted d-block mt-1">{{ bm.desc }}</small>
-                </div>
-              }
-            </div>
-          </div>
-
-          <div class="form-row">
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.showNavbarTagline" />
-              <span class="ms-2">إظهار الشعار التعريفي (Tagline) تحت اسم المتجر في الهيدر</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.showWhatsAppInNavbar" />
-              <span class="ms-2">إظهار زر تواصل واتساب في الهيدر العلوي</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.showPhoneInNavbar" />
-              <span class="ms-2">إظهار زر الاتصال الهاتفي في الهيدر العلوي</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.showNavbarSearch === true" (ngModelChange)="onNavbarSearchToggle($event)" />
-              <span class="ms-2">إظهار أيقونة البحث المباشر في الهيدر العلوي (Navbar Live Search)</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.showMobileBottomNav !== false" (ngModelChange)="onMobileBottomNavToggle($event)" />
-              <span class="ms-2">إظهار شريط التنقل السفلي في الموبايل (Bottom Navbar)</span>
-            </label>
-          </div>
-        </details>
-
-        <!-- 3. FOOTER SETTINGS -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-layout-text-window text-primary me-2"></i> 3. إعدادات الفوتر (Footer) <small>اسم المتجر، اللوجو، العنوان والمواعيد</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في ما يظهر في تذييل الموقع (Footer): اسم المتجر، أبعاد اللوجو، العنوان، وساعات العمل.</p>
-          </div>
-          <div class="form-row mb-3">
-            <div class="form-group flex-1">
-              <label>عرض لوجو الفوتر (px — 0 تلقائي):</label>
-              <input class="form-control" type="number" min="0" max="320" step="1" [(ngModel)]="layoutOptions.footerLogoWidth" (ngModelChange)="onColorChange()" />
-            </div>
-            <div class="form-group flex-1">
-              <label>ارتفاع لوجو الفوتر (px — 0 تلقائي):</label>
-              <input class="form-control" type="number" min="0" max="160" step="1" [(ngModel)]="layoutOptions.footerLogoHeight" (ngModelChange)="onColorChange()" />
-            </div>
-            <div class="form-group flex-1">
-              <label>ساعات العمل (تظهر في الفوتر):</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.pickupWorkingHours" placeholder="مثال: يومياً من 8 ص حتى 11 م" />
-            </div>
-          </div>
-          <div class="form-row">
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.showFooterStoreName !== false" (ngModelChange)="layoutOptions.showFooterStoreName = $event; onColorChange()" />
-              <span class="ms-2">عرض اسم المتجر في الفوتر</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.showLocationInFooter" />
-              <span class="ms-2">عرض العنوان والموقع في الفوتر</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.showSocialMediaInFooter" />
-              <span class="ms-2">عرض أيقونات التواصل الاجتماعي في الفوتر</span>
-            </label>
-            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.showFooterSeoDescription === true" (ngModelChange)="layoutOptions.showFooterSeoDescription = $event; onColorChange()" />
-              <span class="ms-2">عرض وصف المتجر (SEO) في الفوتر</span>
-            </label>
-          </div>
-        </details>
-
-        <!-- 4. EXTENDED COLOR STUDIO -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-palette-fill text-primary me-2"></i> 4. استوديو الألوان الموسّع (Color Studio) <small>ألوان الهوية والهيدر والأزرار</small></summary>
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-palette-fill text-primary me-2"></i> استوديو الألوان الموسّع (Color Studio) <small>ألوان الهوية والهيدر والأزرار</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم كامل في لوحة الألوان عبر الموقع بالكامل. التغييرات تُطبق فورياً في المتجر.</p>
           </div>
@@ -1013,8 +1372,7 @@
 
         </details>
 
-        <!-- 4. TYPOGRAPHY & SHAPES -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-type text-primary me-2"></i> 5. الخطوط وتناسق الأحجام والظلال <small>{{ settings()!.fontFamily || 'Cairo' }}</small></summary>
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-type text-primary me-2"></i> الخطوط وتناسق الأحجام والظلال <small>{{ settings()!.fontFamily || 'Cairo' }}</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم في نوع الخط العربي، حجم الخط الأساسي، انحناءات البطاقات والأزرار والظلال.</p>
           </div>
@@ -1113,7 +1471,7 @@
           </div>
         </details>
 
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-bounding-box-circles text-primary me-2"></i> 6. حواف وزوايا واجهة المتجر <small>الشريطين وكارت المنتج والبحث</small></summary>
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-bounding-box-circles text-primary me-2"></i> حواف وزوايا واجهة المتجر <small>الشريطين وكارت المنتج والبحث</small></summary>
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><button type="button" class="btn btn-outline" (click)="restoreStorefrontShapes()">استعادة الشكل الافتراضي</button></div>
           <p class="text-muted mb-3">إعدادات مستقلة للشريطين وكارت المنتج والبحث. القيم بالبكسل؛ 999 تجعل البحث بشكل كبسولة. ألوانك وخطك وشعارك لا تتغير.</p>
           <div class="form-row">
@@ -1123,26 +1481,101 @@
             <div class="form-group flex-1"><label for="searchRadius">حواف مربع البحث</label><input id="searchRadius" type="number" min="0" max="999" class="form-control" [value]="parsePx(settings()!.searchBorderRadius, 999)" (input)="setRadius('searchBorderRadius', +$any($event.target).value)" /></div>
           </div>
         </details>
-
-}
-@if (activeTab() === 'branding') {
-        <!-- 7. ELEMENTS VISIBILITY & FLOATING ACTION BUTTON (FAB) -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-sliders2 text-primary me-2"></i> 7. التحكم في ظهور عناصر الواجهة والأزرار العائمة <small>المفضلة، واتساب العائم، شراء الآن</small></summary>
+          }
+          @case ('navigation') {
+        <details class="settings-card settings-disclosure" open><summary><i class="bi bi-window-dock text-primary me-2"></i> الهيدر والشريط السفلي <small>Navbar & Bottom Nav</small></summary>
           <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في إظهار أو إخفاء عناصر الصفحة الرئيسية والمفضلة وزر الواتساب العائم على الشاشة.</p>
+            <p class="section-desc">حدد كيف يظهر اسم المتجر واللوجو في شريط الهيدر العلوي، والتحكم في ظهور عناصر الواجهة.</p>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-bold mb-2">طريقة عرض الهوية في الهيدر:</label>
+            <div class="brand-mode-selector">
+              @for (bm of brandModes; track bm.id) {
+                <div
+                  class="brand-mode-card"
+                  [class.active]="(settings()!.navbarBrandMode || 'both') === bm.id"
+                  (click)="settings()!.navbarBrandMode = bm.id"
+                >
+                  <div class="mode-icon"><i class="bi {{ bm.icon }}"></i></div>
+                  <strong class="d-block mt-2">{{ bm.label }}</strong>
+                  <small class="text-muted d-block mt-1">{{ bm.desc }}</small>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.showNavbarTagline" />
+              <span class="ms-2">إظهار الشعار التعريفي (Tagline) تحت اسم المتجر في الهيدر</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.showWhatsAppInNavbar" />
+              <span class="ms-2">إظهار زر تواصل واتساب في الهيدر العلوي</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.showPhoneInNavbar" />
+              <span class="ms-2">إظهار زر الاتصال الهاتفي في الهيدر العلوي</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.showNavbarSearch === true" (ngModelChange)="onNavbarSearchToggle($event)" />
+              <span class="ms-2">إظهار أيقونة البحث المباشر في الهيدر العلوي (Navbar Live Search)</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.showMobileBottomNav !== false" (ngModelChange)="onMobileBottomNavToggle($event)" />
+              <span class="ms-2">إظهار شريط التنقل السفلي في الموبايل (Bottom Navbar)</span>
+            </label>
+          </div>
+        </details>
+
+        <details class="settings-card settings-disclosure">
+          <summary><i class="bi bi-layout-text-window text-primary me-2"></i> إعدادات الفوتر (Footer) <small>اسم المتجر، اللوجو، العنوان والمواعيد</small></summary>
+          <div class="section-title-wrap mb-3">
+            <p class="section-desc">تحكم في ما يظهر في تذييل الموقع (Footer): اسم المتجر، أبعاد اللوجو، العنوان، وساعات العمل.</p>
+          </div>
+          <div class="form-row mb-3">
+            <div class="form-group flex-1">
+              <label>عرض لوجو الفوتر (px — 0 تلقائي):</label>
+              <input class="form-control" type="number" min="0" max="320" step="1" [(ngModel)]="layoutOptions.footerLogoWidth" (ngModelChange)="onColorChange()" />
+            </div>
+            <div class="form-group flex-1">
+              <label>ارتفاع لوجو الفوتر (px — 0 تلقائي):</label>
+              <input class="form-control" type="number" min="0" max="160" step="1" [(ngModel)]="layoutOptions.footerLogoHeight" (ngModelChange)="onColorChange()" />
+            </div>
+            <div class="form-group flex-1">
+              <label>ساعات العمل (تظهر في الفوتر):</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.pickupWorkingHours" placeholder="مثال: يومياً من 8 ص حتى 11 م" />
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.showFooterStoreName !== false" (ngModelChange)="layoutOptions.showFooterStoreName = $event; onColorChange()" />
+              <span class="ms-2">عرض اسم المتجر في الفوتر</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.showLocationInFooter" />
+              <span class="ms-2">عرض العنوان والموقع في الفوتر</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [(ngModel)]="settings()!.showSocialMediaInFooter" />
+              <span class="ms-2">عرض أيقونات التواصل الاجتماعي في الفوتر</span>
+            </label>
+            <label class="checkbox-label flex-center flex-1 p-2 border rounded bg-light">
+              <input type="checkbox" [ngModel]="layoutOptions.showFooterSeoDescription === true" (ngModelChange)="layoutOptions.showFooterSeoDescription = $event; onColorChange()" />
+              <span class="ms-2">عرض وصف المتجر (SEO) في الفوتر</span>
+            </label>
+          </div>
+        </details>
+
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-sliders2 text-primary me-2"></i> الأزرار العائمة وعناصر الواجهة <small>واتساب، الاتصال، شراء الآن</small></summary>
+          <div class="section-title-wrap mb-3">
+            <p class="section-desc">تحكم في إظهار أو إخفاء عناصر الصفحة الرئيسية وزر الواتساب العائم على الشاشة.</p>
           </div>
 
 
 
           <div class="form-row mb-3">
-            <div class="feature-toggle-card flex-1 p-3 border rounded-3 bg-light">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <strong class="text-danger"><i class="bi bi-heart-fill me-1"></i> ميزة المفضلة (Wishlist)</strong>
-                <input type="checkbox" class="form-check-input fs-5" [(ngModel)]="settings()!.enableWishlist" />
-              </div>
-              <p class="small text-muted mb-0">عند التفعيل، يظهر زر القلب في تفاصيل الصنف ورابط المفضلة داخل القائمة الجانبية.</p>
-            </div>
-
             <div class="feature-toggle-card flex-1 p-3 border rounded-3 bg-light">
               <div class="d-flex align-items-center justify-content-between mb-2">
                 <strong class="text-success"><i class="bi bi-whatsapp me-1"></i> زر واتساب العائم (FAB)</strong>
@@ -1207,11 +1640,111 @@
           }
 
 </details>
-}
-@if (activeTab() === 'menu') {
-        <!-- IMAGE COMPRESSION & PERFORMANCE SETTINGS (MENU TAB) -->
+          }
+          @case ('menu') {
+        <details class="settings-card settings-disclosure" open>
+          <summary><i class="bi bi-window-stack text-primary me-2"></i> صفحة تفاصيل المنتج <small>{{ settings()?.productDetailViewMode === 'showcase' ? 'صفحة عرض حديثة' : settings()?.productDetailViewMode === 'page' ? 'صفحة مستقلة' : 'نافذة منبثقة Modal' }}</small></summary>
+          <!-- Product Details Display Mode -->
+          <div class="product-view-mode-card p-3 border rounded-3 bg-white mt-2 mb-2">
+            <div class="fw-bold text-dark mb-1">
+              <i class="bi bi-window-stack text-primary me-1"></i> طريقة فتح وعرض تفاصيل المنتج (Product Detail View Mode):
+            </div>
+            <p class="small text-muted mb-3">حدد كيف يتفاعل المتجر عند نقر العميل على أي منتج أو بطاقة صنف في المتجر والمفضلة:</p>
+            <div class="form-row">
+              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
+                [class.border-primary]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
+                [class.bg-light]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
+                (click)="setProductDetailViewMode('modal')">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="fw-bold"><i class="bi bi-phone-flip text-primary me-1"></i> نافذة سريعة منبثقة (موديل Modal)</span>
+                  <input type="radio" name="productDetailViewModeRadio" value="modal"
+                    [checked]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
+                    (change)="setProductDetailViewMode('modal')" />
+                </div>
+                <small class="text-muted d-block">تفتح تفاصيل الصنف فوراً بنافذة سفلية أنيقة وسريعة دون مغادرة الصفحة (المفضلة للموبايل وتصفح السوبرماركت السريع).</small>
+              </label>
+
+              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
+                [class.border-primary]="settings()?.productDetailViewMode === 'page'"
+                [class.bg-light]="settings()?.productDetailViewMode === 'page'"
+                (click)="setProductDetailViewMode('page')">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="fw-bold"><i class="bi bi-file-earmark-richtext text-success me-1"></i> صفحة مخصصة مستقلة (صفحة كاملة Page)</span>
+                  <input type="radio" name="productDetailViewModeRadio" value="page"
+                    [checked]="settings()?.productDetailViewMode === 'page'"
+                    (change)="setProductDetailViewMode('page')" />
+                </div>
+                <small class="text-muted d-block">ينتقل العميل إلى صفحة كاملة خاصة بالصنف برابط مخصص (/product/:id) ومثالية لمشاركة المنتجات عبر السوشيال ميديا والسيو.</small>
+              </label>
+
+              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
+                [class.border-primary]="settings()?.productDetailViewMode === 'showcase'"
+                [class.bg-light]="settings()?.productDetailViewMode === 'showcase'"
+                (click)="setProductDetailViewMode('showcase')">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="fw-bold"><i class="bi bi-phone text-danger me-1"></i> صفحة عرض حديثة (ثيم التطبيق Showcase)</span>
+                  <input type="radio" name="productDetailViewModeRadio" value="showcase"
+                    [checked]="settings()?.productDetailViewMode === 'showcase'"
+                    (change)="setProductDetailViewMode('showcase')" />
+                </div>
+                <small class="text-muted d-block">صفحة مستقلة (/product/:id) بتصميم عصري شبيه بالتطبيقات: صورة علوية كاملة مع بطاقة تفاصيل عائمة، مدة التحضير، وزر سلة ثابت.</small>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-card-image text-primary me-2"></i> كارت المنتج والأقسام والحركات <small>نمط الكارت وشارة الخصم والحركات</small></summary><div class="row g-3"><div class="col-md-3"><label class="form-group">طريقة ملاءمة صورة المنتج<select class="form-control" [(ngModel)]="layoutOptions.detailImageFit" (ngModelChange)="onColorChange()"><option value="contain">احتواء داخل الإطار (Contain)</option><option value="cover">ملء الإطار بالكامل (Cover)</option></select></label></div><div class="col-md-3"><label class="form-group">نسبة أبعاد صورة المنتج<select class="form-control" [(ngModel)]="layoutOptions.detailImageAspect" (ngModelChange)="onColorChange()"><option value="square">مربع (1:1)</option><option value="portrait">عمودي (3:4)</option><option value="landscape">عريض (4:3)</option><option value="auto">تلقائي (Auto)</option></select></label></div><div class="col-md-3"><label class="form-group">ارتفاع صورة صفحة المنتج بالبكسل (500 تلقائي)<input class="form-control" type="number" min="0" max="900" step="1" placeholder="500" [(ngModel)]="layoutOptions.productPageImageHeight" (ngModelChange)="onColorChange()"></label></div><div class="col-md-3"><label class="form-group">ارتفاع صورة نافذة المنتج (الموديل) بالبكسل (250 تلقائي)<input class="form-control" type="number" min="0" max="900" step="1" placeholder="250" [(ngModel)]="layoutOptions.modalImageHeight" (ngModelChange)="onColorChange()"></label></div></div>
+<div class="row g-3 mt-1"><div class="col-md-6"><label class="form-group">نمط وتصميم كارت المنتج (Card Style Preset)<select class="form-control" [(ngModel)]="layoutOptions.productCardStyle" (ngModelChange)="onColorChange()"><option value="modern">عصري بارز مع ظل ناعم (Modern Floating)</option><option value="bordered">محدد بإطار أنيق هادئ (Bordered Minimal)</option><option value="minimal">شفاف بسيط بدون حدود (Ultra Minimal)</option></select></label></div><div class="col-md-6"><label class="form-group">طريقة عرض شارة الخصم (Discount Badge)<select class="form-control" [(ngModel)]="layoutOptions.discountBadgeMode" (ngModelChange)="onColorChange()"><option value="percent">نسبة مئوية (مثال: خصم 20%)</option><option value="amount">مبلغ التوفير (مثال: وفر 50 ج.م)</option><option value="both">النسبة والمبلغ معاً</option></select></label></div></div>
+<div class="row g-3 mt-1">
+  <div class="col-md-3"><label class="form-group">اتجاه كارت المنتج<select class="form-control" [(ngModel)]="layoutOptions.cardLayout" (ngModelChange)="onColorChange()"><option value="vertical">رأسي (صورة فوق)</option><option value="horizontal">أفقي (صورة جنب التفاصيل)</option><option value="centered">في المنتصف مع زر عريض</option></select></label></div>
+  <div class="col-md-3"><label class="form-group">شكل الأقسام<select class="form-control" [(ngModel)]="layoutOptions.categoryStyle" (ngModelChange)="onColorChange()"><option value="default">كروت عادية</option><option value="circles">دوائر</option><option value="chips">أزرار صغيرة</option><option value="tiles">مربعات بإطار</option></select></label></div>
+  <div class="col-md-3"><label class="form-group">عناوين الأقسام<select class="form-control" [(ngModel)]="layoutOptions.headingAlign" (ngModelChange)="onColorChange()"><option value="default">في البداية</option><option value="center">في المنتصف</option></select></label></div>
+  <div class="col-md-3"><label class="form-group">أعمدة المنتجات على الكمبيوتر<select class="form-control" [(ngModel)]="layoutOptions.desktopColumns" (ngModelChange)="onColorChange()"><option [ngValue]="0">تلقائي</option><option [ngValue]="3">3</option><option [ngValue]="4">4</option><option [ngValue]="5">5</option></select></label></div>
+</div>
+<label class="form-group d-flex align-items-center gap-2 mt-3 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductPageAnimations !== false" (ngModelChange)="layoutOptions.enableProductPageAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن وحركات الدخول في صفحة المنتج (Entrance Animations)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductCardAnimations !== false" (ngModelChange)="layoutOptions.enableProductCardAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن تركيز وظهور صور المنتجات في الرئيسية وصفحة الأصناف (Card Image Focus Animation)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableHomeSectionAnimations !== false" (ngModelChange)="layoutOptions.enableHomeSectionAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن حركات ظهور أقسام الصفحة الرئيسية (Fade In Up: الظهور مع الطلوع من تحت)</span></label></details>
+
+        <app-store-layout-editor mode="cards" [layout]="layoutOptions" (layoutChange)="settings()!.storeLayout=$event"></app-store-layout-editor>
+
+        <details class="settings-card settings-disclosure"><summary><i class="bi bi-input-cursor-text text-primary me-2"></i> مسميات المنتجات والأقسام والبحث <small>Custom Labels</small></summary>
+          <div class="section-title-wrap mb-3">
+            <p class="section-desc">تخصيص كامل لمسميات الأقسام والصفحات والأزرار لتناسب علامتك ونوع نشاطك التجاري.</p>
+          </div>
+
+          <div class="form-row mb-3">
+            <div class="form-group flex-1">
+              <label>مسمى المنتج (مفرد):</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.labelProduct" placeholder="منتج / صنف / وجبة" />
+            </div>
+            <div class="form-group flex-1">
+              <label>مسمى المنتجات (جمع):</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.labelProducts" placeholder="منتجات / أصناف / قائمة الطعام" />
+            </div>
+            <div class="form-group flex-1">
+              <label>مسمى القسم:</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.labelCategory" placeholder="قسم / تصنيف" />
+            </div>
+            <div class="form-group flex-1">
+              <label>مسمى الأقسام (جمع):</label>
+              <input type="text" class="form-control" [(ngModel)]="settings()!.labelCategories" placeholder="أقسام / تصنيفات" />
+            </div>
+          </div>
+
+          <div class="form-row mb-3">
+            <div class="form-group flex-1">
+              <label>رسالة نتائج البحث الفارغة:</label>
+              <input type="text" class="form-control" [(ngModel)]="layoutOptions.emptySearchText" placeholder="لم نجد أصنافاً مطابقة لبحثك" />
+            </div>
+            @if (isEnglishEnabled) {
+              <div class="form-group flex-1">
+                <label>رسالة البحث الفارغة بالإنجليزية:</label>
+                <input type="text" class="form-control" dir="ltr" [(ngModel)]="layoutOptions.emptySearchTextEn" placeholder="No matching products found" />
+              </div>
+            }
+          </div>
+        </details>
+
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-file-earmark-zip text-primary me-2"></i> 1. ضغط صور المنتجات وتحسين سرعة وأداء المتجر <small>{{ layoutOptions.enableImageCompression !== false ? (layoutOptions.maxImageCompressionKb || 150) + ' KB' : 'معطل' }}</small></summary>
+          <summary><i class="bi bi-file-earmark-zip text-primary me-2"></i> ضغط الصور وسرعة المتجر <small>{{ layoutOptions.enableImageCompression !== false ? (layoutOptions.maxImageCompressionKb || 150) + ' KB' : 'معطل' }}</small></summary>
           <div class="section-title-wrap mb-3">
             <p class="section-desc">تحكم في تفعيل ضغط صور المنتجات التلقائي عند الرفع وتحديد الحجم الأقصى بالكيلوبايت (KB) لتسريع تحميل المتجر وتقليل استهلاك باقة الإنترنت للعملاء.</p>
           </div>
@@ -1275,388 +1808,22 @@
         </details>
 
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-window-stack text-primary me-2"></i> 2. طريقة فتح وعرض تفاصيل المنتج <small>{{ settings()?.productDetailViewMode === 'showcase' ? 'صفحة عرض حديثة' : settings()?.productDetailViewMode === 'page' ? 'صفحة مستقلة' : 'نافذة منبثقة Modal' }}</small></summary>
-          <!-- Product Details Display Mode -->
-          <div class="product-view-mode-card p-3 border rounded-3 bg-white mt-2 mb-2">
-            <div class="fw-bold text-dark mb-1">
-              <i class="bi bi-window-stack text-primary me-1"></i> طريقة فتح وعرض تفاصيل المنتج (Product Detail View Mode):
+            <summary><i class="bi bi-magic text-primary me-2"></i> تجهيز سريع حسب النشاط <small>ملابس أو سوبر ماركت</small></summary>
+            <p class="text-muted small mb-3">القالب يجهّز نوع النشاط وطريقة عرض المنتج والكروت للمراجعة قبل الحفظ.</p>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <button type="button" class="btn-outline" (click)="applyStorePreset('clothing')">قالب الملابس</button>
+              <button type="button" class="btn-outline" (click)="applyStorePreset('supermarket')">قالب السوبر ماركت</button>
             </div>
-            <p class="small text-muted mb-3">حدد كيف يتفاعل المتجر عند نقر العميل على أي منتج أو بطاقة صنف في المتجر والمفضلة:</p>
-            <div class="form-row">
-              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
-                [class.border-primary]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
-                [class.bg-light]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
-                (click)="setProductDetailViewMode('modal')">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="fw-bold"><i class="bi bi-phone-flip text-primary me-1"></i> نافذة سريعة منبثقة (موديل Modal)</span>
-                  <input type="radio" name="productDetailViewModeRadio" value="modal"
-                    [checked]="(settings()?.productDetailViewMode || 'modal') === 'modal'"
-                    (change)="setProductDetailViewMode('modal')" />
-                </div>
-                <small class="text-muted d-block">تفتح تفاصيل الصنف فوراً بنافذة سفلية أنيقة وسريعة دون مغادرة الصفحة (المفضلة للموبايل وتصفح السوبرماركت السريع).</small>
-              </label>
-
-              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
-                [class.border-primary]="settings()?.productDetailViewMode === 'page'"
-                [class.bg-light]="settings()?.productDetailViewMode === 'page'"
-                (click)="setProductDetailViewMode('page')">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="fw-bold"><i class="bi bi-file-earmark-richtext text-success me-1"></i> صفحة مخصصة مستقلة (صفحة كاملة Page)</span>
-                  <input type="radio" name="productDetailViewModeRadio" value="page"
-                    [checked]="settings()?.productDetailViewMode === 'page'"
-                    (change)="setProductDetailViewMode('page')" />
-                </div>
-                <small class="text-muted d-block">ينتقل العميل إلى صفحة كاملة خاصة بالصنف برابط مخصص (/product/:id) ومثالية لمشاركة المنتجات عبر السوشيال ميديا والسيو.</small>
-              </label>
-
-              <label class="radio-card flex-1 p-3 border rounded-3 cursor-pointer"
-                [class.border-primary]="settings()?.productDetailViewMode === 'showcase'"
-                [class.bg-light]="settings()?.productDetailViewMode === 'showcase'"
-                (click)="setProductDetailViewMode('showcase')">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                  <span class="fw-bold"><i class="bi bi-phone text-danger me-1"></i> صفحة عرض حديثة (ثيم التطبيق Showcase)</span>
-                  <input type="radio" name="productDetailViewModeRadio" value="showcase"
-                    [checked]="settings()?.productDetailViewMode === 'showcase'"
-                    (change)="setProductDetailViewMode('showcase')" />
-                </div>
-                <small class="text-muted d-block">صفحة مستقلة (/product/:id) بتصميم عصري شبيه بالتطبيقات: صورة علوية كاملة مع بطاقة تفاصيل عائمة، مدة التحضير، وزر سلة ثابت.</small>
-              </label>
-            </div>
-          </div>
-        </details>
-}
-@if (activeTab() === 'checkout') {
-        <!-- 1. DELIVERY & PICKUP OPTIONS -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-truck text-primary me-2"></i> 1. خيارات التسليم والاستلام <small>التوصيل، الاستلام من الفرع، والجدولة</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">تحكم في خيارات التسليم المتاحة للعميل وجدولة مواعيد التوصيل.</p>
-          </div>
-
-          <div class="compact-toggles-grid mb-3">
-            <label class="checkbox-label flex-center p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableDelivery" />
-              <span class="ms-2 fw-bold">التوصيل (Delivery)</span>
-            </label>
-            <label class="checkbox-label flex-center p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnablePickup" />
-              <span class="ms-2 fw-bold">الاستلام من الفرع (Pickup)</span>
-            </label>
-            <label class="checkbox-label flex-center p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.checkoutEnableScheduled" />
-              <span class="ms-2 fw-bold">جدولة المواعيد</span>
-            </label>
-          </div>
-
-          @if (settings()!.checkoutEnableDelivery) {
-            <div class="p-3 bg-light rounded-3 border mb-3">
-              <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-pin-map-fill text-primary me-1"></i> إعدادات تحديد الموقع عند التوصيل (GPS / الخريطة):</h6>
-              <div class="d-flex flex-column gap-2">
-                <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-white">
-                  <input type="checkbox" [ngModel]="layoutOptions.checkoutEnableLocation !== false" (ngModelChange)="layoutOptions.checkoutEnableLocation = $event; layoutOptions.checkoutRequireLocation = $event ? layoutOptions.checkoutRequireLocation : false" />
-                  <span class="fw-bold">تفعيل تحديد الموقع على الخريطة عند الطلب (موقعي الحالي / الخريطة)</span>
-                </label>
-                @if (layoutOptions.checkoutEnableLocation !== false) {
-                  <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-white">
-                    <input type="checkbox" [ngModel]="layoutOptions.checkoutRequireLocation === true" (ngModelChange)="layoutOptions.checkoutRequireLocation = $event" />
-                    <span class="fw-bold">جعل تحديد الموقع إجبارياً قبل تأكيد الطلب</span>
-                  </label>
-                }
-              </div>
-            </div>
+            <ol class="small text-muted mb-0">
+              <li>اضبط اسم المتجر من «بيانات المتجر» واللوجو من «الهوية والألوان».</li>
+              <li><a routerLink="../catalog" queryParamsHandling="preserve">جهّز المنتجات</a> مع الألوان والمقاسات للملابس، أو سعر القطعة والوزن للسوبر ماركت.</li>
+              <li><a routerLink="../delivery-zones" queryParamsHandling="preserve">اضبط تغطية الشحن والرسوم</a> ثم راجع طرق الاستلام والدفع.</li>
+            </ol>
+          </details>
           }
-
-          @if (!settings()!.checkoutEnableDelivery && !settings()!.checkoutEnablePickup) {
-            <div class="alert alert-info py-2 px-3 small mb-3">
-              <i class="bi bi-info-circle-fill me-1"></i> عند إيقاف التوصيل والاستلام من الفرع معاً، ستختفي خطوة التسليم والعنوان ورسوم التوصيل بالكامل من صفحة إتمام الطلب.
-            </div>
-          }
-
-          <!-- Pickup Options Details -->
-          @if (settings()!.checkoutEnablePickup) {
-            <div class="p-3 bg-light rounded-3 border mb-3">
-              <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-geo-alt-fill text-warning me-1"></i> بيانات فرع الاستلام (Pickup):</h6>
-              <div class="form-row">
-                <div class="form-group flex-1">
-                  <label>اسم فرع الاستلام:</label>
-                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupLocationLabel" placeholder="مثال: الفرع الرئيسي - شارع النصر" />
-                </div>
-                <div class="form-group flex-1">
-                  <label>عنوان فرع الاستلام:</label>
-                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupLocationAddress" placeholder="مثال: القاهرة - مدينة نصر - شارع النصر" />
-                </div>
-                <div class="form-group flex-1">
-                  <label>ساعات عمل الاستلام (نفس مواعيد الفوتر):</label>
-                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupWorkingHours" placeholder="مثال: يومياً من 8 ص حتى 11 م" />
-                </div>
-                <div class="form-group flex-1">
-                  <label>تعليمات وإرشادات الاستلام:</label>
-                  <input type="text" class="form-control" [(ngModel)]="settings()!.pickupInstructions" placeholder="مثال: يرجى إحضار رقم الطلب عند الاستلام" />
-                </div>
-              </div>
-            </div>
-          }
-        </details>
-
-        <!-- 2. PAYMENT GATEWAY (SEPARATE STANDALONE CARD) -->
-        <details class="settings-card settings-disclosure">
-          <summary>
-            <i class="bi bi-shield-check text-primary me-2"></i>
-            2. بوابات الدفع الإلكتروني ({{ settings()!.countryCode === 'SA' ? 'السعودية' : 'مصر' }})
-            <small>{{ activeGateway() ? 'مفعّلة: ' + activeGateway()!.providerCode : 'معطّلة' }}</small>
-          </summary>
-
-          @if (gatewayLoadError()) {
-            <div class="alert alert-warning py-2 px-3 mb-3 small d-flex align-items-center justify-content-between gap-2">
-              <span><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ gatewayLoadError() }}</span>
-              <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2" (click)="loadPaymentGateways()">تحديث</button>
-            </div>
-          }
-
-          <div class="gateway-selector-tabs" role="tablist" aria-label="اختيار بوابة الدفع">
-            @for (item of paymentGateways(); track item.providerCode) {
-              <button
-                type="button"
-                role="tab"
-                class="gateway-tab-btn"
-                [class.is-selected]="selectedGateway().providerCode === item.providerCode"
-                [class.is-enabled]="item.isEnabled"
-                [attr.aria-selected]="selectedGateway().providerCode === item.providerCode"
-                (click)="selectedGatewayCode.set(item.providerCode)">
-                <span class="gateway-tab-title">
-                  @if (item.isEnabled) {
-                    <span class="gateway-active-dot" title="مفعّلة حالياً"></span>
-                  }
-                  {{ item.providerCode }}
-                </span>
-                <span class="gateway-tab-status">
-                  @if (item.isEnabled) {
-                    مفعّلة
-                  } @else if (item.isConfigured) {
-                    جاهزة
-                  } @else {
-                    غير مفعّلة
-                  }
-                </span>
-              </button>
-            }
-          </div>
-
-          @if (selectedGateway(); as gw) {
-            @let draft = gatewayDrafts[gw.providerCode];
-            <div class="payment-subcard gateway-card">
-              <div class="payment-subcard-header">
-                <div>
-                  <strong class="text-dark">{{ gw.displayNameAr }}</strong>
-                  <small class="d-block text-muted">
-                    {{ gw.isConfigured ? (gw.mode === 'Live' ? 'فعلي (Live)' : 'تجريبي (Sandbox)') : 'أدخل بيانات البوابة واحفظها، ثم فعّل بوابة واحدة فقط للعملاء' }}
-                  </small>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                  <span class="badge" [class.bg-success]="gw.isConfigured" [class.bg-secondary]="!gw.isConfigured">
-                    {{ gw.isConfigured ? 'جاهزة' : 'غير مكتملة' }}
-                  </span>
-                  <label class="checkbox-label flex-center mb-0">
-                    <input type="checkbox" [checked]="gw.isEnabled" [disabled]="!gw.isConfigured" (change)="toggleGatewayEnabled(gw, $any($event.target).checked)" />
-                    <span class="ms-2 fw-bold">{{ gw.isEnabled ? 'مفعّلة للعملاء' : 'تفعيل البوابة' }}</span>
-                  </label>
-                </div>
-              </div>
-
-              @if (draft) {
-                <div class="payment-subcard-body">
-                  <div class="gateway-grid">
-                    <div class="form-group">
-                      <label class="form-label fw-bold small">وضع التشغيل:</label>
-                      <select class="form-control fw-bold" [ngModel]="draft.mode" (ngModelChange)="onGatewayModeChange(gw, $event)">
-                        <option value="Sandbox">تجريبي (Sandbox / Test)</option>
-                        <option value="Live">فعلي (Live)</option>
-                      </select>
-                    </div>
-                    <div class="form-group">
-                      <label class="form-label fw-bold small">
-                        {{ gw.providerCode === 'Fawry' ? 'Merchant Code:' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID:' : 'Public Key:') }}
-                      </label>
-                      <input type="text" dir="ltr" class="form-control" autocomplete="off" [(ngModel)]="draft.publicKey"
-                        [placeholder]="gw.providerCode === 'Paymob' ? 'egy_pk_test_...' : (gw.providerCode === 'Fawry' ? '1tSa6uxz2n...' : (gw.providerCode === 'Neoleap' ? 'Tranportal ID' : 'pk_test_...'))" />
-                    </div>
-                    <div class="form-group">
-                      <label class="form-label fw-bold small">
-                        {{ gw.providerCode === 'Fawry' ? 'Security Key:' : (gw.providerCode === 'Neoleap' ? 'Tranportal Password:' : 'Secret Key:') }}
-                        @if (gw.maskedSecretKey && draft.mode === gw.mode) { <small class="text-success" dir="ltr">({{ gw.maskedSecretKey }})</small> }
-                      </label>
-                      <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.secretKey"
-                        [placeholder]="(gw.maskedSecretKey && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : (gw.providerCode === 'Paymob' ? 'egy_sk_test_...' : (gw.providerCode === 'Tap' ? 'sk_test_...' : 'أدخل المفتاح السري'))" />
-                    </div>
-                    @if (gw.providerCode === 'Paymob') {
-                      <div class="form-group">
-                        <label class="form-label fw-bold small">HMAC Secret: @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
-                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'HMAC Secret'" />
-                      </div>
-                      <div class="form-group gateway-grid-full">
-                        <label class="form-label fw-bold small">Integration IDs:</label>
-                        <input type="text" dir="ltr" class="form-control" [(ngModel)]="draft.integrationIds" placeholder="مثال: 6091392" />
-                      </div>
-                    }
-                    @if (gw.providerCode === 'Neoleap') {
-                      <div class="form-group">
-                        <label class="form-label fw-bold small">Resource Key (مطلوب): @if (gw.hasHmacSecret && draft.mode === gw.mode) { <small class="text-success">(محفوظ ومشفر)</small> }</label>
-                        <input type="password" dir="ltr" class="form-control" autocomplete="new-password" [(ngModel)]="draft.hmacSecret" [placeholder]="(gw.hasHmacSecret && draft.mode === gw.mode) ? 'اتركه فارغاً للإبقاء على الحالي' : 'Terminal Resource Key'" />
-                      </div>
-                    }
-                  </div>
-
-                  @if (gw.isConfigured && draft.mode !== gw.mode) {
-                    <div class="alert alert-info py-2 px-3 mt-2 mb-0 small">
-                      <i class="bi bi-info-circle-fill me-1"></i>
-                      أنت تقوم بالتبديل من <strong>{{ gw.mode }}</strong> إلى <strong>{{ draft.mode }}</strong> — أدخل مفاتيح بيئة <strong>{{ draft.mode }}</strong> الجديدة ثم اضغط حفظ (سيتم مسح المفاتيح القديمة تلقائياً).
-                    </div>
-                  }
-
-                  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-3 pt-2 border-top">
-                    <small class="text-muted"><i class="bi bi-lock-fill text-success me-1"></i> تُحفظ مشفّرة، وتفعيل بوابة يعطّل الأخرى تلقائياً.</small>
-                    <div class="d-flex align-items-center gap-2">
-                      @if (gw.isConfigured || gw.publicKey || gw.maskedSecretKey || gw.hasHmacSecret) {
-                        <button type="button" class="btn btn-sm btn-outline-danger fw-bold px-3" (click)="deleteGatewayConfig(gw)" [disabled]="savingGateway()">
-                          <i class="bi bi-trash3 me-1"></i>
-                          حذف بيانات الربط
-                        </button>
-                      }
-                      <button type="button" class="btn btn-sm btn-primary fw-bold px-3" (click)="saveGatewayConfig(gw.providerCode)" [disabled]="savingGateway()">
-                        <i class="bi bi-floppy2-fill me-1"></i>
-                        {{ savingGateway() ? 'جاري الحفظ...' : 'حفظ بيانات ' + gw.providerCode }}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        </details>
-
-        <!-- 3. COD & MANUAL TRANSFER (VODAFONE CASH / INSTAPAY) -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-wallet2 text-primary me-2"></i> 3. الدفع عند الاستلام والتحويل اليدوي <small>COD، فودافون كاش، وإنستاباي</small></summary>
-
-          <div class="compact-toggles-grid mb-3">
-            <label class="checkbox-label flex-center p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableCOD" />
-              <span class="ms-2 fw-bold">الدفع عند الاستلام (COD)</span>
-            </label>
-            <label class="checkbox-label flex-center p-2 border rounded bg-light">
-              <input type="checkbox" [(ngModel)]="settings()!.paymentEnableWalletTransfer" />
-              <span class="ms-2 fw-bold">التحويل اليدوي (فودافون كاش / إنستاباي)</span>
-            </label>
-          </div>
-
-          @if (settings()!.paymentEnableWalletTransfer !== false) {
-            <div class="payment-subcard mb-3">
-              <div class="payment-subcard-body">
-                <div class="form-row">
-                  <div class="form-group flex-1">
-                    <label class="fw-bold small text-dark"><i class="bi bi-phone text-danger me-1"></i> رقم فودافون كاش:</label>
-                    <input type="text" class="form-control" [(ngModel)]="settings()!.vodafoneCashNumber" placeholder="01012345678" dir="ltr" />
-                  </div>
-                  <div class="form-group flex-1">
-                    <label class="fw-bold small text-dark"><i class="bi bi-send-check text-primary me-1"></i> حساب إنستاباي (InstaPay):</label>
-                    <input type="text" class="form-control" [(ngModel)]="settings()!.instaPayAccount" placeholder="username@instapay" dir="ltr" />
-                  </div>
-                </div>
-
-                <div class="form-group mt-2">
-                  <label for="online-payment-instructions" class="fw-bold small text-dark">تعليمات التحويل للعميل:</label>
-                  <textarea id="online-payment-instructions" class="form-control" rows="2" maxlength="1000" [(ngModel)]="settings()!.onlinePaymentInstructions" placeholder="مثال: برجاء التحويل وكتابة رقم المرسل في الملاحظات."></textarea>
-                </div>
-
-                <div class="mt-2 pt-2 border-top">
-                  <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-                    <span class="fw-bold small text-dark">طرق تحويل مخصصة:</span>
-                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="addCustomPaymentMethod()">
-                      <i class="bi bi-plus-lg me-1"></i> إضافة طريقة
-                    </button>
-                  </div>
-                  @for (pm of (layoutOptions.customPaymentMethods || []); track $index) {
-                    <div class="row g-2 align-items-center mb-2 p-2 bg-light rounded border">
-                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.name" placeholder="اسم الطريقة" /></div>
-                      <div class="col-md-3"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.nameEn" placeholder="Name EN" dir="ltr" /></div>
-                      <div class="col-md-4"><input type="text" class="form-control form-control-sm" [(ngModel)]="pm.number" placeholder="الرقم أو الحساب" dir="ltr" /></div>
-                      <div class="col-md-1 text-end"><button type="button" class="btn btn-sm btn-outline-danger" (click)="removeCustomPaymentMethod($index)" title="حذف"><i class="bi bi-trash"></i></button></div>
-                    </div>
-                  }
-                </div>
-              </div>
-            </div>
-          }
-
-          <!-- Checkout Page Custom Titles & Button -->
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label>عنوان صفحة الـ Checkout:</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.checkoutPageTitle" placeholder="إتمام الطلب" />
-            </div>
-            <div class="form-group flex-1">
-              <label>الوصف الفرعي لصفحة الـ Checkout:</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.checkoutPageSubtitle" placeholder="أدخل بيانات التوصيل لتأكيد الطلب" />
-            </div>
-            <div class="form-group flex-1">
-              <label>نص زر تأكيد الطلب:</label>
-              <input type="text" class="form-control fw-bold" [(ngModel)]="settings()!.checkoutSubmitBtnText" placeholder="تأكيد الطلب" />
-            </div>
-          </div>
-        </details>
-}
-@if (activeTab() === 'menu') {
-<details class="settings-card settings-disclosure"><summary><i class="bi bi-card-image text-primary me-2"></i> 3. تصميم الكروت ونافذة تفاصيل المنتج والأنيميشن <small>نمط الكارت وشارة الخصم والحركات</small></summary><div class="row g-3"><div class="col-md-3"><label class="form-group">طريقة ملاءمة صورة المنتج<select class="form-control" [(ngModel)]="layoutOptions.detailImageFit" (ngModelChange)="onColorChange()"><option value="contain">احتواء داخل الإطار (Contain)</option><option value="cover">ملء الإطار بالكامل (Cover)</option></select></label></div><div class="col-md-3"><label class="form-group">نسبة أبعاد صورة المنتج<select class="form-control" [(ngModel)]="layoutOptions.detailImageAspect" (ngModelChange)="onColorChange()"><option value="square">مربع (1:1)</option><option value="portrait">عمودي (3:4)</option><option value="landscape">عريض (4:3)</option><option value="auto">تلقائي (Auto)</option></select></label></div><div class="col-md-3"><label class="form-group">ارتفاع صورة صفحة المنتج بالبكسل (500 تلقائي)<input class="form-control" type="number" min="0" max="900" step="1" placeholder="500" [(ngModel)]="layoutOptions.productPageImageHeight" (ngModelChange)="onColorChange()"></label></div><div class="col-md-3"><label class="form-group">ارتفاع صورة نافذة المنتج (الموديل) بالبكسل (250 تلقائي)<input class="form-control" type="number" min="0" max="900" step="1" placeholder="250" [(ngModel)]="layoutOptions.modalImageHeight" (ngModelChange)="onColorChange()"></label></div></div>
-<div class="row g-3 mt-1"><div class="col-md-6"><label class="form-group">نمط وتصميم كارت المنتج (Card Style Preset)<select class="form-control" [(ngModel)]="layoutOptions.productCardStyle" (ngModelChange)="onColorChange()"><option value="modern">عصري بارز مع ظل ناعم (Modern Floating)</option><option value="bordered">محدد بإطار أنيق هادئ (Bordered Minimal)</option><option value="minimal">شفاف بسيط بدون حدود (Ultra Minimal)</option></select></label></div><div class="col-md-6"><label class="form-group">طريقة عرض شارة الخصم (Discount Badge)<select class="form-control" [(ngModel)]="layoutOptions.discountBadgeMode" (ngModelChange)="onColorChange()"><option value="percent">نسبة مئوية (مثال: خصم 20%)</option><option value="amount">مبلغ التوفير (مثال: وفر 50 ج.م)</option><option value="both">النسبة والمبلغ معاً</option></select></label></div></div>
-<div class="row g-3 mt-1">
-  <div class="col-md-3"><label class="form-group">اتجاه كارت المنتج<select class="form-control" [(ngModel)]="layoutOptions.cardLayout" (ngModelChange)="onColorChange()"><option value="vertical">رأسي (صورة فوق)</option><option value="horizontal">أفقي (صورة جنب التفاصيل)</option><option value="centered">في المنتصف مع زر عريض</option></select></label></div>
-  <div class="col-md-3"><label class="form-group">شكل الأقسام<select class="form-control" [(ngModel)]="layoutOptions.categoryStyle" (ngModelChange)="onColorChange()"><option value="default">كروت عادية</option><option value="circles">دوائر</option><option value="chips">أزرار صغيرة</option><option value="tiles">مربعات بإطار</option></select></label></div>
-  <div class="col-md-3"><label class="form-group">عناوين الأقسام<select class="form-control" [(ngModel)]="layoutOptions.headingAlign" (ngModelChange)="onColorChange()"><option value="default">في البداية</option><option value="center">في المنتصف</option></select></label></div>
-  <div class="col-md-3"><label class="form-group">أعمدة المنتجات على الكمبيوتر<select class="form-control" [(ngModel)]="layoutOptions.desktopColumns" (ngModelChange)="onColorChange()"><option [ngValue]="0">تلقائي</option><option [ngValue]="3">3</option><option [ngValue]="4">4</option><option [ngValue]="5">5</option></select></label></div>
-</div>
-<label class="form-group d-flex align-items-center gap-2 mt-3 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductPageAnimations !== false" (ngModelChange)="layoutOptions.enableProductPageAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن وحركات الدخول في صفحة المنتج (Entrance Animations)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableProductCardAnimations !== false" (ngModelChange)="layoutOptions.enableProductCardAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن تركيز وظهور صور المنتجات في الرئيسية وصفحة الأصناف (Card Image Focus Animation)</span></label><label class="form-group d-flex align-items-center gap-2 mt-2 cursor-pointer"><input type="checkbox" [ngModel]="layoutOptions.enableHomeSectionAnimations !== false" (ngModelChange)="layoutOptions.enableHomeSectionAnimations=$event; onColorChange()"><span class="fw-bold">تفعيل أنيميشن حركات ظهور أقسام الصفحة الرئيسية (Fade In Up: الظهور مع الطلوع من تحت)</span></label></details>
-        <app-store-layout-editor mode="cards" [layout]="layoutOptions" (layoutChange)="settings()!.storeLayout=$event"></app-store-layout-editor>
-        <!-- 4. CUSTOM LABELS -->
-        <details class="settings-card settings-disclosure"><summary><i class="bi bi-input-cursor-text text-primary me-2"></i> 4. تخصيص مسميات المنتجات والأقسام والبحث <small>Custom Labels</small></summary>
-          <div class="section-title-wrap mb-3">
-            <p class="section-desc">تخصيص كامل لمسميات الأقسام والصفحات والأزرار لتناسب علامتك ونوع نشاطك التجاري.</p>
-          </div>
-
-          <div class="form-row mb-3">
-            <div class="form-group flex-1">
-              <label>مسمى المنتج (مفرد):</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.labelProduct" placeholder="منتج / صنف / وجبة" />
-            </div>
-            <div class="form-group flex-1">
-              <label>مسمى المنتجات (جمع):</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.labelProducts" placeholder="منتجات / أصناف / قائمة الطعام" />
-            </div>
-            <div class="form-group flex-1">
-              <label>مسمى القسم:</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.labelCategory" placeholder="قسم / تصنيف" />
-            </div>
-            <div class="form-group flex-1">
-              <label>مسمى الأقسام (جمع):</label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.labelCategories" placeholder="أقسام / تصنيفات" />
-            </div>
-          </div>
-
-          <div class="form-row mb-3">
-            <div class="form-group flex-1">
-              <label>رسالة نتائج البحث الفارغة:</label>
-              <input type="text" class="form-control" [(ngModel)]="layoutOptions.emptySearchText" placeholder="لم نجد أصنافاً مطابقة لبحثك" />
-            </div>
-            @if (isEnglishEnabled) {
-              <div class="form-group flex-1">
-                <label>رسالة البحث الفارغة بالإنجليزية:</label>
-                <input type="text" class="form-control" dir="ltr" [(ngModel)]="layoutOptions.emptySearchTextEn" placeholder="No matching products found" />
-              </div>
-            }
-          </div>
-        </details>
-}
-@if (activeTab() === 'cart') {
-<details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-bag-check text-primary me-2"></i> 1. عرض ومسميات السلة والمفضلة <small>{{ settings()!.labelCart || 'السلة' }}</small></summary>
+          @case ('cart') {
+        <details class="settings-card settings-disclosure" open>
+  <summary><i class="bi bi-bag-check text-primary me-2"></i> السلة <small>{{ settings()!.labelCart || 'السلة' }}</small></summary>
   <div class="row g-3 mb-3">
     <div class="col-md-6">
       <label class="form-group">مسمى السلة<input class="form-control" [(ngModel)]="settings()!.labelCart"></label>
@@ -1675,6 +1842,20 @@
       </div>
     }
   </div>
+</details>
+
+        <details class="settings-card settings-disclosure">
+  <summary><i class="bi bi-heart text-danger me-2"></i> المفضلة <small>{{ settings()!.enableWishlist ? (settings()!.labelWishlist || 'المفضلة') : 'معطلة' }}</small></summary>
+  <div class="form-row mb-3">
+    <div class="feature-toggle-card flex-1 p-3 border rounded-3 bg-light">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <strong class="text-danger"><i class="bi bi-heart-fill me-1"></i> ميزة المفضلة (Wishlist)</strong>
+        <input type="checkbox" class="form-check-input fs-5" [(ngModel)]="settings()!.enableWishlist" />
+      </div>
+      <p class="small text-muted mb-0">عند التفعيل، يظهر زر القلب في تفاصيل الصنف ورابط المفضلة داخل القائمة الجانبية.</p>
+    </div>
+  </div>
+  <label class="form-group">مسمى المفضلة في القوائم والواجهة<input class="form-control" [(ngModel)]="settings()!.labelWishlist" placeholder="المفضلة"></label>
   <div class="row g-3">
     <div class="col-md-6">
       <label class="form-group">رسالة المفضلة الفارغة (عربي)<input class="form-control" [(ngModel)]="layoutOptions.emptyWishlistText" placeholder="قائمة المفضلة فارغة حالياً"></label>
@@ -1686,221 +1867,15 @@
     }
   </div>
 </details>
-}
-@if (activeTab() === 'checkout') {
-<details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-tags text-primary me-2"></i> 4. مسميات خيارات التسليم (التوصيل والاستلام) <small>تخصيص النصوص</small></summary>
-  <div class="form-row">
-    <label class="form-group flex-1">مسمى التوصيل<input class="form-control" [(ngModel)]="settings()!.labelDelivery" placeholder="توصيل للعنوان"></label>
-    <label class="form-group flex-1">مسمى الاستلام<input class="form-control" [(ngModel)]="settings()!.labelPickup" placeholder="استلام من الفرع"></label>
-  </div>
-</details>
+          }
+        }
 
-<details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-percent text-success me-2"></i> 5. ضريبة القيمة المضافة والزكاة (VAT / ZATCA) <small>{{ settings()!.taxEnabled ? ((settings()!.taxRate || 0) + '%') : 'معطلة' }}</small></summary>
-  <div class="form-row" style="margin-bottom:10px">
-    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
-      <input type="checkbox" [(ngModel)]="settings()!.taxEnabled" />
-      <span>تفعيل ضريبة القيمة المضافة</span>
-    </label>
-    <label class="form-group" style="display:flex;align-items:center;gap:8px;cursor:pointer">
-      <input type="checkbox" [(ngModel)]="settings()!.pricesIncludeTax" [disabled]="!settings()!.taxEnabled" />
-      <span>الأسعار شاملة الضريبة</span>
-    </label>
-  </div>
-  @if (settings()!.taxEnabled) {
-    <div class="form-row">
-      <label class="form-group flex-1">نسبة الضريبة (%) — مثل 15 للسعودية أو 14 لمصر
-        <input type="number" class="form-control" min="0" max="100" step="0.5" [(ngModel)]="settings()!.taxRate" placeholder="15" />
-      </label>
-      <label class="form-group flex-1">الرقم الضريبي (15 رقم للزكاة والضريبة)
-        <input type="text" dir="ltr" class="form-control" maxlength="40" [(ngModel)]="settings()!.vatRegistrationNumber" placeholder="300000000000003" />
-      </label>
-    </div>
-    <small class="text-muted">عند تفعيل الضريبة وإدخال الرقم الضريبي، يتم تلقائياً طباعة فاتورة ضريبية مبسطة مع رمز QR متوافق مع المرحلة الأولى لهيئة الزكاة والضريبة والجمارك (ZATCA).</small>
-  }
-</details>
-}
-@if (activeTab() === 'branding') {
-<details class="settings-card settings-disclosure">
-  <summary><i class="bi bi-heart text-danger me-2"></i> 8. مسمى قائمة المفضلة <small>{{ settings()!.labelWishlist || 'المفضلة' }}</small></summary>
-  <label class="form-group">مسمى المفضلة في القوائم والواجهة<input class="form-control" [(ngModel)]="settings()!.labelWishlist" placeholder="المفضلة"></label>
-</details>
-}
-@if (activeTab() === 'branding' || activeTab() === 'menu' || activeTab() === 'cart') {
-        <!-- Unified Save Button for Branding & UI -->
-        <div class="tab-save-footer mt-3 flex-between">
-          <div class="save-hint text-muted small">
-            <i class="bi bi-info-circle me-1"></i> عاين التغييرات، ثم اضغط حفظ لتطبيقها على المتجر.
-          </div>
-          <button class="btn-primary" (click)="saveSettings('branding')" [disabled]="isSaving() || isUploading()">
-            @if (isSaving()) {
-              <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
-            } @else {
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ الإعدادات
-            }
-          </button>
-        </div>
-}
-      </div>
-    }
-
-    <!-- TAB 3: Account & Operating Policies (merged into checkout tab) -->
-    @if (activeTab() === 'checkout') {
-      <div class="tab-content animate-fade-in">
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-person-lines-fill text-primary me-2"></i> 5. إعدادات صفحة الحساب وطلباتي <small>{{ layoutOptions.showOrdersPage !== false ? 'ظاهرة للعملاء' : 'مخفية' }}</small></summary>
-            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light"><input type="checkbox" [ngModel]="layoutOptions.showOrdersPage !== false" (ngModelChange)="layoutOptions.showOrdersPage=$event"> <span>إظهار صفحة طلباتي وحساب العميل في قوائم المتجر</span></label>
-            <p class="text-muted small mb-0 mt-2">عند إيقافها يُخفى رابط «حسابي وطلباتي» وأيقونة الحساب من الهيدر والقوائم، وتظل روابط تتبع الطلبات التي يفتحها العميل مباشرة متاحة.</p>
-          </details>
-
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-whatsapp text-success me-2"></i> 6. تأكيد رقم الهاتف بكود واتساب (WhatsApp OTP) <small>{{ layoutOptions.requireWhatsAppOtp === true ? 'مفعّل' : 'غير مفعّل' }}</small></summary>
-            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.requireWhatsAppOtp === true" (ngModelChange)="layoutOptions.requireWhatsAppOtp = $event" />
-              <span>تفعيل إرسال كود تأكيد رقم الهاتف عبر واتساب عند تسجيل الدخول</span>
-            </label>
-            <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small d-flex align-items-start gap-2">
-              <i class="bi bi-exclamation-triangle-fill mt-1"></i>
-              <div>
-                <strong>ملاحظة هامة:</strong> يجب مراجعة <a routerLink="../whatsapp" queryParamsHandling="preserve" class="fw-bold text-decoration-underline">إعدادات بوابة الواتساب</a> لربط رقم المتجر والتأكد من اتصال البوابة قبل تفعيل هذه الميزة. عند إيقافها يدخل العميل برقم هاتفه مباشرة بدون إرسال كود.
-              </div>
-            </div>
-          </details>
-
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-person-check text-primary me-2"></i> 7. السماح بالطلب كضيف بدون تسجيل دخول <small>{{ layoutOptions.guestCheckout !== false ? 'الطلب كضيف متاح' : 'يتطلب تسجيل دخول' }}</small></summary>
-            <label class="checkbox-label d-flex align-items-center gap-2 p-2 border rounded bg-light">
-              <input type="checkbox" [ngModel]="layoutOptions.guestCheckout !== false" (ngModelChange)="layoutOptions.guestCheckout=$event" [disabled]="!settings()!.isOrdersOpen">
-              <span>السماح بالطلب كضيف بدون تسجيل دخول</span>
-            </label>
-            <p class="text-muted small mb-0 mt-2">عند السماح للضيف، يمكن إتمام الطلب دون إنشاء حساب. بيانات الطلب تظل قابلة للمتابعة من رابط الطلب.</p>
-          </details>
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-shield-check text-primary me-2"></i> 8. سياسات العمل واستقبال الطلبات والحد الأدنى <small>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح' : 'المتجر مغلق مؤقتاً' }}</small></summary>
-
-            <div class="form-group mb-4">
-              <div class="store-status-toggle-box p-3 rounded d-flex align-items-center justify-content-between">
-                <div>
-                  <strong class="d-block mb-1">حالة استقبال الطلبات أونلاين:</strong>
-                  <small class="text-muted">عند الإيقاف، لن يتمكن العملاء من إرسال طلبات جديدة وسيظهر لهم رسالة التوقف المؤقت.</small>
-                </div>
-                <button
-                  type="button"
-                  class="badge-toggle"
-                  [class.available]="settings()!.isOrdersOpen"
-                  [class.unavailable]="!settings()!.isOrdersOpen"
-                  (click)="settings()!.isOrdersOpen = !settings()!.isOrdersOpen"
-                >
-                  <i class="bi" [class.bi-check-circle-fill]="settings()!.isOrdersOpen" [class.bi-x-circle-fill]="!settings()!.isOrdersOpen"></i>
-                  <span>{{ settings()!.isOrdersOpen ? 'المتجر مفتوح لاستقبال الطلبات' : 'المتجر مغلق حالياً' }}</span>
-                </button>
-              </div>
-            </div>
-
-            @if (!settings()!.isOrdersOpen) {
-              <div class="form-group animate-fade-in">
-                <label for="setPauseMsg">رسالة التوقف المؤقت للعملاء:</label>
-                <input
-                  id="setPauseMsg"
-                  type="text"
-                  class="form-control"
-                  placeholder="مثال: نعتذر، نستقبل الطلبات يومياً من 11 صباحاً حتى 11 مساءً."
-                  [(ngModel)]="settings()!.pauseMessage"
-                />
-              </div>
-            }
-
-            <div class="form-row">
-              <div class="form-group flex-1">
-                <label for="setMinOrd">الحد الأدنى لقيمة الطلب ({{ settings()!.currencySymbol || 'ج.م' }}) *</label>
-                <div class="input-with-unit">
-                  <input id="setMinOrd" type="number" class="form-control" [(ngModel)]="settings()!.minimumOrderAmount" />
-                  <span class="unit-text">{{ settings()!.currencySymbol || 'ج.م' }}</span>
-                </div>
-                <small class="text-muted">أقل قيمة طلب يُسمح للعميل بإرسالها للمتجر.</small>
-              </div>
-
-              <div class="form-group flex-1">
-                <label for="setDefFee">رسوم التوصيل والخدمة الافتراضية ({{ settings()!.currencySymbol || 'ج.م' }}) *</label>
-                <div class="input-with-unit">
-                  <input id="setDefFee" type="number" class="form-control" [(ngModel)]="settings()!.defaultDeliveryFee" />
-                  <span class="unit-text">{{ settings()!.currencySymbol || 'ج.م' }}</span>
-                </div>
-                <small class="text-muted">تُطبق للمناطق التي لم يُحدد لها رسوم خاصة.</small>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group flex-1">
-                <label for="setDiscl">نص إقرار وضمان الجودة وسياسة المتجر (بالعربية):</label>
-                <textarea
-                  id="setDiscl"
-                  class="form-control"
-                  rows="2"
-                  placeholder="جميع المنتجات أصلية وتخضع لأعلى معايير الجودة والسلامة..."
-                  [(ngModel)]="settings()!.estimatedWeightDisclaimer"
-                ></textarea>
-                <small class="text-muted">يظهر للعملاء في السلة وصفحة الدفع (بالعربية).</small>
-              </div>
-              @if (isEnglishEnabled) {
-                <div class="form-group flex-1">
-                  <label for="setDisclEn">Quality & Store Policy Notice (English):</label>
-                  <textarea
-                    id="setDisclEn"
-                    dir="ltr"
-                    class="form-control"
-                    rows="2"
-                    placeholder="All items meet strict quality & safety standards..."
-                    [(ngModel)]="layoutOptions.estimatedWeightDisclaimerEn"
-                  ></textarea>
-                  <small class="text-muted">Shown to customers on cart & checkout (English).</small>
-                </div>
-              }
-            </div>
-          </details>
-
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-hash text-primary me-2"></i> 9. نظام ترقيم الطلبات وبداية التسلسل <small>تخصيص أرقام الفواتير</small></summary>
-            <div class="form-row">
-              <label class="form-group flex-1">طريقة ترقيم الطلبات
-                <select class="form-control" [ngModel]="layoutOptions.orderNumberMode ?? null" (ngModelChange)="layoutOptions.orderNumberMode = $event">
-                  <option [ngValue]="null">الترقيم اليومي الحالي</option>
-                  <option value="random">رمز عشوائي (حروف وأرقام)</option>
-                  <option value="continuous">تسلسل مستمر</option>
-                  <option value="daily">تسلسل يومي</option>
-                  <option value="weekly">تسلسل أسبوعي</option>
-                  <option value="monthly">تسلسل شهري</option>
-                </select>
-              </label>
-              @if (layoutOptions.orderNumberMode && layoutOptions.orderNumberMode !== 'random') {
-                <label class="form-group flex-1">بداية التسلسل<input class="form-control" type="number" min="1" max="999999999" step="1" [ngModel]="layoutOptions.orderNumberStart ?? 400" (ngModelChange)="layoutOptions.orderNumberStart = $event ?? 400"></label>
-              }
-            </div>
-            <p class="text-muted small mb-0 mt-2">الترقيم الدوري يضيف تاريخ الفترة إلى الرقم. يبدأ الأسبوع يوم الاثنين. يسري الإعداد على الطلبات الجديدة.</p>
-          </details>
-
-          <details class="settings-card settings-disclosure">
-            <summary><i class="bi bi-magic text-primary me-2"></i> 10. قوالب الإعداد السريع حسب النشاط <small>ملابس أو سوبر ماركت</small></summary>
-            <p class="text-muted small mb-3">القالب يجهّز نوع النشاط وطريقة عرض المنتج والكروت للمراجعة قبل الحفظ.</p>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <button type="button" class="btn-outline" (click)="applyStorePreset('clothing')">قالب الملابس</button>
-              <button type="button" class="btn-outline" (click)="applyStorePreset('supermarket')">قالب السوبر ماركت</button>
-            </div>
-            <ol class="small text-muted mb-0">
-              <li>اضبط اسم المتجر واللوجو من «الهوية والتصميم».</li>
-              <li><a routerLink="../catalog" queryParamsHandling="preserve">جهّز المنتجات</a> مع الألوان والمقاسات للملابس، أو سعر القطعة والوزن للسوبر ماركت.</li>
-              <li><a routerLink="../delivery-zones" queryParamsHandling="preserve">اضبط تغطية الشحن والرسوم</a> ثم راجع طرق الاستلام والدفع.</li>
-            </ol>
-          </details>
-
-        <!-- Separate Save Button for Policies / Cart / Checkout / Account -->
-        <div class="tab-save-footer mt-3 flex-between">
+                <div class="tab-save-footer mt-3 flex-between">
           <div class="save-hint text-muted small">
             <i class="bi bi-check-circle-fill text-success me-1"></i>
             اضغط حفظ لتطبيق الإعدادات على المتجر فوراً.
           </div>
-          <button class="btn-primary" (click)="saveSettings('policies')" [disabled]="isSaving() || isUploading()">
+          <button class="btn-primary" (click)="saveSettings(activeTab())" [disabled]="isSaving() || isUploading()">
             @if (isSaving()) {
               <i class="bi bi-hourglass-split me-1"></i> جاري الحفظ...
             } @else {
@@ -1914,8 +1889,8 @@
     @if (activeTab() === 'domain') {
       <div class="tab-content animate-fade-in">
         <!-- 1. Dual Active Links Card -->
-        <details class="settings-card settings-disclosure domain-settings">
-          <summary><i class="bi bi-link-45deg text-primary me-2"></i> 1. روابط المتجر الفعّالة وحالة الاتصال <small>{{ customDomain() || defaultStoreUrl }}</small></summary>
+        <details class="settings-card settings-disclosure domain-settings" open>
+          <summary><i class="bi bi-link-45deg text-primary me-2"></i> روابط المتجر الفعّالة وحالة الاتصال <small>{{ customDomain() || defaultStoreUrl }}</small></summary>
           <p class="text-muted small mb-3">
             يعمل الدومين المخصص ورابط مي كارت الأساسي معاً في نفس الوقت بتزامن كامل ودون أي تعارض.
           </p>
@@ -1997,7 +1972,7 @@
 
         <!-- 2. Dynamic Hostinger DNS Records Card -->
         <details class="settings-card settings-disclosure domain-settings">
-          <summary><i class="bi bi-globe2 text-primary me-2"></i> 2. ربط الدومين المخصص وسجلات DNS (Hostinger) <small>إعداد سجلات A Record</small></summary>
+          <summary><i class="bi bi-globe2 text-primary me-2"></i> ربط الدومين المخصص وسجلات DNS (Hostinger) <small>إعداد سجلات A Record</small></summary>
           <div class="hostinger-records-card">
             <div class="records-card-header">
               <h4>
@@ -2145,7 +2120,7 @@
         <!-- 1. SEO Search Results Preview & Meta -->
         <details class="settings-card settings-disclosure seo-settings" open>
           <summary>
-            <i class="bi bi-search text-primary me-2"></i> 1. إعدادات السيو والظهور في بحث Google
+            <i class="bi bi-search text-primary me-2"></i> شكل المتجر في نتائج جوجل
             <small>معاينة عنوان ووصف المتجر في محركات البحث</small>
           </summary>
 
@@ -2191,7 +2166,7 @@
               <textarea class="form-control" rows="4" [(ngModel)]="settings()!.seoDescription" 
                 placeholder="اكتب نبذة غنية وموجزة عن نشاطك والخدمات والمنتجات ومناطق التوصيل لمساعدة محركات البحث في فهرستك..."></textarea>
               <div class="form-text text-muted small">
-                هذا الوصف مخصص لمحركات البحث (جوجل وواتساب ومواقع التواصل) لمساعدتك في الأرشفة، ويمكن التحكم في إظهاره بأسفل الفوتر من تبويب «الهوية والتصميم ← إعدادات الفوتر».
+                هذا الوصف مخصص لمحركات البحث (جوجل وواتساب ومواقع التواصل) لمساعدتك في الأرشفة، ويمكن التحكم في إظهاره بأسفل الفوتر من «الهيدر والفوتر».
               </div>
             </div>
 
@@ -2210,8 +2185,8 @@
         <!-- 2. Webmaster & Analytics Integration -->
         <details class="settings-card settings-disclosure seo-tools mt-3">
           <summary>
-            <i class="bi bi-tools text-primary me-2"></i> 2. أدوات التحقق والقياس (Google Search Console & Analytics)
-            <small>إثبات ملكية المتجر في جوجل وتتبع الزوار</small>
+            <i class="bi bi-tools text-primary me-2"></i> إثبات الملكية والفهرسة (Google Search Console)
+            <small>كود جوجل وخريطة الموقع</small>
           </summary>
 
           <div class="card-body">
@@ -2224,18 +2199,6 @@
                 placeholder="مثال: google-site-verification=abc123xyz456...">
               <div class="form-text text-muted small">
                 احصل على هذا الكود من Google Search Console وألصقه هنا لإثبات ملكيتك للمتجر وأرشفته رسمياً في جوجل.
-              </div>
-            </div>
-
-            <!-- Google Analytics 4 -->
-            <div class="form-group mb-3">
-              <label class="form-label fw-bold">
-                <i class="bi bi-graph-up text-primary me-1"></i> معرف تتبع Google Analytics 4 (GA4 ID)
-              </label>
-              <input type="text" class="form-control" [(ngModel)]="settings()!.googleAnalyticsId" 
-                placeholder="مثال: G-XXXXXXXXXX">
-              <div class="form-text text-muted small">
-                معرف تتبع إحصائيات جوجل لمعرفة عدد الزيارات والصفحات الأكثر زيارة والمبيعات.
               </div>
             </div>
 
@@ -2271,8 +2234,8 @@
     @if (activeTab() === 'info') {
       <div class="tab-content animate-fade-in">
         <!-- 1. Basic Institution Info -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-shop text-primary me-2"></i> 1. بيانات المؤسسة الأساسية <small>{{ settings()!.restaurantName || 'اسم المتجر ووصفه' }}</small></summary>
+        <details class="settings-card settings-disclosure" open>
+          <summary><i class="bi bi-shop text-primary me-2"></i> بيانات المؤسسة الأساسية <small>{{ settings()!.restaurantName || 'اسم المتجر ووصفه' }}</small></summary>
 
           <div class="form-row">
             <div class="form-group flex-1">
@@ -2316,7 +2279,7 @@
 
         <!-- 2. Contact & Address -->
         <details class="settings-card contact-settings-card settings-disclosure">
-          <summary><i class="bi bi-telephone-inbound text-primary me-2"></i> 2. وسائل الاتصال والعنوان <small>الهاتف، واتساب، المدينة والعنوان</small></summary>
+          <summary><i class="bi bi-telephone-inbound text-primary me-2"></i> وسائل الاتصال والعنوان <small>الهاتف، واتساب، المدينة والعنوان</small></summary>
 
           <div class="form-row">
             <div class="form-group flex-1">
@@ -2358,7 +2321,7 @@
 
         <!-- 3. Social Media & Location Links -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-share-fill text-primary me-2"></i> 3. حسابات التواصل الاجتماعي وموقع المتجر</summary>
+          <summary><i class="bi bi-share-fill text-primary me-2"></i> حسابات التواصل الاجتماعي وموقع المتجر</summary>
 
           <div class="settings-form-grid">
             <div class="form-group">
@@ -2412,8 +2375,8 @@
     @if (activeTab() === 'packages') {
       <div class="tab-content animate-fade-in">
         <!-- 1. Live Store Statistics & Guide -->
-        <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-bar-chart-fill text-primary me-2"></i> 1. ملخص وإحصائيات بيانات المتجر وإرشادات التجهيز <small>v1.3.0 التحديث الشامل</small></summary>
+        <details class="settings-card settings-disclosure" open>
+          <summary><i class="bi bi-bar-chart-fill text-primary me-2"></i> ملخص وإحصائيات بيانات المتجر وإرشادات التجهيز <small>v1.3.0 التحديث الشامل</small></summary>
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 p-3 border rounded-3 bg-light">
             <div>
               <h5 class="fw-bold mb-1" style="color: var(--al-ink);">نسخ وإدارة بيانات المتجر (Store Packages)</h5>
@@ -2476,7 +2439,7 @@
 
         <!-- 2. Export Package -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-cloud-arrow-down-fill text-success me-2"></i> 2. تصدير حزمة المتجر الكاملة (Export Package .ZIP) <small>تنزيل نسخة احتياطية شاملة</small></summary>
+          <summary><i class="bi bi-cloud-arrow-down-fill text-success me-2"></i> تصدير حزمة المتجر الكاملة (Export Package .ZIP) <small>تنزيل نسخة احتياطية شاملة</small></summary>
           <p class="text-muted small mb-3">
             يقوم النظام بتجميع كافة المنتجات، الأقسام، خيارات التجهيز، مناطق التوصيل، الإعدادات والهوية البصرية مع مجلد الصور المنظم، ويخرجها في ملف ZIP مضغوط متوافق مع كافة الإصدارات.
           </p>
@@ -2529,7 +2492,7 @@
 
         <!-- 3. Import & Seed Package -->
         <details class="settings-card settings-disclosure">
-          <summary><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i> 3. استيراد وزرع بيانات المتجر (Import & Seed .ZIP) <small>استيراد حزمة أو مزامنة المتجر</small></summary>
+          <summary><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i> استيراد وزرع بيانات المتجر (Import & Seed .ZIP) <small>استيراد حزمة أو مزامنة المتجر</small></summary>
           <p class="text-muted small mb-3">
             ارفع ملف حزمة المتجر بصيغة <code>.zip</code> لاستيراد المنتجات والأقسام والصور والسكاشن تلقائيًا.
           </p>

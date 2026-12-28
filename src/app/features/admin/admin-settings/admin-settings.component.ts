@@ -13,7 +13,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { PaymentGatewayAdminStatus, PaymentGatewayService } from '../../../core/services/payment-gateway.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { SettingsStudioService, SettingsTabId } from '../../../core/services/settings-studio.service';
+import { SETTINGS_NAV_ITEMS, SettingsStudioService, SettingsTabId } from '../../../core/services/settings-studio.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { StorefrontSettings } from '../../../core/models/models';
 import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
@@ -401,6 +401,9 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   savingGateway = signal(false);
   gatewayDrafts: Record<string, { mode: 'Sandbox' | 'Live'; publicKey: string; secretKey: string; hmacSecret: string; integrationIds: string }> = {};
   readonly studio = inject(SettingsStudioService);
+  /** الأقسام اللي بتشترك في زر حفظ واحد */
+  readonly hasSharedSave = computed(() => ['orders', 'checkout', 'branding', 'navigation', 'menu', 'cart'].includes(this.studio.activeTab()));
+
   get activeTab() {
     return this.studio.activeTab;
   }
@@ -648,12 +651,11 @@ export class AdminSettingsComponent implements OnInit, OnDestroy {
   private readonly route=inject(ActivatedRoute);
   ngOnInit() {
     this.commerce.presets.subscribe(rows=>{this.activityPresets=rows;this.commerceCdr.markForCheck();});
-    const validTabs: SettingsTabId[] = ['foundation','layout','menu','cart','checkout','branding','info','domain','seo','discounts','integrations','packages'];
     const requestedTab = this.route.snapshot.queryParamMap.get('tab') as SettingsTabId | null;
-    if (requestedTab && validTabs.includes(requestedTab) && (requestedTab !== 'foundation' || this.isPlatformAdmin)) {
-      this.studio.selectTab(requestedTab);
+    if (SETTINGS_NAV_ITEMS.some(item => item.id === requestedTab) && (requestedTab !== 'foundation' || this.isPlatformAdmin)) {
+      this.studio.selectTab(requestedTab!);
     } else if (this.studio.activeTab() === 'foundation' && !this.isPlatformAdmin) {
-      this.studio.selectTab('layout');
+      this.studio.selectTab('info');
     }
     this.studio.registerHandlers({
       onSave: () => this.saveSettings(this.studio.activeTab()),

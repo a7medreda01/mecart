@@ -52,7 +52,7 @@ import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/c
               type="search"
               [ngModel]="studio.searchQuery()"
               (ngModelChange)="studio.searchQuery.set($event)"
-              placeholder="ابحث في أقسام الإعدادات (الدفع، السيو، الهوية...)"
+              placeholder="ابحث في الإعدادات (الدفع، الضريبة، اللوجو...)"
               aria-label="بحث في أقسام الإعدادات"
             />
           </div>
@@ -645,7 +645,7 @@ export class SettingsLayoutComponent {
 
     for (const item of SETTINGS_NAV_ITEMS) {
       if (item.platformOnly && !isPlat) continue;
-      if (q && !item.label.toLowerCase().includes(q) && !item.description.toLowerCase().includes(q) && !item.group.toLowerCase().includes(q)) {
+      if (q && !`${item.label} ${item.description} ${item.group} ${item.keywords}`.toLowerCase().includes(q)) {
         continue;
       }
       if (!groups.has(item.group)) groups.set(item.group, []);

@@ -2113,3 +2113,21 @@
   }
 }
 
+
+.store-status-toggle-box { flex-wrap: wrap; gap: 12px; background: var(--al-surface-2); border: 1px solid var(--al-line); }
+.store-status-toggle-box > div { flex: 1 1 220px; }
+.badge-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--al-r-chip);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.available { background: var(--al-good-s); color: var(--al-good); border-color: color-mix(in srgb, var(--al-good) 25%, transparent); }
+  &.unavailable { background: var(--al-bad-s); color: var(--al-bad); border-color: color-mix(in srgb, var(--al-bad) 25%, transparent); }
+}
