@@ -128,7 +128,7 @@
           </div>
           <div class="pbi-bal-total">{{ pd.balance?.total || 0 | number:'1.0-0' }} <small>{{ currencySymbol }}</small></div>
           <div class="pbi-bal-rows">
-            <div class="pbi-bal-row"><span><i class="bi bi-safe"></i> كاش في الأدراج</span><strong>{{ pd.balance?.inDrawers || 0 | number:'1.0-0' }}</strong></div>
+            <div class="pbi-bal-row"><span><i class="bi bi-safe"></i> كاش في الأدراج</span><strong>{{ pd.balance?.drawers || 0 | number:'1.0-0' }}</strong></div>
             <div class="pbi-bal-row"><span><i class="bi bi-scooter"></i> مع المندوبين</span><strong>{{ pd.balance?.withDrivers || 0 | number:'1.0-0' }}</strong></div>
             <div class="pbi-bal-row"><span><i class="bi bi-credit-card"></i> مدفوعات البطاقة</span><strong>{{ pd.balance?.visa || 0 | number:'1.0-0' }}</strong></div>
             <div class="pbi-bal-row minus"><span><i class="bi bi-dash-circle"></i> مستحقات المندوبين</span><strong>{{ pd.balance?.driverDues || 0 | number:'1.0-0' }}</strong></div>

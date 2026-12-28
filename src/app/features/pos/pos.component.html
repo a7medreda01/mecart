@@ -109,14 +109,14 @@
               </div>
             }
           </div>
-          @if (can('pos.shift.open')) { <div class="osp-divider"><span>أو افتح وردية جديدة (درج منفصل)</span></div> }
+          <p class="muted small">الفرع ليه وردية مفتوحة واحدة. ادخل عليها، أو اقفلها الأول عشان تفتح جديدة.</p>
         }
-        @if (can('pos.shift.open')) {
+        @if (openBranchShifts().length === 0 && can('pos.shift.open')) {
           <label class="field"><span><i class="bi bi-cash-coin"></i> العهدة اللي في الدرج ({{ currency() }})</span>
             <input type="number" inputmode="decimal" min="0" class="big-input" placeholder="0" [ngModel]="openingCash()" (ngModelChange)="openingCash.set(num($event))" (keyup.enter)="openShift()" />
           </label>
           <button class="btn primary big full" [disabled]="busy() || !online()" (click)="openShift()"><i class="bi bi-unlock"></i> افتح الوردية</button>
-        } @else {
+        } @else if (openBranchShifts().length === 0) {
           <p class="muted">مش عندك صلاحية فتح وردية. ادخل على وردية مفتوحة أو اطلب من المسؤول يفتحها.</p>
         }
         @if (!online()) { <p class="error">فتح الوردية محتاج نت.</p> }

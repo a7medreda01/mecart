@@ -413,7 +413,10 @@
         <label class="chk"><input type="checkbox" [ngModel]="editDevice().isActive" (ngModelChange)="patch(editDevice, 'isActive', $event)" /> <span>الجهاز شغال (لو قفلته مش هيقدر يبيع)</span></label>
         @if (modalError()) { <p class="err">{{ modalError() }}</p> }
       </div>
-      <div class="m-foot"><button class="btn primary big full" [disabled]="busy()" (click)="saveDevice()">حفظ</button></div>
+      <div class="m-foot">
+        <button class="btn primary big full" [disabled]="busy()" (click)="saveDevice()">حفظ</button>
+        <button class="btn ghost full" [disabled]="busy()" (click)="deleteDevice()"><i class="bi bi-trash3"></i> حذف الجهاز</button>
+      </div>
     </div>
   }
 

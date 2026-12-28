@@ -905,9 +905,8 @@ export class PosComponent implements OnInit {
         this.daySummary.set(null);
       }
       await this.printer.print(jobs);
-      if ((res.openShiftsCount ?? 0) === 0) {
-        this.openBranchShifts.set([]);
-      }
+      this.openBranchShifts.update(list => (res.openShiftsCount ?? 0) === 0 ? [] : list.filter(s => s.id !== res.shift?.id));
+      this.api.joinedShiftId = null;
       this.boot.update(x => x ? { ...x, shift: null, businessDay: res.businessDayClosed ? null : x.businessDay } : x);
       await this.store.saveBootstrap(this.boot()!);
       this.closeDayWithShift.set(false);

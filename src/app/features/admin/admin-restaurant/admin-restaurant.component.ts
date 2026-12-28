@@ -236,6 +236,16 @@ export class AdminRestaurantComponent implements OnInit {
     catch (e) { this.modalError.set(this.err(e)); } finally { this.busy.set(false); }
   }
   branchName(id?: number | null): string { return this.branches().find(b => b.id === id)?.name ?? (id ? 'فرع #' + id : 'كل الفروع'); }
+  async deleteDevice(): Promise<void> {
+    const d = this.editDevice();
+    if (!confirm(`تحذف الجهاز "${d.name}" نهائياً؟ لو حد بيستخدمه هيحتاج يتسجل من جديد.`)) return;
+    this.busy.set(true);
+    this.modalError.set('');
+    try { await firstValueFrom(this.api.delete(`admin/restaurant/devices/${d.id}`)); this.modal.set(null); await this.loadDevices(); this.toast.success('اتحذف الجهاز.'); }
+    catch (e) { this.modalError.set(this.err(e)); }
+    finally { this.busy.set(false); }
+  }
+
   online(d: Device): boolean { return !!d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 3 * 60000; }
 
   // ===================== shifts =====================
