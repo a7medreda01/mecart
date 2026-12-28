@@ -1,18 +1,18 @@
 import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { NotificationChannelsComponent } from './notification-channels.component';
 import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import {
   WhatsAppAccount,
-  WhatsAppGatewaySettings,
-  PostDeliverySettings
+  WhatsAppGatewaySettings
 } from '../../../core/models/models';
 
 @Component({
   selector: 'app-admin-whatsapp',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NotificationChannelsComponent],
   templateUrl: './admin-whatsapp.component.html',
   styleUrl: './admin-whatsapp.component.scss'
 })
@@ -20,7 +20,7 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
   private readonly adminService = inject(AdminService);
   private readonly toast = inject(NotificationService);
 
-  activeTab = signal<'gateway' | 'accounts' | 'post_delivery'>('accounts');
+  activeTab = signal<'gateway' | 'accounts'>('accounts');
 
   // Single-session Store WhatsApp Account State
   accounts = signal<WhatsAppAccount[]>([]);
@@ -65,21 +65,12 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
   testMessage = 'تجربة إرسال رسالة من منصة المتجر الإلكتروني 🔥 - بوابة الواتساب الذاتية تعمل بنجاح!';
   isSendingTest = signal<boolean>(false);
 
-  // Post Delivery Follow-up Settings
-  postDeliverySettings = signal<PostDeliverySettings>({
-    isEnabled: true,
-    delayHours: 24,
-    messageTemplate: 'أهلاً بك يا {اسم_العميل} 🔥، نسعد بخدمتك في متجرنا لطلبك #{رقم_الطلب}. نأمل أن تكون راضياً عن جودة المنتجات وسرعة التوصيل! لأي استفسار: {هاتف_المتجر}'
-  });
-  isSavingPostDelivery = signal<boolean>(false);
-
   private pollInterval: ReturnType<typeof setInterval> | null = null;
   private accountsRequestPending = false;
 
   ngOnInit() {
     this.loadAccounts();
     this.loadGatewaySettings();
-    this.loadPostDeliverySettings();
 
     this.pollInterval = setInterval(() => {
       this.refreshStatusSilently();
@@ -95,12 +86,10 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
     }
   }
 
-  setTab(tab: 'accounts' | 'gateway' | 'post_delivery') {
+  setTab(tab: 'accounts' | 'gateway') {
     this.activeTab.set(tab);
     if (tab === 'accounts') {
       this.loadAccounts();
-    } else if (tab === 'post_delivery') {
-      this.loadPostDeliverySettings();
     }
   }
 
@@ -268,44 +257,6 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
     });
   }
 
-  insertPostDeliveryPlaceholder(placeholder: string) {
-    const current = this.postDeliverySettings();
-    this.postDeliverySettings.set({
-      ...current,
-      messageTemplate: current.messageTemplate + ' ' + placeholder + ' '
-    });
-  }
-
-  loadPostDeliverySettings() {
-    this.adminService.getPostDeliverySettings().subscribe({
-      next: (res: any) => {
-        const data = res?.data || res;
-        if (data) {
-          this.postDeliverySettings.set(data);
-        }
-      }
-    });
-  }
-
-  savePostDeliverySettings() {
-    if (!this.postDeliverySettings().messageTemplate.trim()) {
-      this.toast.error('يرجى كتابة نص رسالة المتابعة');
-      return;
-    }
-
-    this.isSavingPostDelivery.set(true);
-    this.adminService.updatePostDeliverySettings(this.postDeliverySettings()).subscribe({
-      next: () => {
-        this.isSavingPostDelivery.set(false);
-        this.toast.success('تم حفظ إعدادات رسائل ما بعد استلام الطلب بنجاح! 💾');
-      },
-      error: (err: any) => {
-        this.isSavingPostDelivery.set(false);
-        this.toast.error(err?.error?.message || 'فشل حفظ الإعدادات');
-      }
-    });
-  }
-
   loadGatewaySettings() {
     this.adminService.getGatewaySettings().subscribe({
       next: (settings) => {
@@ -336,21 +287,6 @@ export class AdminWhatsAppComponent implements OnInit, OnDestroy {
       error: () => {
         this.isSavingSettings.set(false);
         this.toast.error('فشل حفظ رابط الخادم.');
-      }
-    });
-  }
-
-  saveNotificationTriggers() {
-    this.isSavingSettings.set(true);
-    this.adminService.updateGatewaySettings(this.gatewaySettings()).subscribe({
-      next: (updated) => {
-        this.isSavingSettings.set(false);
-        this.gatewaySettings.set(updated);
-        this.toast.success('تم حفظ إعدادات إرسال إشعارات الواتساب بنجاح! 💾');
-      },
-      error: () => {
-        this.isSavingSettings.set(false);
-        this.toast.error('حدث خطأ أثناء حفظ إعدادات الإشعارات.');
       }
     });
   }

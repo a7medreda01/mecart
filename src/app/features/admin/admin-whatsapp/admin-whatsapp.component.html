@@ -17,13 +17,6 @@
           <span>الإشعارات</span>
           <span class="adm-dot" [class.is-on]="connectionStatus() === 'connected'"></span>
         </button>
-        <button type="button" role="tab" class="adm-tab" [class.active]="activeTab() === 'post_delivery'" (click)="setTab('post_delivery')">
-          <i class="bi bi-clock-history"></i>
-          <span>المتابعة</span>
-          @if (postDeliverySettings().isEnabled) {
-            <span class="adm-dot is-on" title="مفعّلة"></span>
-          }
-        </button>
       </nav>
     </div>
 
@@ -34,128 +27,6 @@
     </div>
   </header>
 
-  <!-- ============================================================= -->
-  <!-- TAB 3: POST-DELIVERY FOLLOW-UP SETTINGS -->
-  <!-- ============================================================= -->
-  @if (activeTab() === 'post_delivery') {
-    <div class="tab-content-area">
-      <div class="post-delivery-layout">
-        <!-- Settings Form Card -->
-        <div class="settings-card glass-panel">
-          <div class="card-header-row">
-            <h3 class="card-title">
-              <i class="bi bi-patch-check-fill text-primary me-2"></i> رسائل المتابعة التلقائية
-            </h3>
-            <label class="switch-toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="postDeliverySettings().isEnabled"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <p class="section-desc">
-            تُرسل تلقائياً للعميل بعد استلام الطلب لقياس رضاه وتقديم خصم للطلب القادم.
-          </p>
-
-          <div class="form-group mb-4">
-            <label class="form-label">
-              <i class="bi bi-clock me-1 text-primary"></i> الإرسال بعد:
-            </label>
-            <div class="input-with-addon">
-              <input
-                type="number"
-                class="form-control-custom"
-                [(ngModel)]="postDeliverySettings().delayHours"
-                min="1"
-                max="720"
-              />
-              <span class="input-addon">ساعة</span>
-            </div>
-          </div>
-
-          <div class="form-group mb-4">
-            <label class="form-label">
-              <i class="bi bi-chat-left-dots me-1 text-primary"></i> نص الرسالة:
-            </label>
-            <textarea
-              class="form-control-custom textarea-large"
-              rows="5"
-              [(ngModel)]="postDeliverySettings().messageTemplate"
-              placeholder="اكتب رسالة المتابعة..."
-            ></textarea>
-
-            <div class="tags-shortcuts">
-              <span class="tags-label">إدراج متغير:</span>
-              <button type="button" class="tag-pill" (click)="insertPostDeliveryPlaceholder('{اسم_العميل}')">
-                + &#123;اسم_العميل&#125;
-              </button>
-              <button type="button" class="tag-pill" (click)="insertPostDeliveryPlaceholder('{رقم_الطلب}')">
-                + &#123;رقم_الطلب&#125;
-              </button>
-              <button type="button" class="tag-pill" (click)="insertPostDeliveryPlaceholder('{اسم_المؤسسة}')">
-                + &#123;اسم_المؤسسة&#125;
-              </button>
-            </div>
-          </div>
-
-          <div class="form-footer-action">
-            <button
-              class="btn-save-settings"
-              (click)="savePostDeliverySettings()"
-              [disabled]="isSavingPostDelivery()"
-            >
-              @if (isSavingPostDelivery()) {
-                <i class="bi bi-arrow-clockwise spin"></i>
-                <span>جاري الحفظ...</span>
-              } @else {
-                <i class="bi bi-check2-circle"></i>
-                <span>حفظ</span>
-              }
-            </button>
-          </div>
-        </div>
-
-        <!-- Live WhatsApp Message Preview -->
-        <div class="preview-card glass-panel">
-          <h4 class="preview-title">
-            <i class="bi bi-phone me-2 text-success"></i> معاينة شكل الرسالة لدى العميل
-          </h4>
-          <p class="preview-subtitle">هكذا ستظهر الرسالة في تطبيق واتساب هاتف العميل بعد تسليم طلبه:</p>
-
-          <div class="whatsapp-mockup">
-            <div class="wa-mock-header">
-              <div class="wa-avatar">
-                <i class="bi bi-shop"></i>
-              </div>
-              <div class="wa-contact-info">
-                <strong>خدمة عملاء المتجر 🛒</strong>
-                <span>حساب أعمال موثق</span>
-              </div>
-            </div>
-
-            <div class="wa-mock-body">
-              <div class="wa-bubble incoming">
-                <p class="bubble-text">
-                  {{
-                    postDeliverySettings().messageTemplate
-                      .replace('{اسم_العميل}', 'أحمد محمد')
-                      .replace('{الاسم}', 'أحمد محمد')
-                      .replace('{رقم_الطلب}', 'ORD-8942')
-                      .replace('{اسم_المؤسسة}', 'متجرك')
-                  }}
-                </p>
-                <span class="bubble-time">
-                  12:45 م <i class="bi bi-check2-all text-primary"></i>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  }
 
   <!-- ============================================================= -->
   <!-- TAB: MULTI-SESSION WHATSAPP ACCOUNTS -->
@@ -281,6 +152,7 @@
   <!-- ============================================================= -->
   @if (activeTab() === 'gateway') {
     <div class="tab-content-area">
+      <app-notification-channels (saved)="loadGatewaySettings()" />
       <div class="admin-wa-grid">
         <section class="wa-card glass-panel">
           <h3 class="card-title">رقم إشعارات المتجر</h3>
@@ -297,7 +169,7 @@
         <!-- Column 2: Gateway Configuration & Test Send -->
         <div class="wa-card glass-panel">
           <h3 class="card-title mb-3">
-            <i class="bi bi-sliders text-primary me-2"></i> إعدادات البوابة والرسائل التشغيلية
+            <i class="bi bi-sliders text-primary me-2"></i> إعدادات البوابة والتجربة
           </h3>
 
           <div class="form-group mb-3">
@@ -314,64 +186,6 @@
                 حفظ الرابط
               </button>
             </div>
-          </div>
-
-          <!-- Notification Triggers Toggles -->
-          <div class="triggers-section mb-4">
-            <h5 class="triggers-title mb-1">إشعارات الطلبات:</h5>
-            <p class="small text-muted mb-3">بتسري على طلبات الموقع وطلبات الدليفري المسجلة من الكاشير.</p>
-
-            <!-- Admin / Cashier New Order WhatsApp Notification -->
-            <div class="cashier-notification-box mb-3 p-3 rounded border" style="background: rgba(var(--primary-rgb, 18, 38, 63), 0.04); border-color: rgba(var(--primary-rgb, 18, 38, 63), 0.25) !important;">
-              <label class="trigger-checkbox font-bold mb-2 cursor-pointer d-flex align-items-center gap-2">
-                <input type="checkbox" [(ngModel)]="gatewaySettings().notifyCashierOnNewOrder" />
-                <span class="text-primary font-bold">تنبيه الإدارة عند ورود طلب جديد</span>
-              </label>
-
-              @if (gatewaySettings().notifyCashierOnNewOrder) {
-                <div class="row g-2 mt-2">
-                  <div class="col-12 col-md-8">
-                    <label class="small text-muted mb-1 d-block font-bold">رقم واتساب الإدارة:</label>
-                    <input
-                      type="tel"
-                      class="form-control-custom"
-                      placeholder="010XXXXXXXX"
-                      [(ngModel)]="gatewaySettings().cashierWhatsAppNumber"
-                      dir="ltr"
-                    />
-                  </div>
-                  <div class="col-12 col-md-4">
-                    <label class="small text-muted mb-1 d-block font-bold">تأخير الإرسال (ثواني):</label>
-                    <input
-                      type="number"
-                      class="form-control-custom"
-                      min="1"
-                      max="60"
-                      [(ngModel)]="gatewaySettings().cashierNotificationDelaySeconds"
-                      dir="ltr"
-                    />
-                  </div>
-                </div>
-              }
-            </div>
-
-            <h6 class="small text-muted font-bold mt-3 mb-2">إشعارات العميل:</h6>
-
-            <div class="triggers-list">
-              <label class="trigger-checkbox">
-                <input type="checkbox" [(ngModel)]="gatewaySettings().sendOnOrderPlaced" />
-                <span>عند إنشاء الطلب</span>
-              </label>
-
-              <label class="trigger-checkbox">
-                <input type="checkbox" [(ngModel)]="gatewaySettings().sendOnOrderCancelled" />
-                <span>عند إلغاء الطلب</span>
-              </label>
-            </div>
-
-            <button class="btn-save-triggers mt-3" (click)="saveNotificationTriggers()" [disabled]="isSavingSettings()">
-              <i class="bi bi-floppy2-fill me-1"></i> حفظ الإعدادات
-            </button>
           </div>
 
           <!-- Test Send Box -->
