@@ -1114,6 +1114,22 @@
                 </div>
 
                 <div class="mt-2 pt-2 border-top">
+                  <div class="compact-toggles-grid">
+                    <label class="checkbox-label flex-center p-2 border rounded bg-light">
+                      <input type="checkbox" [ngModel]="layoutOptions.enableTransferReceipt === true" (ngModelChange)="layoutOptions.enableTransferReceipt = $event" />
+                      <span class="ms-2 fw-bold">رفع صورة التحويل</span>
+                    </label>
+                    @if (layoutOptions.enableTransferReceipt) {
+                      <label class="checkbox-label flex-center p-2 border rounded bg-light">
+                        <input type="checkbox" [ngModel]="layoutOptions.requireTransferReceipt === true" (ngModelChange)="layoutOptions.requireTransferReceipt = $event" />
+                        <span class="ms-2 fw-bold">الصورة مطلوبة لإتمام الطلب</span>
+                      </label>
+                    }
+                  </div>
+                  <p class="text-muted small mb-0 mt-2">يظهر للعميل مكان لرفع صورة التحويل تحت أرقام الدفع، وتظهر الصورة لك في تفاصيل الطلب.</p>
+                </div>
+
+                <div class="mt-2 pt-2 border-top">
                   <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
                     <span class="fw-bold small text-dark">طرق تحويل مخصصة:</span>
                     <button type="button" class="btn btn-sm btn-outline-primary" (click)="addCustomPaymentMethod()">

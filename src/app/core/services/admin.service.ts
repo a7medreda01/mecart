@@ -224,6 +224,10 @@ export class AdminService {
     return this.api.get<Order>(`admin/orders/${id}`);
   }
 
+  getTransferReceipt(orderId: number): Observable<Blob> {
+    return this.http.get(`${this.api.baseUrl}/admin/orders/${orderId}/transfer-receipt`, { responseType: 'blob' });
+  }
+
   getKitchenOrders() {
     return this.api.get<Order[]>('admin/orders/kitchen');
   }

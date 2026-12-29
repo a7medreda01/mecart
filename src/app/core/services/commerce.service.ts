@@ -13,6 +13,7 @@ export class CommerceService {
  dashboard(){return this.api.get<any>('admin/commerce');}
  post(path:string,body:any){return this.api.post<any>('admin/commerce/'+path,body);}
  uploadPrescription(file:File,orderToken?:string){const f=new FormData();f.append('file',file);if(orderToken)f.append('orderToken',orderToken);return this.api.post<any>('storefront/commerce/prescriptions',f);}
+ uploadTransferReceipt(file:File,replaceToken?:string){const f=new FormData();f.append('file',file);if(replaceToken)f.append('replaceToken',replaceToken);return this.api.post<{token:string}>('storefront/commerce/transfer-receipts',f);}
  uploadDigital(id:number,file:File){const f=new FormData();f.append('file',file);return this.api.post<any>('admin/commerce/products/'+id+'/files',f);}
  availability(id:number,start:string,end?:string,quantity=1){return this.api.get<any>('storefront/commerce/availability/'+id,{start,end,quantity});}
  inquiry(body:any){return this.api.post<any>('storefront/commerce/inquiries',body);}

@@ -470,6 +470,9 @@
             </div>
           </div>
         }
+        @if (transferReceiptEnabled) {
+          <app-transfer-receipt [hidden]="paymentMethod !== 'WalletTransfer'" [required]="transferReceiptRequired" />
+        }
       </div>
 
       @if(requiresPrescription){<section class="checkout-card"><h3>{{ languageService.text('الروشتة المطلوبة', 'Prescription Required') }}</h3><p>{{ languageService.text('ملف PDF أو صورة حتى 8MB. يبقى خاصًا بالمتجر ولا يبدأ التجهيز قبل المراجعة.', 'PDF or image up to 8MB. Kept private with the store and reviewed before preparation.') }}</p><input type="file" accept=".pdf,.png,.jpg,.jpeg" (change)="uploadPrescription($event)" [disabled]="prescriptionBusy">@if(prescriptionToken){<p role="status">{{ languageService.text('تم رفع الروشتة', 'Prescription uploaded') }}</p>}</section>}<!-- Order Notes -->
@@ -856,7 +859,7 @@
           @if (showFulfillmentSection) {
             <div><dt>{{ deliveryEnabled ? languageService.text('الاستلام', 'Delivery') : languageService.text('الاستلام', 'Pickup') }}</dt><dd>{{ orderType === 'Delivery' && deliveryEnabled ? fullFormattedAddress : (settingsService.settings().pickupLocationLabel || languageService.text('استلام من الفرع', 'Store Pickup')) }}</dd></div>
           }
-          <div><dt>{{ languageService.text('الدفع', 'Payment') }}</dt><dd>{{ paymentLabels[paymentMethod] }}</dd></div>
+          <div><dt>{{ languageService.text('الدفع', 'Payment') }}</dt><dd>{{ paymentLabels[paymentMethod] }}@if (paymentMethod === 'WalletTransfer' && transferReceipt()?.token()) { · {{ languageService.text('صورة التحويل مرفقة', 'Receipt attached') }} }</dd></div>
         </dl>
         @if (serverQuote(); as quote) {
           <div class="order-review-total"><span>{{ languageService.text('إجمالي الطلب', 'Order Total') }}</span><span class="checkout-price"><bdi>{{ quote.estimatedTotal | number:'1.0-2' }}</bdi> <small>{{ currencySymbol }}</small></span></div>

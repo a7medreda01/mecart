@@ -45,6 +45,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
 
   private newOrderSub?: Subscription;
   private queryParamSub?: Subscription;
+  private receiptSub?: Subscription;
 
   get currencySymbol(): string {
     return this.settingsService.settings().currencySymbol || 'ج.م';
@@ -228,6 +229,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.clearReceipt();
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
     }
@@ -380,17 +382,38 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
     return status === 'Completed' || status === 'Cancelled' || status === 'Rejected';
   }
 
+  readonly receiptUrl = signal('');
+  readonly receiptFailed = signal(false);
+
+  private loadReceipt(order: Order) {
+    this.clearReceipt();
+    if (!order.hasTransferReceipt) return;
+    this.receiptSub = this.adminService.getTransferReceipt(order.id).subscribe({
+      next: blob => this.receiptUrl.set(URL.createObjectURL(blob)),
+      error: () => this.receiptFailed.set(true)
+    });
+  }
+
+  private clearReceipt() {
+    this.receiptSub?.unsubscribe();
+    if (this.receiptUrl()) URL.revokeObjectURL(this.receiptUrl());
+    this.receiptUrl.set('');
+    this.receiptFailed.set(false);
+  }
+
   viewOrder(ord: Order) {
     this.adminService.getOrderById(ord.id).subscribe({
       next: fullOrder => {
         if (fullOrder) {
           this.initBuffers(fullOrder);
           this.selectedOrder.set(fullOrder);
+          this.loadReceipt(fullOrder);
         }
       },
       error: () => {
         this.initBuffers(ord);
         this.selectedOrder.set(ord);
+        this.loadReceipt(ord);
       }
     });
   }
@@ -398,6 +421,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   closeModal() {
     this.showStates.set(false);
     this.selectedOrder.set(null);
+    this.clearReceipt();
   }
 
   initBuffers(order: Order) {

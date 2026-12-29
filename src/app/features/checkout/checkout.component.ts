@@ -5,7 +5,7 @@ import { CommerceService } from '../../core/services/commerce.service';
 import { MarketingPixelsService } from '../../core/services/marketing-pixels.service';
 import { GuestOrdersService } from '../../core/services/guest-orders.service';
 import { PaymentGatewayService, StorefrontPaymentGatewayInfo } from '../../core/services/payment-gateway.service';
-import { Component, OnInit, inject, signal, effect, untracked } from '@angular/core';
+import { Component, OnInit, inject, signal, effect, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,6 +24,7 @@ import {
   PaymentMethod
 } from '../../core/models/models';
 
+import { TransferReceiptComponent } from './transfer-receipt/transfer-receipt.component';
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
 import { StoreDialogDirective } from '../../shared/directives/store-dialog.directive';
 import { LocationPickerModalComponent, PickedLocationResult } from '../../shared/components/location-picker-modal/location-picker-modal.component';
@@ -31,7 +32,7 @@ import { LocationPickerModalComponent, PickedLocationResult } from '../../shared
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, StoreDialogDirective, RouterLink, LocationPickerModalComponent],
+  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, StoreDialogDirective, RouterLink, LocationPickerModalComponent, TransferReceiptComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss'
 })
@@ -162,6 +163,27 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       settings.instaPayAccount?.trim() ||
       this.customPaymentMethods.length > 0
     );
+  }
+  readonly transferReceipt = viewChild(TransferReceiptComponent);
+  get transferReceiptEnabled(): boolean {
+    return this.canPayByTransfer && this.settingsService.settings().storeLayout?.enableTransferReceipt === true;
+  }
+  get transferReceiptRequired(): boolean {
+    return this.transferReceiptEnabled
+      && this.settingsService.settings().storeLayout?.requireTransferReceipt === true
+      && this.serverQuote()?.estimatedTotal !== 0;
+  }
+  private transferReceiptReady(): boolean {
+    const receipt = this.transferReceipt();
+    if (this.paymentMethod !== 'WalletTransfer' || !this.transferReceiptEnabled || !receipt) return true;
+    const problem = receipt.busy() ? 'انتظر حتى يكتمل رفع صورة التحويل.'
+      : receipt.error() ? 'لم يتم رفع صورة التحويل. أعد المحاولة أو احذف الصورة.'
+      : this.transferReceiptRequired && !receipt.token() ? 'ارفع صورة التحويل لإتمام الطلب.'
+      : '';
+    if (!problem) return true;
+    this.toast.error(problem);
+    receipt.reveal();
+    return false;
   }
   get hasPaymentMethod(): boolean { return this.settingsService.settings().paymentEnableCOD !== false || this.canPayByTransfer || !!this.storefrontGateway()?.isOnlinePaymentAvailable; }
   private lastCartQuoteSignature: string | null = null;
@@ -770,6 +792,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     }
     if(this.requiresPrescription&&!this.prescriptionToken){this.toast.error('ارفع الروشتة أولًا.');return;}
     if (!this.hasPaymentMethod) { this.toast.error('لا توجد وسيلة دفع متاحة حاليًا. يرجى التواصل مع المتجر.'); return; }
+    if (!this.transferReceiptReady()) return;
 
 
     if (this.orderType === 'Delivery' && this.deliveryEnabled) {
@@ -1064,6 +1087,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     if (!this.authService.currentCustomer() && this.settingsService.settings().storeLayout?.guestCheckout === false) return;
     if(this.requiresPrescription&&!this.prescriptionToken){this.toast.error('ارفع الروشتة أولًا.');return;}
     if (!this.hasPaymentMethod || (this.paymentMethod === 'CashOnDelivery' && this.settingsService.settings().paymentEnableCOD === false) || (this.paymentMethod === 'WalletTransfer' && !this.canPayByTransfer) || (this.paymentMethod === 'OnlinePayment' && !this.storefrontGateway()?.isOnlinePaymentAvailable)) { this.toast.error('وسيلة الدفع المختارة غير متاحة.'); return; }
+    if (!this.transferReceiptReady()) return;
     this.isSubmitting.set(true);
 
     const isDeliveryOrder = this.orderType === 'Delivery' && this.deliveryEnabled;
@@ -1083,6 +1107,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     const request: CreateOrderRequest = {
       prescriptionToken:this.prescriptionToken||undefined,
+      transferReceiptToken: this.paymentMethod === 'WalletTransfer' ? (this.transferReceipt()?.token() || undefined) : undefined,
       customerId: this.authService.currentCustomer()?.userId,
       customerName: this.customerName.trim(),
       customerPhone: this.customerPhone.trim(),

@@ -1,0 +1,54 @@
+<div class="receipt-head">
+  <strong>{{ lang.text('صورة التحويل', 'Transfer Receipt') }}</strong>
+  <span class="receipt-tag" [class.must]="required()">{{ required() ? lang.text('مطلوبة', 'Required') : lang.text('اختيارية', 'Optional') }}</span>
+</div>
+
+@if (!previewUrl()) {
+  <label
+    class="receipt-drop"
+    [class.dragging]="dragging()"
+    (dragover)="$event.preventDefault(); dragging.set(true)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <input type="file" accept="image/*" (change)="onPick($event)" />
+    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+    <span class="receipt-text">
+      <b>{{ lang.text('ارفع صورة التحويل', 'Upload the transfer receipt') }}</b>
+      <small>{{ lang.text('لقطة شاشة أو صورة للإيصال بعد إتمام التحويل', 'A screenshot or photo of the receipt after transferring') }}</small>
+    </span>
+  </label>
+} @else {
+  <div class="receipt-file" [class.done]="token()" [class.failed]="error()">
+    <span class="receipt-thumb">
+      @if (previewBroken()) {
+        <i class="bi bi-image" aria-hidden="true"></i>
+      } @else {
+        <img [src]="previewUrl()" [alt]="lang.text('صورة التحويل', 'Transfer receipt')" (error)="previewBroken.set(true)" />
+      }
+    </span>
+
+    <span class="receipt-text" role="status">
+      @if (busy()) {
+        <b><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ lang.text('جاري رفع الصورة...', 'Uploading...') }}</b>
+      } @else if (error()) {
+        <b><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ lang.text('لم يتم رفع الصورة', 'Upload failed') }}</b>
+        <small>{{ error() }}</small>
+      } @else {
+        <b><i class="bi bi-check-circle-fill" aria-hidden="true"></i> {{ lang.text('تم إرفاق الصورة', 'Receipt attached') }}</b>
+        <small>{{ lang.text('ستصل إلى المتجر مع الطلب', 'It will be sent to the store with your order') }}</small>
+      }
+    </span>
+
+    <span class="receipt-actions">
+      @if (error()) {
+        <button type="button" (click)="retry()">{{ lang.text('إعادة المحاولة', 'Retry') }}</button>
+      }
+      <label class="receipt-change">
+        <input type="file" accept="image/*" (change)="onPick($event)" />
+        {{ lang.text('تغيير', 'Change') }}
+      </label>
+      <button type="button" class="icon" (click)="remove()" [attr.aria-label]="lang.text('حذف الصورة', 'Remove image')"><i class="bi bi-trash3"></i></button>
+    </span>
+  </div>
+}

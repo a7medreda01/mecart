@@ -422,6 +422,7 @@ export interface CreateOrderLineRequest {
 
 export interface CreateOrderRequest {
   prescriptionToken?:string;
+  transferReceiptToken?: string;
   customerId?: number;
   customerName: string;
   customerPhone: string;
@@ -526,6 +527,7 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  hasTransferReceipt?: boolean;
   deliveryZoneId?: number;
   deliveryZoneName?: string;
   deliveryAddress?: string;

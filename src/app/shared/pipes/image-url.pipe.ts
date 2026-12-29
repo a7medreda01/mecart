@@ -52,7 +52,7 @@ export class ImageUrlPipe implements PipeTransform {
 
     let fullUrl = trimmed;
     // If absolute URL or data URL, keep it
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('data:')) {
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('data:') && !trimmed.startsWith('blob:')) {
       if (trimmed.startsWith('/uploads/branding/') || trimmed.startsWith('uploads/branding/')) {
         // Branding and theme banners are available directly as frontend static assets
         const filename = trimmed.replace(/^\/?uploads\/branding\//, '');

@@ -182,6 +182,8 @@ export interface StoreLayout {
     productPageImageHeight?: number;
     fontFamilyEn?: string;
     customPaymentMethods?: CustomPaymentMethod[];
+    enableTransferReceipt?: boolean;
+    requireTransferReceipt?: boolean;
     enableCoupons?: boolean;
     coupons?: StoreCoupon[];
     enableProductPageAnimations?: boolean;

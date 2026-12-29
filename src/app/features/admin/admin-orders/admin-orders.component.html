@@ -117,7 +117,7 @@
 
             <div class="or-money">
               <span class="or-price">{{ ord.finalTotal || ord.estimatedTotal }} <small>{{ currencySymbol }}</small></span>
-              <span class="or-pay" [ngClass]="payBadge.cssClass"><i class="bi" [ngClass]="payBadge.icon"></i> {{ payBadge.label }}</span>
+              <span class="or-pay" [ngClass]="payBadge.cssClass"><i class="bi" [ngClass]="payBadge.icon"></i> {{ payBadge.label }}@if (ord.hasTransferReceipt) { <i class="bi bi-paperclip" title="مرفق صورة التحويل"></i> }</span>
             </div>
 
             <div class="or-state">
@@ -362,6 +362,14 @@
             }
             @if (o.discountAmount && o.discountAmount > 0) {
               <div class="od-sum good"><span>{{ o.discountDescription || 'خصم' }}</span><b><span dir="ltr">-{{ o.discountAmount }}</span> {{ currencySymbol }}</b></div>
+            }
+            @if (o.hasTransferReceipt) {
+              <button type="button" class="od-receipt" [disabled]="!receiptUrl()" (click)="openProductImagePreview(receiptUrl(), 'صورة التحويل · طلب #' + o.orderNumber)">
+                <span class="od-thumb">
+                  @if (receiptUrl()) { <img [src]="receiptUrl()" alt="" /> } @else if (receiptFailed()) { <i class="bi bi-image"></i> } @else { <span class="spinner-border spinner-border-sm"></span> }
+                </span>
+                <span><strong>صورة التحويل</strong><small>{{ receiptFailed() ? 'تعذر تحميل الصورة' : 'اضغط لعرضها بالحجم الكامل' }}</small></span>
+              </button>
             }
             <div class="od-sum total"><span>{{ o.paymentStatus === 'Paid' ? 'الإجمالي المدفوع' : 'الإجمالي المستحق' }}</span><b>{{ o.finalTotal || o.estimatedTotal }} <small>{{ currencySymbol }}</small></b></div>
           </section>
