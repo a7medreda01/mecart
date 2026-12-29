@@ -1,0 +1,30 @@
+<app-platform-nav />
+
+<main class="th">
+  <header>
+    <h1>{{ language.text('الثيمات', 'Themes') }}</h1>
+    <p>{{ language.text('تصميم جاهز لمتجرك بضغطة: ألوان وخطوط وكروت وترتيب رئيسية، وتعدل عليه براحتك.', 'A ready design in one click: colors, fonts, cards and home layout, all editable.') }}</p>
+  </header>
+
+  <div class="th-grid">
+    @for (theme of themes(); track theme.id; let i = $index) {
+      <article [style.--i]="i">
+        <app-theme-cover [theme]="theme" />
+        <div class="th-info">
+          <h2>{{ language.text(theme.nameAr, theme.nameEn) }}</h2>
+          <span>{{ language.text(theme.descriptionAr, theme.descriptionEn) }}</span>
+        </div>
+      </article>
+    }
+  </div>
+
+  @if (!loading() && !themes().length) {
+    <p class="th-empty">{{ language.text('مفيش ثيمات معروضة حاليًا.', 'No themes to show right now.') }}</p>
+  }
+
+  <a class="th-cta" [href]="whatsappUrl()" target="_blank" rel="noopener">
+    <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ language.text('ابدأ متجرك الآن', 'Launch your store') }}
+  </a>
+</main>
+
+<app-platform-footer />

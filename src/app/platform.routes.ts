@@ -18,6 +18,16 @@ export const platformRoutes: Routes = [
     loadComponent: () => import('./features/landing/mecart-services/mecart-services.component').then(m => m.MecartServicesComponent)
   },
   {
+    path: 'themes',
+    canMatch: [() => !isTenantSubdomain()],
+    loadComponent: () => import('./features/landing/mecart-themes/mecart-themes.component').then(m => m.MecartThemesComponent)
+  },
+  {
+    path: 'pricing',
+    canMatch: [() => !isTenantSubdomain()],
+    loadComponent: () => import('./features/landing/mecart-pricing/mecart-pricing.component').then(m => m.MecartPricingComponent)
+  },
+  {
     path: 'projects',
     canMatch: [() => !isTenantSubdomain()],
     loadComponent: () => import('./features/landing/mecart-projects/mecart-projects.component').then(m => m.MecartProjectsComponent)

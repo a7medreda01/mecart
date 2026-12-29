@@ -1,0 +1,35 @@
+<section class="rs">
+  <div class="rs-box">
+    <header class="reveal">
+      <span class="rs-badge"><i class="bi bi-cup-hot" aria-hidden="true"></i> {{ language.text('أنظمة المطاعم والكافيهات', 'Restaurants and cafés') }}</span>
+      <h2>{{ language.text('مطعمك كله على', 'Your whole restaurant on') }} <em>MeCart</em></h2>
+      <p>{{ language.text('الموقع والكاشير والمطبخ والدليفري على منيو واحد وطلبات واحدة.', 'Website, counter, kitchen and delivery share one menu and one order flow.') }}</p>
+    </header>
+
+    <ol class="rs-flow reveal">
+      @for (step of flow; track step.icon; let i = $index) {
+        <li [style.--i]="i">
+          <i class="bi {{ step.icon }}" aria-hidden="true"></i>
+          <span>{{ language.text(step.ar, step.en) }}</span>
+        </li>
+      }
+    </ol>
+
+    <div class="rs-grid">
+      @for (s of systems; track s.icon; let i = $index) {
+        <article class="reveal" [style.--i]="i % 3">
+          <i class="bi {{ s.icon }}" aria-hidden="true"></i>
+          <h3>{{ language.text(s.titleAr, s.titleEn) }}</h3>
+          <p>{{ language.text(s.ar, s.en) }}</p>
+        </article>
+      }
+    </div>
+
+    <div class="rs-actions reveal">
+      <a class="rs-primary" [href]="whatsappUrl()" target="_blank" rel="noopener">
+        <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ language.text('اطلب نظام المطاعم', 'Get the restaurant system') }}
+      </a>
+      <a class="rs-secondary" routerLink="/pricing">{{ language.text('شوف الأسعار', 'See pricing') }}</a>
+    </div>
+  </div>
+</section>

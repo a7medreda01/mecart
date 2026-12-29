@@ -1,0 +1,19 @@
+:host { display: block; background: #fff; color: #0b0f19; }
+.th { max-width: 1180px; min-height: 70vh; margin: 0 auto; padding: 56px 20px; text-align: center; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; margin: 0 0 8px; }
+header p { color: #64748b; margin: 0 0 32px; }
+.th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 20px; text-align: start; }
+article {
+  border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .06);
+  animation: thIn .5s ease backwards; animation-delay: calc(var(--i) * 70ms);
+}
+.th-info { padding: 12px 16px 16px; }
+.th-info h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 4px; }
+.th-info span, .th-empty { color: #64748b; font-size: .9rem; }
+.th-cta {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 50px; margin-top: 36px; padding: 0 28px;
+  border-radius: 999px; background: #0b0f19; color: #fff; font-weight: 700; text-decoration: none;
+}
+@keyframes thIn { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { article { animation: none; } }

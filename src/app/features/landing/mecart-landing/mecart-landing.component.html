@@ -149,26 +149,9 @@
     </div>
   </section>
 
-  <app-platform-pricing />
+  <app-platform-restaurants />
 
-  <!-- Themes: ready-made store settings from the library -->
-  @if (themes().length) {
-    <section id="themes" class="ag-themes">
-      <h2>{{ language.text('الثيمات', 'Themes') }}</h2>
-      <p>{{ language.text('تصميم جاهز لمتجرك بضغطة: ألوان وخطوط وكروت وترتيب رئيسية، وتعدل عليه براحتك.', 'A ready design in one click: colors, fonts, cards and home layout, all editable.') }}</p>
-      <div class="ag-themes-grid">
-        @for (theme of themes(); track theme.id) {
-          <article>
-            <app-theme-cover [theme]="theme" />
-            <div class="ag-theme-info">
-              <h3>{{ language.text(theme.nameAr, theme.nameEn) }}</h3>
-              <span>{{ language.text(theme.descriptionAr, theme.descriptionEn) }}</span>
-            </div>
-          </article>
-        }
-      </div>
-    </section>
-  }
+  <app-platform-pricing />
 
   <!-- Minimal Dark Obsidian CTA Finale with Scroll-driven Reveal -->
   <section class="ag-finale-wrap" #finaleWrap>
