@@ -218,7 +218,10 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, AfterView
     if (!hero || !body || typeof ResizeObserver === 'undefined') return;
     // On phones the details sheet rests 24px over the photo and can rise until 96px from the top.
     let travel = 0;
-    const onScroll = () => hero.style.setProperty('--sheet-progress', String(travel ? Math.min(1, body.scrollTop / travel) : 0));
+    const onScroll = () => {
+      body.style.setProperty('--sheet-clip', `${Math.max(0, travel - body.scrollTop)}px`);
+      hero.style.setProperty('--sheet-progress', String(travel ? Math.min(1, body.scrollTop / travel) : 0));
+    };
     this.zone.runOutsideAngular(() => {
       body.addEventListener('scroll', onScroll, { passive: true });
       this.heroObserver = new ResizeObserver(() => {
