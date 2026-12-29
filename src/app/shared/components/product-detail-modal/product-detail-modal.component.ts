@@ -2,7 +2,7 @@ import { ProductCommerceComponent } from '../product-commerce/product-commerce.c
 import { MarketingPixelsService } from '../../../core/services/marketing-pixels.service';
 import { ProductVariant } from '../../../core/models/models';
 import { VariantPickerComponent } from '../variant-picker/variant-picker.component';
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, NgZone, ViewChild, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -23,17 +23,24 @@ import { ProductImageLightboxComponent } from '../product-image-lightbox/product
   templateUrl: './product-detail-modal.component.html',
   styleUrl: './product-detail-modal.component.scss'
 })
-export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy {
+export class ProductDetailModalComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy {
   @Input({ required: true }) product!: Product;
   @Output() closeModal = new EventEmitter<void>();
 
   isWaitingForDetails = false;
-  optionsAttention = false;
-  optionsPromptMessage = '';
+  /** The required choice the customer still has to make: 'variant' | 'booking' | 'prep' | 'mod-<id>'. */
+  attentionKey: string | null = null;
   showImageViewer = false;
   private suppressImageClickUntil = 0;
   private detailsSkeletonTimer?: ReturnType<typeof setTimeout>;
   private optionsAttentionTimer?: ReturnType<typeof setTimeout>;
+  private heroObserver?: ResizeObserver;
+
+  @ViewChild('galleryHero') private galleryHero?: ElementRef<HTMLElement>;
+  @ViewChild('modalBodyScroll') private bodyScroll?: ElementRef<HTMLElement>;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly zone = inject(NgZone);
 
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -199,14 +206,34 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
         const hasLoadedOptions = Boolean(this.product?.variants?.length || this.product?.modifierGroups?.length || this.product?.preparationGroups?.length);
         if (hasLoadedOptions) {
           this.cartService.pendingOptionProductId.set(null);
-          const promptMsg = this.languageService.text('برجاء الاختيار للمتابعة', 'Please choose an option to continue');
-          setTimeout(() => this.triggerOptionsAttention(promptMsg), 40);
+          this.promptPendingOptions();
         }
       }
     }
   }
 
+  ngAfterViewInit(): void {
+    const hero = this.galleryHero?.nativeElement;
+    const body = this.bodyScroll?.nativeElement;
+    if (!hero || !body || typeof ResizeObserver === 'undefined') return;
+    // On phones the details sheet rests 24px over the photo and can rise until 96px from the top.
+    let travel = 0;
+    const onScroll = () => hero.style.setProperty('--sheet-progress', String(travel ? Math.min(1, body.scrollTop / travel) : 0));
+    this.zone.runOutsideAngular(() => {
+      body.addEventListener('scroll', onScroll, { passive: true });
+      this.heroObserver = new ResizeObserver(() => {
+        const lift = Math.max(24, hero.offsetHeight - 96);
+        travel = lift - 24;
+        body.style.setProperty('--sheet-lift', `${lift}px`);
+        body.style.setProperty('--sheet-spacer', `${travel}px`);
+        onScroll();
+      });
+      this.heroObserver.observe(hero);
+    });
+  }
+
   ngOnDestroy(): void {
+    this.heroObserver?.disconnect();
     if (this.detailsSkeletonTimer) {
       clearTimeout(this.detailsSkeletonTimer);
     }
@@ -218,45 +245,94 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   onVariantSelected(variant: ProductVariant | null): void {
     this.selectedVariant = variant;
     if (variant) {
-      this.optionsAttention = false;
+      this.clearAttention('variant');
     }
   }
 
-  triggerOptionsAttention(message?: string): void {
-    const msg = message || this.languageService.text('برجاء الاختيار للمتابعة', 'Please choose an option to continue');
-    this.optionsPromptMessage = msg;
-    this.optionsAttention = false;
-    this.cdr.markForCheck();
-    setTimeout(() => {
-      this.optionsAttention = true;
-      this.cdr.markForCheck();
-    }, 10);
+  onBookingChange(booking: typeof this.booking): void {
+    this.booking = booking;
+    if (booking) this.clearAttention('booking');
+  }
+
+  get isPrepRequired(): boolean {
+    return Boolean(this.product.preparationGroups?.some(g => g.isRequired));
+  }
+
+  /** First required choice still missing, in the order it appears in the sheet. */
+  private get firstMissingChoice(): string | null {
+    if (this.product.commerce?.mode === 'Booking' && !this.booking) return 'booking';
+    if (this.product.variants?.length && !this.selectedVariant) return 'variant';
+    // Same rule as the cart: one preparation option, from any of the groups.
+    if (this.isPrepRequired && !this.product.preparationGroups.some(g => g.options?.some(o => o.id === this.selectedPrepOption?.id))) return 'prep';
+    const group = this.product.modifierGroups?.find(g => g.isRequired && this.isGroupVisible(g) && !this.selectedModifiersByGroup[g.id]);
+    return group ? `mod-${group.id}` : null;
+  }
+
+  get variantHint(): string {
+    const hasColors = this.product.variants?.some(v => !!v.color?.trim());
+    const hasSizes = this.product.variants?.some(v => !!v.size?.trim());
+    return hasColors && hasSizes
+      ? this.languageService.text('اختر اللون والخيار المطلوب أولاً.', 'Please select color and option first.')
+      : hasSizes
+        ? this.languageService.text('اختر الخيار المطلوب أولاً.', 'Please select an option first.')
+        : this.languageService.text('اختر اللون أولاً.', 'Please select color first.');
+  }
+
+  choiceHint(group: { nameAr: string; nameEn?: string }): string {
+    const name = this.languageService.getLocalizedName(group);
+    return this.languageService.text(`اختار ${name} الأول علشان نضيف طلبك`, `Choose ${name} first to add your order`);
+  }
+
+  private clearAttention(key: string): void {
+    if (this.attentionKey === key) this.attentionKey = null;
+  }
+
+  /** Scrolls to the missing choice, then shakes it. */
+  triggerOptionsAttention(key: string): void {
+    this.attentionKey = key;
+    this.cdr.detectChanges();
+    const body = this.bodyScroll?.nativeElement;
+    const card = this.host.nativeElement.querySelector<HTMLElement>(`[data-attention="${key}"]`);
+    if (!body || !card) return;
+
+    const box = card.getBoundingClientRect();
+    const view = body.getBoundingClientRect();
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    body.scrollTo({
+      top: body.scrollTop + box.top - view.top - Math.max(70, (view.height - box.height) / 2),
+      behavior: reduceMotion ? 'auto' : 'smooth'
+    });
+
     if (this.optionsAttentionTimer) clearTimeout(this.optionsAttentionTimer);
     this.optionsAttentionTimer = setTimeout(() => {
-      this.optionsAttention = false;
-      this.cdr.markForCheck();
-    }, 3000);
-    if (typeof document !== 'undefined') {
-      setTimeout(() => {
-        const el = document.querySelector('.luxury-modal .options-attention, .luxury-modal app-variant-picker, .luxury-modal .config-card') as HTMLElement | null;
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 90);
-    }
+      card.classList.remove('shake');
+      void card.offsetWidth; // restart the animation on a repeated tap
+      card.classList.add('shake');
+      if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(35);
+    }, reduceMotion ? 0 : 420);
+  }
+
+  /** The customer came from a card's cart button: point at what is still missing. */
+  private promptPendingOptions(): void {
+    // Wait for the sheet to finish sliding in.
+    this.optionsAttentionTimer = setTimeout(() => {
+      const missing = this.firstMissingChoice;
+      if (missing) this.triggerOptionsAttention(missing);
+      else this.toast.info(this.languageService.text('برجاء الاختيار للمتابعة', 'Please choose an option to continue'));
+    }, 320);
   }
 
   ngOnInit() {
     this.pixels.track('ViewContent',{ids:[String(this.product.id)],value:this.variantPrice});
     if (this.cartService.pendingOptionProductId() === this.product?.id) {
-      const promptMsg = this.languageService.text('برجاء الاختيار للمتابعة', 'Please choose an option to continue');
-      this.toast.info(promptMsg);
       const hasLoadedOptions = Boolean(this.product?.variants?.length || this.product?.modifierGroups?.length || this.product?.preparationGroups?.length);
       if (hasLoadedOptions) {
         this.cartService.pendingOptionProductId.set(null);
-        setTimeout(() => this.triggerOptionsAttention(promptMsg), 40);
+        this.promptPendingOptions();
       }
     }
-    // Default preparation selection
-    if (this.product.preparationGroups && this.product.preparationGroups.length > 0) {
+    // Default preparation selection; a required one is left for the customer to choose.
+    if (this.product.preparationGroups && this.product.preparationGroups.length > 0 && !this.isPrepRequired) {
       const firstGroup = this.product.preparationGroups[0];
       if (firstGroup.options && firstGroup.options.length > 0) {
         this.selectedPrepOption = firstGroup.options[0];
@@ -473,6 +549,7 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
 
   selectPrep(option: PreparationOption) {
     this.selectedPrepOption = option;
+    this.clearAttention('prep');
   }
 
   get selectedActivityName(): string | null {
@@ -617,6 +694,7 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
   }
 
   onSingleModifierChange(group: ModifierGroup, optionIdVal: any) {
+    if (optionIdVal != null && optionIdVal !== 'null') this.clearAttention(`mod-${group.id}`);
     if (optionIdVal === null || optionIdVal === undefined || optionIdVal === 'null') {
       this.selectedModifiersByGroup[group.id] = null;
       if (group.nameAr.includes('نوع النشاط')) {
@@ -673,37 +751,10 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, OnDestroy
     if (buyNow && !this.settingsService.settings().enableBuyNow) return;
     if (!this.settingsService.isOnlineOrderingEnabled()) return;
     if(this.product.commerce?.mode==='Vehicle'){this.toast.info('استخدم نموذج طلب المعاينة أو العرض.');return;}
-    if(this.product.commerce?.mode==='Booking'&&!this.booking){
-      const msg = this.languageService.text('اختر موعدًا متاحًا أولًا.', 'Please select an available time first.');
-      this.toast.error(msg);
-      this.triggerOptionsAttention(msg);
+    const missing = this.firstMissingChoice;
+    if (missing) {
+      this.triggerOptionsAttention(missing);
       return;
-    }
-    if(this.product.variants?.length&&!this.selectedVariant){
-      const hasColors = this.product.variants.some(v => !!v.color?.trim());
-      const hasSizes = this.product.variants.some(v => !!v.size?.trim());
-      const msg = hasColors && hasSizes
-        ? this.languageService.text('اختر اللون والخيار المطلوب أولاً.', 'Please select color and option first.')
-        : hasSizes
-          ? this.languageService.text('اختر الخيار المطلوب أولاً.', 'Please select an option first.')
-          : this.languageService.text('اختر اللون أولاً.', 'Please select color first.');
-      this.toast.error(msg);
-      this.triggerOptionsAttention(msg);
-      return;
-    }
-    // Validate required modifier groups
-    if (this.product.modifierGroups) {
-      for (const grp of this.product.modifierGroups) {
-        if (!this.isGroupVisible(grp)) continue;
-        if (grp.isRequired && (grp.maxSelection === 1 || grp.minSelection >= 1)) {
-          if (!this.selectedModifiersByGroup[grp.id]) {
-            const msg = this.languageService.text(`برجاء اختيار (${grp.nameAr}) للمتابعة`, `Please select (${this.languageService.getLocalizedName(grp)}) to continue`);
-            this.toast.error(msg);
-            this.triggerOptionsAttention(msg);
-            return;
-          }
-        }
-      }
     }
 
     if (this.isSuccess) return;

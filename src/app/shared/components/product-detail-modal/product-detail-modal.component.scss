@@ -1980,46 +1980,73 @@
 .luxury-modal .modal-footer-lux.has-buy-now .btn-add-to-basket { min-height: 48px; height: auto; max-width: none; background: transparent; color: var(--primary-color); border: 1px solid var(--primary-color); box-shadow: none; }
 .modal-footer-lux.has-buy-now .footer-price-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 
-.options-attention-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  margin-bottom: 10px;
-  border-radius: var(--radius-control, 12px);
-  background: color-mix(in srgb, var(--primary-color, #0a3d62) 10%, var(--card-bg, #ffffff));
-  border: 1px solid color-mix(in srgb, var(--primary-color, #0a3d62) 26%, transparent);
-  color: var(--primary-color, #0a3d62);
-  font-size: 0.86rem;
-  font-weight: 800;
-  animation: optionsBannerIn 0.25s ease-out;
-}
+/* Missing required choice */
+.luxury-modal .modal-sheet { display: flex; flex: none; flex-direction: column; gap: 0.65rem; }
+.booking-wrap:not(.is-booking) { display: contents; }
+.booking-wrap:not(.is-booking) > .attention-hint { display: none; }
 
 .variant-picker-wrap {
   border-radius: var(--radius-control, 14px);
   padding: 6px 10px;
+}
+
+.attention-card {
   border: 1.5px solid transparent;
-  transition: box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
 }
+.config-card.attention-card:not(.need) { border-color: var(--border-color, #e3e8ee); }
 
-.options-attention {
-  animation: optionsHighlightPulse 0.85s ease-in-out 2;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #0a3d62) 42%, transparent), 0 8px 22px color-mix(in srgb, var(--primary-color, #0a3d62) 14%, transparent) !important;
-  border: 1.5px solid var(--primary-color, #0a3d62) !important;
-  background: color-mix(in srgb, var(--primary-color, #0a3d62) 5%, var(--card-bg, #ffffff));
+.attention-card.need {
+  --attention: var(--accent-color, #e76f51);
+  border-color: var(--attention) !important;
+  background: color-mix(in srgb, var(--attention) 5%, var(--card-bg, #fff));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--attention) 20%, transparent) !important;
 }
+.variant-picker-wrap.need { --primary-color: var(--accent-color, #e76f51); }
+.attention-card.shake { animation: choiceShake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+.attention-card.need .service-radio-icon { color: var(--attention); }
+.attention-card.need.shake .service-radio-icon { animation: choicePop 0.5s ease-out 0.25s both; }
+.attention-card.need.shake .option-service-card:nth-child(2) .service-radio-icon { animation-delay: 0.34s; }
+.attention-card.need.shake .option-service-card:nth-child(3) .service-radio-icon { animation-delay: 0.43s; }
 
-@keyframes optionsBannerIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.attention-hint {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.3s ease, opacity 0.3s ease;
 
-@keyframes optionsHighlightPulse {
-  0%, 100% { transform: scale(1); }
-  25% { transform: scale(1.015); }
-  50% { transform: scale(0.995); }
-  75% { transform: scale(1.01); }
+  > div { overflow: hidden; }
+  p { margin: 0; padding-bottom: 6px; font-size: 0.8rem; font-weight: 800; color: var(--attention); }
 }
+.need > .attention-hint { grid-template-rows: 1fr; opacity: 1; }
+.variant-picker-wrap:not(.need) > .attention-hint,
+.booking-wrap:not(.need) > .attention-hint { display: none; }
+
+.required-tag {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--text-muted, #63738a) 12%, var(--card-bg, #fff));
+  color: var(--text-muted, #63738a);
+  transition: background-color 0.25s ease, color 0.25s ease;
+
+  &.is-done {
+    background: color-mix(in srgb, var(--success-color, #008b65) 12%, var(--card-bg, #fff));
+    color: var(--success-color, #008b65);
+  }
+}
+.need .required-tag { background: var(--attention); color: #fff; }
+.service-config-card .config-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+@keyframes choiceShake {
+  10%, 90% { translate: -2px; }
+  20%, 80% { translate: 4px; }
+  30%, 50%, 70% { translate: -7px; }
+  40%, 60% { translate: 7px; }
+}
+@keyframes choicePop { 50% { scale: 1.3; } }
 
 .modal-footer-bar--paused {
   padding: 12px 14px;
@@ -2068,4 +2095,65 @@
   &:active {
     transform: scale(0.95);
   }
+}
+
+/* Phones: the details are a rounded sheet that slides up over the photo while scrolling. */
+@media (max-width: 767px) {
+  .luxury-modal .modal-body {
+    position: relative;
+    z-index: 16;
+    display: block;
+    margin-top: calc(-1 * var(--sheet-lift, 24px));
+    padding: 0;
+    background: transparent;
+    pointer-events: none; /* the uncovered photo stays tappable and swipeable */
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+    &::before { content: ''; display: block; height: var(--sheet-spacer, 0px); }
+  }
+
+  .luxury-modal .modal-sheet {
+    padding: 0 1rem 1.35rem;
+    border-radius: 24px 24px 0 0;
+    background: var(--card-bg, #fff);
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.14);
+    pointer-events: auto;
+  }
+
+  /* The title stays on top, keeping the rounded corners once the sheet is fully raised. */
+  .luxury-modal .modal-body .product-intro-box {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0 -1rem;
+    padding: 9px 1rem 8px;
+    border-radius: 24px 24px 0 0;
+    background: var(--card-bg, #fff);
+
+    &::before {
+      content: '';
+      width: 40px;
+      height: 4px;
+      margin-inline: auto;
+      border-radius: 999px;
+      background: var(--border-color, #d5dce5);
+    }
+  }
+
+  .product-gallery-hero .gallery-thumbs-strip { padding-bottom: calc(0.5rem + 24px); }
+  .product-gallery-hero .hero-food-img {
+    translate: 0 calc(var(--sheet-progress, 0) * -30px);
+    scale: calc(1 + var(--sheet-progress, 0) * 0.06);
+  }
+  .product-gallery-hero .hero-overlay { background-color: rgb(11 34 56 / calc(var(--sheet-progress, 0) * 0.35)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attention-card.shake,
+  .attention-card.need.shake .service-radio-icon { animation: none; }
+  .product-gallery-hero .hero-food-img { translate: none; scale: none; }
 }

@@ -15,6 +15,7 @@
   >
     <!-- Product Photo Showcase (Hero Gallery with Swipe Down to Dismiss) -->
     <div
+      #galleryHero
       class="product-gallery-hero"
       (touchstart)="onTouchStart($event)"
       (touchmove)="onTouchMove($event)"
@@ -168,6 +169,7 @@
       (touchend)="onTouchEnd()"
       (touchcancel)="onTouchEnd()"
     >
+      <div class="modal-sheet">
       <!-- Title & Price Banner -->
       <div class="product-intro-box">
         <div class="title-wrap">
@@ -177,15 +179,9 @@
         </div>
       </div>
 
-      @if (optionsAttention && optionsPromptMessage) {
-        <div class="options-attention-banner" role="status">
-          <i class="bi bi-hand-index-thumb"></i>
-          <span>{{ optionsPromptMessage }}</span>
-        </div>
-      }
-
-      <div class="variant-picker-wrap" [class.options-attention]="optionsAttention && (product.variants?.length || 0) > 0">
-        <app-variant-picker [variants]="product.variants || []" [groupBy]="product.commerce?.variantGroupBy" [attention]="optionsAttention" (selected)="onVariantSelected($event)" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
+      <div class="variant-picker-wrap attention-card" data-attention="variant" [class.need]="attentionKey === 'variant'">
+        <div class="attention-hint" role="status"><div><p>@if (attentionKey === 'variant') { {{ variantHint }} }</p></div></div>
+        <app-variant-picker [variants]="product.variants || []" [groupBy]="product.commerce?.variantGroupBy" [attention]="attentionKey === 'variant'" (selected)="onVariantSelected($event)" (colorImages)="variantImages=$event;activeImageIndex=0"></app-variant-picker>
       </div>
       @let unitPrice = isWeighedProduct ? (product.pricePerKg || product.pricePerUnit) : variantPrice;
       <div class="modal-price-row">
@@ -202,7 +198,10 @@
           {{ product.isAvailable ? languageService.text('متوفر', 'In stock') : languageService.text('غير متوفر', 'Out of stock') }}
         </span>
       </div>
-      <app-product-commerce [product]="product" [quantity]="piecesCount" (booking)="booking=$event"></app-product-commerce>
+      <div class="booking-wrap attention-card" data-attention="booking" [class.is-booking]="product.commerce?.mode === 'Booking'" [class.need]="attentionKey === 'booking'">
+        <div class="attention-hint" role="status"><div><p>@if (attentionKey === 'booking') { {{ languageService.text('اختر موعدًا متاحًا أولًا.', 'Please select an available time first.') }} }</p></div></div>
+        <app-product-commerce [product]="product" [quantity]="piecesCount" (booking)="onBookingChange($event)"></app-product-commerce>
+      </div>
       <!-- Written Specifications / Description Card with Skeleton Reservation -->
       @if (previewDescription) {
         <div class="product-specs-written-card">
@@ -329,11 +328,15 @@
 
       <!-- Preparation Options / Service Specifications (100% Responsive Radio Cards) -->
       @if (product.preparationGroups && product.preparationGroups.length > 0) {
-        @for (prepGroup of product.preparationGroups; track prepGroup.id) {
-          <div class="config-card service-config-card" [class.options-attention]="optionsAttention">
+        @for (prepGroup of product.preparationGroups; track prepGroup.id; let firstPrep = $first) {
+          <div class="config-card service-config-card attention-card" [attr.data-attention]="firstPrep ? 'prep' : null" [class.need]="firstPrep && attentionKey === 'prep'">
             <div class="config-card-header">
-              <span class="card-title"><i class="bi bi-shield-check text-primary me-1"></i> {{ languageService.getLocalizedName(prepGroup) }} {{ languageService.text('(إلزامي):', '(Required):') }}</span>
+              <span class="card-title"><i class="bi bi-shield-check text-primary me-1"></i> {{ languageService.getLocalizedName(prepGroup) }}</span>
+              @if (prepGroup.isRequired) {
+                <span class="required-tag" [class.is-done]="!!selectedPrepOption">{{ selectedPrepOption ? languageService.text('✓ تم', '✓ Done') : languageService.text('إلزامي', 'Required') }}</span>
+              }
             </div>
+            <div class="attention-hint" role="status"><div><p>@if (firstPrep && attentionKey === 'prep') { {{ choiceHint(prepGroup) }} }</p></div></div>
             <div class="options-selectable-list">
               @for (opt of prepGroup.options; track opt.id) {
                 <div
@@ -367,15 +370,16 @@
           @if (isGroupVisible(modGroup)) {
             @if (modGroup.maxSelection === 1 || modGroup.isRequired) {
               <!-- Single Choice / Required Dropdown Select -->
-              <div class="config-card option-dropdown-card" [class.options-attention]="optionsAttention && modGroup.isRequired">
+              <div class="config-card option-dropdown-card attention-card" [attr.data-attention]="'mod-' + modGroup.id" [class.need]="attentionKey === 'mod-' + modGroup.id">
                 <label class="gas-dropdown-label" [for]="'mod-select-' + modGroup.id">
                   {{ languageService.getLocalizedName(modGroup) }}
                   @if (modGroup.isRequired) {
-                    <span class="required-star">*</span>
+                    <span class="required-tag" [class.is-done]="!!selectedModifiersByGroup[modGroup.id]">{{ selectedModifiersByGroup[modGroup.id] ? languageService.text('✓ تم', '✓ Done') : languageService.text('إلزامي', 'Required') }}</span>
                   } @else {
                     <small class="text-muted fw-normal">({{ languageService.text('اختياري', 'Optional') }})</small>
                   }
                 </label>
+                <div class="attention-hint" role="status"><div><p>@if (attentionKey === 'mod-' + modGroup.id) { {{ choiceHint(modGroup) }} }</p></div></div>
                 <div class="gas-select-wrapper">
                   <select
                     [id]="'mod-select-' + modGroup.id"
@@ -620,6 +624,7 @@
             {{ languageService.getQualityDisclaimer() || languageService.text('راجع الكمية والخيارات المطلوبة، وأضف أي ملاحظات لتجهيز طلبك.', 'Review the quantity and required options, and add any preparation notes for your order.') }}
           </p>
         </div>
+      </div>
       </div>
     </div>
 
