@@ -203,6 +203,7 @@
                 <select id="storePlanSelect" name="plan" [(ngModel)]="draft.plan">
                   <option value="Trial">تجريبية (14 يوم مجاناً)</option>
                   <option value="Monthly">باقة شهرية (اشتراك شهري)</option>
+                  <option value="Yearly">باقة سنوية (اشتراك سنوي)</option>
                   <option value="Ownership">شراء وتمليك كامل (+ استضافة سنة مجاناً)</option>
                 </select>
               </div>
@@ -375,6 +376,9 @@
             <div class="sub-stat-box">
               <span class="sub-stat-label">الباقة الحالية</span>
               <strong class="sub-stat-value">{{ s.planLabelAr || s.plan }}</strong>
+              @if (s.packageLabelAr) {
+                <small class="text-muted d-block">{{ s.packageLabelAr }}@if (s.planPriceEgp) { · {{ s.planPriceEgp | number }} ج.م }</small>
+              }
             </div>
             <div class="sub-stat-box">
               <span class="sub-stat-label">تاريخ بدء التفعيل</span>
@@ -407,6 +411,9 @@
                 <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
                   <i class="bi bi-calendar-check me-1"></i> تفعيل اشتراك شهري (+30 يوم)
                 </button>
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('switch_yearly')">
+                  <i class="bi bi-calendar3 me-1"></i> تفعيل اشتراك سنوي (+سنة)
+                </button>
               } @else if (normalizePlan(s.plan) === 'Ownership') {
                 <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_hosting_year')">
                   <i class="bi bi-arrow-repeat me-1"></i> تجديد الاستضافة السنوية (+سنة)
@@ -414,9 +421,19 @@
                 <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
                   <i class="bi bi-calendar-check me-1"></i> التحويل لاشتراك شهري (+30 يوم)
                 </button>
+              } @else if (normalizePlan(s.plan) === 'Yearly') {
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_year')">
+                  <i class="bi bi-arrow-repeat me-1"></i> تجديد الاشتراك السنوي (+سنة)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('switch_monthly')">
+                  <i class="bi bi-calendar-check me-1"></i> التحويل لاشتراك شهري (+30 يوم)
+                </button>
               } @else {
                 <button type="button" class="btn btn-sm btn-primary" [disabled]="subBusy" (click)="manageSubscription('renew_month')">
                   <i class="bi bi-arrow-repeat me-1"></i> تجديد الاشتراك الشهري (+30 يوم)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="subBusy" (click)="manageSubscription('switch_yearly')">
+                  <i class="bi bi-calendar3 me-1"></i> التحويل لاشتراك سنوي (+سنة)
                 </button>
               }
 

@@ -17,8 +17,10 @@ export interface StoreTenant {
   subdomain: string;
   customDomain?: string;
   businessDomain: 'Supermarket' | 'Restaurant' | 'Pharmacy' | 'AutoParts' | 'Electronics' | 'GeneralRetail';
-  plan: 'Trial' | 'Monthly' | 'Ownership' | string;
+  plan: 'Trial' | 'Monthly' | 'Yearly' | 'Ownership' | string;
   planLabelAr?: string;
+  packageLabelAr?: string | null;
+  planPriceEgp?: number | null;
   planStartedAt?: string | null;
   planExpiresAt?: string | null;
   hostingExpiresAt?: string | null;
@@ -78,7 +80,7 @@ export class AdminStoresComponent implements OnInit {
     customDomain: '',
     businessDomain: 'GeneralRetail' as StoreTenant['businessDomain'],
     activityPreset: 'all',
-    plan: 'Trial' as 'Trial' | 'Monthly' | 'Ownership',
+    plan: 'Trial' as 'Trial' | 'Monthly' | 'Yearly' | 'Ownership',
     seedTemplate: 'empty',
     ownerPhone: '',
     ownerEmail: '',
@@ -137,6 +139,7 @@ export class AdminStoresComponent implements OnInit {
   plansList = [
     { id: 'Trial' as const, label: 'تجريبية (14 يوم مجاناً)', desc: 'تجربة كاملة للمتجر والدومين المخصص لمدة 14 يوماً', icon: 'bi-clock-history' },
     { id: 'Monthly' as const, label: 'شهرية (اشتراك شهري)', desc: 'اشتراك شهري مرن مع تجديد كل 30 يوماً', icon: 'bi-calendar2-check' },
+    { id: 'Yearly' as const, label: 'سنوية (اشتراك سنوي)', desc: 'اشتراك لمدة 365 يوماً بسعر أوفر من الشهري', icon: 'bi-calendar3' },
     { id: 'Ownership' as const, label: 'شراء / تمليك كامل (+ استضافة سنة مجاناً)', desc: 'ملكية دائمة للمتجر مع استضافة 365 يوماً مجاناً وتجديد الاستضافة سنوياً فقط', icon: 'bi-patch-check-fill' }
   ];
 
@@ -144,14 +147,16 @@ export class AdminStoresComponent implements OnInit {
     const now = new Date();
     const target = new Date(now);
     if (plan === 'Trial') target.setDate(target.getDate() + 14);
-    else if (plan === 'Ownership') target.setDate(target.getDate() + 365);
+    else if (plan === 'Ownership' || plan === 'Yearly') target.setDate(target.getDate() + 365);
     else target.setDate(target.getDate() + 30);
     const formatted = target.toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' });
     return plan === 'Ownership'
       ? `تمليك مدى الحياة — الاستضافة المجانية سارية حتى ${formatted}`
       : plan === 'Trial'
         ? `فترة تجربة 14 يوم — تنتهي بتاريخ ${formatted}`
-        : `اشتراك شهري 30 يوم — يتجدد بتاريخ ${formatted}`;
+        : plan === 'Yearly'
+          ? `اشتراك سنوي — يتجدد بتاريخ ${formatted}`
+          : `اشتراك شهري 30 يوم — يتجدد بتاريخ ${formatted}`;
   }
 
   filteredStores = computed(() => {

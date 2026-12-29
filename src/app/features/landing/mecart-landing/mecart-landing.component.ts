@@ -18,6 +18,7 @@ import { ProjectsService } from '../../../core/services/projects.service';
 import { AntigravityCanvasComponent } from '../shared/antigravity-canvas.component';
 import { PlatformFooterComponent } from '../shared/platform-footer.component';
 import { PlatformNavComponent } from '../shared/platform-nav.component';
+import { PlatformPricingComponent } from '../shared/platform-pricing.component';
 import {
   PLATFORM_INDUSTRIES,
   PLATFORM_METRICS,
@@ -31,6 +32,7 @@ import {
     RouterLink,
     PlatformNavComponent,
     PlatformFooterComponent,
+    PlatformPricingComponent,
     AntigravityCanvasComponent,
     ThemeCoverComponent
   ],
@@ -42,8 +44,6 @@ export class MecartLandingComponent implements OnInit, AfterViewInit, OnDestroy 
   private readonly projectsService = inject(ProjectsService);
   private readonly api = inject(ApiService);
   readonly themes = signal<StoreTheme[]>([]);
-
-  readonly runxLogo = '/assets/images/runx-logo.png';
   readonly metrics = PLATFORM_METRICS;
   readonly industries = PLATFORM_INDUSTRIES;
 

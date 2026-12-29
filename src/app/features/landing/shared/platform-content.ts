@@ -5,8 +5,8 @@ export function buildWhatsAppUrl(
   customAr?: string,
   customEn?: string
 ): string {
-  const defaultAr = 'مرحباً فريق RunX، أرغب في إطلاق متجر على منصة MeCart';
-  const defaultEn = 'Hello RunX team, I would like to launch a store on MeCart';
+  const defaultAr = 'مرحباً فريق MeCart، أرغب في إطلاق متجر على منصة MeCart';
+  const defaultEn = 'Hello MeCart team, I would like to launch a store on MeCart';
   const message = lang === 'en' ? (customEn || defaultEn) : (customAr || defaultAr);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }

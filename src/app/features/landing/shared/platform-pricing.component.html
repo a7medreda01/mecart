@@ -1,0 +1,53 @@
+<section id="pricing" class="pr">
+  <div class="pr-head reveal">
+    <h2>{{ language.text('الأسعار', 'Pricing') }}</h2>
+    <p>{{ language.text('جرّب ' + trialDays() + ' يوم مجانًا، وبعدها اختار اللي يناسب نشاطك.', 'Try it free for ' + trialDays() + ' days, then pick what fits your business.') }}</p>
+
+    <div class="pr-toggle" [class.is-yearly]="yearly()" role="group" [attr.aria-label]="language.text('مدة الاشتراك', 'Billing period')">
+      <button type="button" [attr.aria-pressed]="!yearly()" (click)="yearly.set(false)">{{ language.text('شهري', 'Monthly') }}</button>
+      <button type="button" [attr.aria-pressed]="yearly()" (click)="yearly.set(true)">
+        {{ language.text('سنوي', 'Yearly') }} <small>{{ language.text('أوفر', 'Save') }}</small>
+      </button>
+    </div>
+  </div>
+
+  <a class="pr-trial reveal" [href]="trialUrl()" target="_blank" rel="noopener">
+    <i class="bi bi-gift" aria-hidden="true"></i>
+    <span>
+      <strong>{{ language.text(trialDays() + ' يوم مجانًا', trialDays() + ' days free') }}</strong>
+      {{ language.text('بالمتجر والدومين، من غير أي دفع مقدم.', 'Store and domain included, nothing to pay up front.') }}
+    </span>
+    <i class="bi" [class.bi-arrow-left]="language.isRtl()" [class.bi-arrow-right]="!language.isRtl()" aria-hidden="true"></i>
+  </a>
+
+  <div class="pr-grid">
+    @for (plan of plans(); track plan.key) {
+      <article class="pr-card reveal" [class.is-pos]="plan.pos">
+        @if (plan.pos) { <span class="pr-badge">{{ language.text('الأكثر تكاملًا', 'Fully integrated') }}</span> }
+        <h3>{{ plan.title }}</h3>
+        <p class="pr-desc">{{ plan.desc }}</p>
+
+        <div class="pr-price">
+          @for (value of [plan.price]; track value) { <b>{{ value }}</b> }
+          <span>{{ language.text('ج.م', 'EGP') }} / {{ yearly() ? language.text('سنة', 'year') : language.text('شهر', 'month') }}</span>
+        </div>
+        <div class="pr-saving">
+          @if (plan.saving > 0) {
+            {{ language.text('توفر ' + plan.saving.toLocaleString('en-US') + ' ج.م في السنة', 'You save ' + plan.saving.toLocaleString('en-US') + ' EGP a year') }}
+          }
+        </div>
+
+        <a class="pr-cta" [href]="plan.url" target="_blank" rel="noopener">
+          <i class="bi bi-whatsapp" aria-hidden="true"></i> {{ language.text('اشترك الآن', 'Subscribe') }}
+        </a>
+
+        @if (plan.pos) { <p class="pr-plus">{{ language.text('كل مميزات المتجر الإلكتروني، ومعاها:', 'Everything in Online store, plus:') }}</p> }
+        <ul>
+          @for (f of plan.features; track f[0]; let i = $index) {
+            <li [style.--i]="i"><i class="bi {{ f[0] }}" aria-hidden="true"></i><span>{{ language.text(f[1], f[2]) }}</span></li>
+          }
+        </ul>
+      </article>
+    }
+  </div>
+</section>

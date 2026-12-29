@@ -57,31 +57,8 @@
   font-family: 'Inter', var(--font-family-base);
 }
 
-.ag-footer-dot {
-  color: #475569;
-  font-size: 0.9rem;
-}
 
-.ag-footer-runx {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: #64748b;
-  font-size: 0.78rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: color 0.15s ease;
 
-  &:hover {
-    color: #cbd5e1;
-  }
-}
-
-.ag-runx-icon {
-  width: 12px;
-  height: 12px;
-  object-fit: contain;
-}
 
 /* Links */
 .ag-footer-links {
@@ -186,3 +163,5 @@
     justify-content: space-between;
   }
 }
+
+.ag-footer-site { color: inherit; font-weight: 700; text-decoration: none; }

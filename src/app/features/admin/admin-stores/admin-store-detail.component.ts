@@ -350,10 +350,11 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
   }
 
   // --- Plan Helpers & Registry Details ---
-  normalizePlan(plan?: string | null): 'Trial' | 'Monthly' | 'Ownership' {
+  normalizePlan(plan?: string | null): 'Trial' | 'Monthly' | 'Yearly' | 'Ownership' {
     const p = (plan || '').trim().toLowerCase();
     if (p === 'trial') return 'Trial';
     if (p === 'ownership') return 'Ownership';
+    if (p === 'yearly') return 'Yearly';
     return 'Monthly';
   }
 
@@ -362,7 +363,7 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
     const p = this.normalizePlan(s.plan);
     if (p === 'Trial') return 'انتهاء الفترة التجريبية (14 يوم)';
     if (p === 'Ownership') return 'تجديد الاستضافة السنوية';
-    return 'تجديد الاشتراك الشهري';
+    return p === 'Yearly' ? 'تجديد الاشتراك السنوي' : 'تجديد الاشتراك الشهري';
   }
 
   editDetails(): void {
@@ -396,7 +397,7 @@ export class AdminStoreDetailComponent extends AdminStoresComponent {
     });
   }
 
-  manageSubscription(action: 'extend_trial' | 'renew_month' | 'switch_monthly' | 'upgrade_ownership' | 'renew_hosting_year'): void {
+  manageSubscription(action: 'extend_trial' | 'renew_month' | 'switch_monthly' | 'upgrade_ownership' | 'renew_hosting_year' | 'renew_year' | 'switch_yearly'): void {
     const s = this.store();
     if (!s || this.subBusy) return;
     this.subBusy = true;

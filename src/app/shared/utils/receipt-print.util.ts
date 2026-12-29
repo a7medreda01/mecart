@@ -2,7 +2,7 @@
 const PX_PER_MM = 96 / 25.4;
 
 /** توقيع الشركة في آخر كل فاتورة. */
-export const INVOICE_CREDIT = 'Designed & Developed by RunX Tech - www.runxtech.com';
+export const INVOICE_CREDIT = 'Designed & Developed by MeCart - mecart.app';
 
 /** هوامش جانبية جوه الإيصال نفسه، عشان الكلام مايلزقش في حافة الورق مهما كان تعريف الطابعة. */
 export const RECEIPT_SIDE_MARGIN_MM = { 80: 3, 58: 2 } as const;

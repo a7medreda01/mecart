@@ -85,8 +85,8 @@ export class MecartProjectsComponent implements OnInit {
     const label = this.domainLabel(project);
     return buildWhatsAppUrl(
       this.language.currentLang(),
-      `مرحباً فريق RunX، أود طلب متجر مماثل لـ (${project.name}) في مجال (${label})`,
-      `Hello RunX team, I would like a store similar to ${project.name} (${label})`
+      `مرحباً فريق MeCart، أود طلب متجر مماثل لـ (${project.name}) في مجال (${label})`,
+      `Hello MeCart team, I would like a store similar to ${project.name} (${label})`
     );
   }
 

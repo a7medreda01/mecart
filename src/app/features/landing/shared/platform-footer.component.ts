@@ -13,7 +13,6 @@ import { buildWhatsAppUrl } from './platform-content';
 })
 export class PlatformFooterComponent {
   readonly language = inject(LanguageService);
-  readonly runxLogo = '/assets/images/runx-logo.png';
   readonly whatsappUrl = computed(() => buildWhatsAppUrl(this.language.currentLang()));
   readonly currentYear = new Date().getFullYear();
 

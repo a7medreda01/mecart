@@ -65,6 +65,9 @@
               <td class="py-3">
                 <div class="d-flex flex-column gap-1">
                   <span class="badge bg-light text-dark border align-self-start">{{ store.planLabelAr || store.plan }}</span>
+                  @if (store.packageLabelAr) {
+                    <small class="text-muted">{{ store.packageLabelAr }}@if (store.planPriceEgp) { · {{ store.planPriceEgp | number }} ج.م }</small>
+                  }
                   @if (store.status !== 'Active') {
                     <span class="badge bg-danger align-self-start"><i class="bi bi-pause-circle me-1"></i> موقوف</span>
                   } @else if (store.subscriptionStatus === 'Expired') {
@@ -250,7 +253,7 @@
             <label class="form-label fw-bold small">اختيار الباقة *</label>
             <div class="row g-2">
               @for (p of plansList; track p.id) {
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-6">
                   <label class="d-block p-2 border rounded-3 h-100 cursor-pointer"
                     [class.border-primary]="newStore.plan === p.id"
                     [class.bg-primary-subtle]="newStore.plan === p.id"

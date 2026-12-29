@@ -33,8 +33,8 @@ export class MecartServicesComponent {
   getServiceWhatsAppUrl(service: PlatformService): string {
     return buildWhatsAppUrl(
       this.language.currentLang(),
-      `مرحباً فريق RunX، أود الاستفسار عن خدمة (${service.titleAr}) على منصة MeCart`,
-      `Hello RunX team, I would like to inquire about ${service.titleEn} on MeCart`
+      `مرحباً فريق MeCart، أود الاستفسار عن خدمة (${service.titleAr}) على منصة MeCart`,
+      `Hello MeCart team, I would like to inquire about ${service.titleEn} on MeCart`
     );
   }
 

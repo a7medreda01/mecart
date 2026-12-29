@@ -12,7 +12,6 @@ import { buildWhatsAppUrl } from './platform-content';
 })
 export class PlatformNavComponent implements OnInit, OnDestroy {
   readonly language = inject(LanguageService);
-  readonly runxLogo = '/assets/images/runx-logo.png';
 
   readonly scrolled = signal(false);
   readonly menuOpen = signal(false);

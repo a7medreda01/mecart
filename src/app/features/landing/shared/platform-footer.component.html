@@ -7,19 +7,6 @@
           <img src="/assets/images/branding/mecart-logo.png" alt="MeCart" class="ag-footer-logo-img" />
           <span class="ag-footer-name">MeCart</span>
         </a>
-
-        <span class="ag-footer-dot" aria-hidden="true">&middot;</span>
-
-        <a
-          href="https://runxtech.com"
-          target="_blank"
-          rel="noopener"
-          class="ag-footer-runx"
-          [attr.title]="language.text('إحدى مشاريع RunX Tech', 'By RunX Tech')"
-        >
-          <img [src]="runxLogo" alt="RunX" class="ag-runx-icon" />
-          <span>RunX Tech</span>
-        </a>
       </div>
 
       <nav class="ag-footer-links" [attr.aria-label]="language.text('روابط التذييل', 'Footer navigation')">
@@ -33,7 +20,7 @@
     <!-- Quiet Bottom Row -->
     <div class="ag-footer-bottom">
       <span class="ag-footer-copy">
-        &copy; {{ currentYear }} MeCart &middot; {{ language.text('سحابة التجارة الإلكترونية من RunX Tech', 'Cloud Commerce by RunX Tech') }}
+        &copy; {{ currentYear }} <a class="ag-footer-site" href="https://mecart.app">mecart.app</a> &middot; {{ language.text('سحابة التجارة الإلكترونية', 'Cloud Commerce') }}
       </span>
 
       <div class="ag-footer-actions">
