@@ -1,0 +1,49 @@
+<div class="stage" aria-hidden="true" [class.seen]="seen()"
+     [style.--pv-main]="color(preview()?.primaryColor, '#0b0f19')" [style.--pv-bg]="color(preview()?.surfaceColor, '#f7f9fc')">
+  <div class="device tablet">
+    <ng-container *ngTemplateOutlet="screen; context: { banner: preview()?.desktopBannerUrl || preview()?.bannerUrl }" />
+  </div>
+  <div class="device phone">
+    <span class="island"></span>
+    <ng-container *ngTemplateOutlet="screen; context: { banner: preview()?.bannerUrl }" />
+  </div>
+</div>
+
+<ng-template #screen let-image="banner">
+  <div class="screen">
+    <div class="bar">
+      @if (preview()?.logoUrl; as logo) {
+        <img [src]="logo | imageUrl:'logo'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+      }
+      <b>{{ name() }}</b>
+      <i class="bi bi-bag"></i>
+    </div>
+    <div class="hero">
+      @if (image) {
+        <img [src]="image | imageUrl:'banner'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+      }
+      @if (banner(); as text) {
+        <div class="copy" [style.color]="text.color">
+          <strong>{{ text.title }}</strong>
+          <span>{{ text.subtitle }}</span>
+          <em>{{ text.button }}</em>
+        </div>
+      }
+    </div>
+    <div class="shelf">
+      <p>{{ language.text('منتجات مختارة', 'Featured') }}</p>
+      <div class="items">
+        @for (slot of [0, 1, 2, 3]; track slot) {
+          <div class="item" [style.--i]="slot">
+            <div class="photo">
+              @if (preview()?.images?.[slot]; as product) {
+                <img [src]="product | imageUrl:'product'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+              }
+            </div>
+            <u></u>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>

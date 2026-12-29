@@ -7,6 +7,8 @@ import { environment } from '../../../environments/environment';
 export interface StorePreview {
   logoUrl?: string;
   bannerUrl?: string;
+  desktopBannerUrl?: string;
+  banner?: { title?: string; titleEn?: string; subtitle?: string; subtitleEn?: string; button?: string; buttonEn?: string; color?: string } | null;
   primaryColor?: string;
   surfaceColor?: string;
   images?: string[];
