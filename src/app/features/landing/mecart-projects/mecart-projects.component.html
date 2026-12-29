@@ -67,7 +67,7 @@
                 rel="noopener"
                 [attr.aria-label]="language.text('معاينة ' + p.name, 'Preview ' + p.name)"
               >
-                <app-project-preview [slug]="p.subdomain" [name]="p.name" />
+                <app-project-preview [name]="p.name" [preview]="p.preview" />
               </a>
 
               <div class="ag-card-body">

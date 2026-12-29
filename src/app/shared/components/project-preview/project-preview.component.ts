@@ -1,24 +1,60 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, input, signal } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
+import { Component, computed, input } from '@angular/core';
+import { StorePreview } from '../../../core/services/projects.service';
+import { ImageUrlPipe } from '../../pipes/image-url.pipe';
 
+const HEX = /^#[0-9a-f]{3,8}$/i;
+
+/** معاينة خفيفة للمتجر: لوجو وبانر وصور منتجات بألوانه، من غير ما المتجر نفسه يتحمّل. */
 @Component({
-  selector: 'app-project-preview', standalone: true,
-  template: `<div class="preview-shell"><div class="preview-bar" aria-hidden="true"><b></b><b></b><b></b></div><div class="preview-viewport">@if (visible() && previewUrl()) {<iframe [src]="previewUrl()" [title]="'معاينة ' + name()" tabindex="-1" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer"></iframe>} @else {<span class="preview-placeholder" aria-hidden="true"><i class="bi bi-shop"></i></span>}</div></div>`,
-  styles: [`:host{display:block;width:100%;min-width:0}.preview-shell{position:relative;aspect-ratio:16/10;overflow:hidden;border:1px solid #e2e8f0;border-radius:14px;background:#f7f9fc}.preview-bar{height:24px;display:flex;gap:5px;align-items:center;padding-inline:10px;background:#fff;border-bottom:1px solid #edf1f5;direction:ltr}.preview-bar b{width:5px;height:5px;border-radius:50%;background:#cad3dd}.preview-viewport{position:absolute;inset:24px 0 0;overflow:hidden;pointer-events:none}.preview-viewport iframe{position:absolute;top:0;left:0;width:400%;height:400%;border:0;transform:scale(.25);transform-origin:top left;pointer-events:none;background:#fff}.preview-placeholder{display:grid;place-items:center;height:100%;color:#94a3b8;font-size:44px}`]
+  selector: 'app-project-preview',
+  standalone: true,
+  imports: [ImageUrlPipe],
+  template: `
+    <div class="pv" aria-hidden="true" [style.--pv-main]="color(preview()?.primaryColor, '#0b0f19')" [style.--pv-bg]="color(preview()?.surfaceColor, '#f7f9fc')">
+      <div class="pv-bar">
+        @if (preview()?.logoUrl; as logo) {
+          <img [src]="logo | imageUrl:'logo'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+        }
+        <span>{{ name() }}</span>
+        <i class="bi bi-bag"></i>
+      </div>
+      <div class="pv-banner">
+        @if (preview()?.bannerUrl; as banner) {
+          <img [src]="banner | imageUrl:'banner'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+        }
+      </div>
+      <div class="pv-products">
+        @for (slot of [0, 1, 2, 3]; track slot) {
+          <div>
+            @if (preview()?.images?.[slot]; as image) {
+              <img [src]="image | imageUrl:'product'" alt="" loading="lazy" decoding="async" (error)="hide($event)">
+            }
+          </div>
+        }
+      </div>
+    </div>
+  `,
+  styles: [`
+    :host { display: block; width: 100%; min-width: 0; }
+    .pv { aspect-ratio: 16 / 10; display: grid; grid-template-rows: 34px minmax(0, 1.4fr) minmax(0, 1fr); overflow: hidden; border: 1px solid #e2e8f0; border-radius: 14px; background: var(--pv-bg); }
+    .pv-bar { display: flex; align-items: center; gap: 8px; padding-inline: 10px; background: #fff; color: var(--pv-main); font-size: 12px; font-weight: 800; }
+    .pv-bar img { width: 22px; height: 22px; object-fit: contain; }
+    .pv-bar span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .pv-banner { min-height: 0; background: var(--pv-main); }
+    .pv-banner img, .pv-products img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .pv-products { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px; min-height: 0; }
+    .pv-products div { min-height: 0; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(15, 23, 42, .06); }
+  `]
 })
-export class ProjectPreviewComponent implements AfterViewInit, OnDestroy {
-  slug = input.required<string>();
+export class ProjectPreviewComponent {
   name = input('المتجر');
-  visible = signal(false);
-  private host = inject(ElementRef<HTMLElement>);
-  private sanitizer = inject(DomSanitizer);
-  private observer?: IntersectionObserver;
-  // Only the existing same-origin public storefront route may be embedded.
-  previewUrl = computed(() => /^[a-z0-9-]+$/.test(this.slug()) ? this.sanitizer.bypassSecurityTrustResourceUrl('/?tenant=' + encodeURIComponent(this.slug()) + '&showcase=1') : null);
-  ngAfterViewInit() {
-    if (typeof IntersectionObserver === 'undefined') { this.visible.set(true); return; }
-    this.observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) {this.visible.set(true);this.observer?.disconnect();} }, {rootMargin:'100px'});
-    this.observer.observe(this.host.nativeElement);
+  preview = input<StorePreview | undefined>();
+
+  color(value: string | undefined, fallback: string): string {
+    return value && HEX.test(value) ? value : fallback;
   }
-  ngOnDestroy() { this.observer?.disconnect(); }
+
+  hide(event: Event): void {
+    (event.target as HTMLImageElement).style.visibility = 'hidden';
+  }
 }

@@ -4,7 +4,16 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
+export interface StorePreview {
+  logoUrl?: string;
+  bannerUrl?: string;
+  primaryColor?: string;
+  surfaceColor?: string;
+  images?: string[];
+}
+
 export interface ProjectItem {
+  preview?: StorePreview;
   id: string;
   name: string;
   businessDomain: string;
