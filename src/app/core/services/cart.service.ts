@@ -170,7 +170,7 @@ export class CartService {
     }
     if (!await this.hasStock(product, Math.max(1, quantityUnits), variant, undefined, ignoreExistingCart)) return null;
     if(variant){
-      const variantDesc = variant.size?.trim() ? `${variant.color} / ${variant.size}` : variant.color;
+      const variantDesc = [variant.color, variant.size].filter(part => part?.trim()).join(' / ');
       product={...product,variants:[variant],pricePerUnit:variant.price??product.pricePerUnit,nameAr:product.nameAr + (variantDesc ? ' — ' + variantDesc : ''),imageUrl:variant.images?.[0]||product.imageUrl};
     }
     if(booking)product={...product,pricePerUnit:product.pricePerUnit*booking.blocks};

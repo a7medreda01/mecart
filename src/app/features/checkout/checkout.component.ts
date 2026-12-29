@@ -62,6 +62,31 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     return this.cartService.estimatedSubtotal();
   }
 
+  /** The server leaves out of the quote any item the store no longer sells. */
+  isUnavailableItem(item: { product: { id: number } }): boolean {
+    const lines = this.serverQuote()?.lines;
+    return !!lines && !lines.some(line => line.productId === item.product.id);
+  }
+
+  get hasUnavailableItems(): boolean {
+    return this.checkoutItems.some(item => this.isUnavailableItem(item));
+  }
+
+  removeUnavailableItem(itemId: string): void {
+    if (this.isBuyNowMode()) this.cartService.clearBuyNowItem();
+    else this.cartService.removeItem(itemId);
+  }
+
+  /** Minutes to show the customer, or null when the store has not set the times. */
+  get expectedMinutes(): number | null {
+    const prep = Math.max(0, ...this.checkoutItems.map(item => item.product.preparationTimeMinutes || 0));
+    if (this.orderType === 'Delivery' && this.deliveryEnabled) {
+      const travel = this.selectedZone?.estimatedDeliveryTimeMinutes || 0;
+      return travel > 0 ? travel + prep : null;
+    }
+    return prep || null;
+  }
+
   get checkoutTotalItemsCount(): number {
     return this.checkoutItems.reduce((sum, item) => sum + item.quantityUnits, 0);
   }

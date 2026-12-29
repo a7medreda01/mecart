@@ -259,6 +259,94 @@
         </div>
 
         @if(product()!.commerce?.mode && product()!.commerce?.mode!=='Physical' || product()!.commerce?.prescriptionRequired){<app-product-commerce [product]="product()!" [quantity]="piecesCount" (booking)="booking=$event"></app-product-commerce>}
+        <!-- Count / weight comes before the options, like the product modal -->
+        @if (settingsService.isOnlineOrderingEnabled() && product()!.commerce?.mode !== 'Vehicle') {
+          <div class="purchase-controls purchase-controls-unified quantity-block" [class.weighted]="isWeighedProduct">
+            <div class="qty-total-row">        <!-- Quantity & Weight Card -->
+        <div class="quantity-panel">
+          <h4 class="card-sec-title"><i class="bi bi-sliders2-vertical text-primary me-2"></i> {{ languageService.text('الكمية', 'Quantity') }}</h4>
+
+          @if (isWeighedProduct) {
+            @if (product()!.allowOrderByPieces && product()!.allowOrderByWeight) {
+              <div class="mode-toggle-group mb-3">
+                <button
+                  type="button"
+                  class="mode-btn"
+                  [class.active]="orderMode === 'pieces'"
+                  (click)="setOrderMode('pieces')"
+                >
+                  <i class="bi bi-box-seam me-1"></i> {{ languageService.text('بالعدد (قطع)', 'By count (pcs)') }}
+                </button>
+                <button
+                  type="button"
+                  class="mode-btn"
+                  [class.active]="orderMode === 'weight'"
+                  (click)="setOrderMode('weight')"
+                >
+                  <i class="bi bi-speedometer2 me-1"></i> {{ languageService.text('بالوزن (جرام / كجم)', 'By weight (g / kg)') }}
+                </button>
+              </div>
+            }
+
+            @if (orderMode === 'pieces') {
+              <div class="stepper-unit-control">
+                <div class="stepper-header-row flex-between mb-2">
+                  <span class="stepper-title fw-bold text-dark">{{ languageService.text('العدد:', 'Count:') }}</span>
+                  <div class="stepper-box">
+                    <button type="button" class="btn-step" (click)="changePieces(-1)" [attr.aria-label]="languageService.text('تقليل الكمية', 'Decrease')" [disabled]="piecesCount <= 1"><i class="bi bi-dash-lg"></i></button>
+                    <span class="step-value">{{ piecesCount }} {{ languageService.text('قطعة', 'pcs') }}</span>
+                    <button type="button" class="btn-step" (click)="changePieces(1)" [attr.aria-label]="languageService.text('زيادة الكمية', 'Increase')"><i class="bi bi-plus-lg"></i></button>
+                  </div>
+                </div>
+                <div class="weight-estimate-pill">
+                  <i class="bi bi-info-circle me-1 text-primary"></i>
+                  <span>{{ languageService.text('الوزن التقريبي المحسوب: ', 'Estimated weight: ') }}<strong>~{{ calculatedEstimatedWeightGrams }} {{ languageService.text('جم', 'g') }}</strong> ({{ calculatedEstimatedWeightGrams / 1000 }} {{ languageService.text('كجم', 'kg') }})</span>
+                </div>
+              </div>
+            } @else {
+              <div class="stepper-unit-control">
+                <div class="stepper-header-row flex-between mb-2">
+                  <span class="stepper-title fw-bold text-dark">{{ languageService.text('الوزن:', 'Weight:') }}</span>
+                  <div class="stepper-box">
+                    <button type="button" class="btn-step" (click)="changeWeight(-250)" [attr.aria-label]="languageService.text('تقليل الوزن', 'Decrease')" [disabled]="customWeightGrams <= 250"><i class="bi bi-dash-lg"></i></button>
+                    <span class="step-value">{{ customWeightGrams >= 1000 ? (customWeightGrams / 1000) + ' ' + languageService.text('كجم', 'kg') : customWeightGrams + ' ' + languageService.text('جم', 'g') }}</span>
+                    <button type="button" class="btn-step" (click)="changeWeight(250)" [attr.aria-label]="languageService.text('زيادة الوزن', 'Increase')"><i class="bi bi-plus-lg"></i></button>
+                  </div>
+                </div>
+                <!-- Quick Presets -->
+                <div class="quick-weight-presets mt-2">
+                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 250" (click)="customWeightGrams = 250">250 {{ languageService.text('جم', 'g') }}</button>
+                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 500" (click)="customWeightGrams = 500">{{ languageService.text('نصف كجم (500 جم)', '0.5 kg (500 g)') }}</button>
+                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 1000" (click)="customWeightGrams = 1000">{{ languageService.text('1 كجم', '1 kg') }}</button>
+                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 1500" (click)="customWeightGrams = 1500">1.5 {{ languageService.text('كجم', 'kg') }}</button>
+                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 2000" (click)="customWeightGrams = 2000">2 {{ languageService.text('كجم', 'kg') }}</button>
+                </div>
+              </div>
+            }
+          } @else {
+            <div class="stepper-unit-control">
+              <div class="stepper-header-row flex-between">
+                <span class="stepper-title fw-bold text-dark">{{ languageService.text('العدد:', 'Quantity:') }}</span>
+                <div class="stepper-box">
+                  <button type="button" class="btn-step" (click)="changePieces(-1)" [attr.aria-label]="languageService.text('تقليل الكمية', 'Decrease')" [disabled]="piecesCount <= 1"><i class="bi bi-dash-lg"></i></button>
+                  <span class="step-value">{{ piecesCount }}</span>
+                  <button type="button" class="btn-step" (click)="changePieces(1)" [attr.aria-label]="languageService.text('زيادة الكمية', 'Increase')"><i class="bi bi-plus-lg"></i></button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="total-summary-col inline-total-col">
+          <span class="caption text-muted small d-block">{{ languageService.text('الإجمالي:', 'Total:') }}</span>
+          <div class="amount-wrap d-flex align-items-baseline gap-1">
+            <span class="amount-val fw-bold">{{ calculatedEstimatedTotal|number:'1.0-2' }}</span>
+            <span class="amount-curr fw-bold small text-primary">{{ currencySymbol }}</span>
+          </div>
+        </div>
+        </div>
+          </div>
+        }
         <!-- Preparation Options (Collapsible Dropdown / Accordion) -->
         @if (product()!.preparationGroups && product()!.preparationGroups!.length > 0) {
           @for (grp of product()!.preparationGroups; track grp.id; let i = $index) {
@@ -433,90 +521,7 @@
             }
           </div>
         }
-@if(settingsService.isOnlineOrderingEnabled() && product()!.commerce?.mode!=='Vehicle'){<div class="purchase-controls purchase-controls-unified" [class.has-buy-now]="settingsService.settings().enableBuyNow" [class.weighted]="isWeighedProduct"><div class="qty-total-row">        <!-- Quantity & Weight Card -->
-        <div class="quantity-panel">
-          <h4 class="card-sec-title"><i class="bi bi-sliders2-vertical text-primary me-2"></i> {{ languageService.text('الكمية', 'Quantity') }}</h4>
-
-          @if (isWeighedProduct) {
-            @if (product()!.allowOrderByPieces && product()!.allowOrderByWeight) {
-              <div class="mode-toggle-group mb-3">
-                <button
-                  type="button"
-                  class="mode-btn"
-                  [class.active]="orderMode === 'pieces'"
-                  (click)="setOrderMode('pieces')"
-                >
-                  <i class="bi bi-box-seam me-1"></i> {{ languageService.text('بالعدد (قطع)', 'By count (pcs)') }}
-                </button>
-                <button
-                  type="button"
-                  class="mode-btn"
-                  [class.active]="orderMode === 'weight'"
-                  (click)="setOrderMode('weight')"
-                >
-                  <i class="bi bi-speedometer2 me-1"></i> {{ languageService.text('بالوزن (جرام / كجم)', 'By weight (g / kg)') }}
-                </button>
-              </div>
-            }
-
-            @if (orderMode === 'pieces') {
-              <div class="stepper-unit-control">
-                <div class="stepper-header-row flex-between mb-2">
-                  <span class="stepper-title fw-bold text-dark">{{ languageService.text('العدد:', 'Count:') }}</span>
-                  <div class="stepper-box">
-                    <button type="button" class="btn-step" (click)="changePieces(-1)" [attr.aria-label]="languageService.text('تقليل الكمية', 'Decrease')" [disabled]="piecesCount <= 1"><i class="bi bi-dash-lg"></i></button>
-                    <span class="step-value">{{ piecesCount }} {{ languageService.text('قطعة', 'pcs') }}</span>
-                    <button type="button" class="btn-step" (click)="changePieces(1)" [attr.aria-label]="languageService.text('زيادة الكمية', 'Increase')"><i class="bi bi-plus-lg"></i></button>
-                  </div>
-                </div>
-                <div class="weight-estimate-pill">
-                  <i class="bi bi-info-circle me-1 text-primary"></i>
-                  <span>{{ languageService.text('الوزن التقريبي المحسوب: ', 'Estimated weight: ') }}<strong>~{{ calculatedEstimatedWeightGrams }} {{ languageService.text('جم', 'g') }}</strong> ({{ calculatedEstimatedWeightGrams / 1000 }} {{ languageService.text('كجم', 'kg') }})</span>
-                </div>
-              </div>
-            } @else {
-              <div class="stepper-unit-control">
-                <div class="stepper-header-row flex-between mb-2">
-                  <span class="stepper-title fw-bold text-dark">{{ languageService.text('الوزن:', 'Weight:') }}</span>
-                  <div class="stepper-box">
-                    <button type="button" class="btn-step" (click)="changeWeight(-250)" [attr.aria-label]="languageService.text('تقليل الوزن', 'Decrease')" [disabled]="customWeightGrams <= 250"><i class="bi bi-dash-lg"></i></button>
-                    <span class="step-value">{{ customWeightGrams >= 1000 ? (customWeightGrams / 1000) + ' ' + languageService.text('كجم', 'kg') : customWeightGrams + ' ' + languageService.text('جم', 'g') }}</span>
-                    <button type="button" class="btn-step" (click)="changeWeight(250)" [attr.aria-label]="languageService.text('زيادة الوزن', 'Increase')"><i class="bi bi-plus-lg"></i></button>
-                  </div>
-                </div>
-                <!-- Quick Presets -->
-                <div class="quick-weight-presets mt-2">
-                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 250" (click)="customWeightGrams = 250">250 {{ languageService.text('جم', 'g') }}</button>
-                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 500" (click)="customWeightGrams = 500">{{ languageService.text('نصف كجم (500 جم)', '0.5 kg (500 g)') }}</button>
-                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 1000" (click)="customWeightGrams = 1000">{{ languageService.text('1 كجم', '1 kg') }}</button>
-                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 1500" (click)="customWeightGrams = 1500">1.5 {{ languageService.text('كجم', 'kg') }}</button>
-                  <button type="button" class="preset-pill" [class.active]="customWeightGrams === 2000" (click)="customWeightGrams = 2000">2 {{ languageService.text('كجم', 'kg') }}</button>
-                </div>
-              </div>
-            }
-          } @else {
-            <div class="stepper-unit-control">
-              <div class="stepper-header-row flex-between">
-                <span class="stepper-title fw-bold text-dark">{{ languageService.text('العدد:', 'Quantity:') }}</span>
-                <div class="stepper-box">
-                  <button type="button" class="btn-step" (click)="changePieces(-1)" [attr.aria-label]="languageService.text('تقليل الكمية', 'Decrease')" [disabled]="piecesCount <= 1"><i class="bi bi-dash-lg"></i></button>
-                  <span class="step-value">{{ piecesCount }}</span>
-                  <button type="button" class="btn-step" (click)="changePieces(1)" [attr.aria-label]="languageService.text('زيادة الكمية', 'Increase')"><i class="bi bi-plus-lg"></i></button>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-
-        <div class="total-summary-col inline-total-col">
-          <span class="caption text-muted small d-block">{{ languageService.text('الإجمالي:', 'Total:') }}</span>
-          <div class="amount-wrap d-flex align-items-baseline gap-1">
-            <span class="amount-val fw-bold">{{ calculatedEstimatedTotal|number:'1.0-2' }}</span>
-            <span class="amount-curr fw-bold small text-primary">{{ currencySymbol }}</span>
-          </div>
-        </div>
-        </div>
-
+@if(settingsService.isOnlineOrderingEnabled() && product()!.commerce?.mode!=='Vehicle'){<div class="purchase-controls purchase-controls-unified" [class.has-buy-now]="settingsService.settings().enableBuyNow" [class.weighted]="isWeighedProduct">
         <!-- Sticky Bottom CTA Purchase Bar -->
         <div class="page-purchase-bar" [class.has-buy-now]="settingsService.settings().enableBuyNow">
 

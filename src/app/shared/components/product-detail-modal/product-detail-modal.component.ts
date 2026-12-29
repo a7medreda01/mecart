@@ -2,10 +2,11 @@ import { ProductCommerceComponent } from '../product-commerce/product-commerce.c
 import { MarketingPixelsService } from '../../../core/services/marketing-pixels.service';
 import { ProductVariant } from '../../../core/models/models';
 import { VariantPickerComponent } from '../variant-picker/variant-picker.component';
-import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, NgZone, ViewChild, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import { AfterViewInit, ApplicationRef, ChangeDetectorRef, Component, ElementRef, EventEmitter, NgZone, ViewChild, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { NavigationStart, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ModifierGroup, ModifierOption, PreparationOption, Product } from '../../../core/models/models';
 import { CartService } from '../../../core/services/cart.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -35,12 +36,14 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, AfterView
   private detailsSkeletonTimer?: ReturnType<typeof setTimeout>;
   private optionsAttentionTimer?: ReturnType<typeof setTimeout>;
   private heroObserver?: ResizeObserver;
+  private navigationSub?: Subscription;
 
   @ViewChild('galleryHero') private galleryHero?: ElementRef<HTMLElement>;
   @ViewChild('modalBodyScroll') private bodyScroll?: ElementRef<HTMLElement>;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly zone = inject(NgZone);
+  private readonly appRef = inject(ApplicationRef);
 
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -51,7 +54,6 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, AfterView
   readonly languageService = inject(LanguageService);
 
   openFullPage(): void {
-    this.dismissModal();
     this.router.navigate(['/product', this.product.id]);
   }
 
@@ -236,6 +238,7 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, AfterView
   }
 
   ngOnDestroy(): void {
+    this.navigationSub?.unsubscribe();
     this.heroObserver?.disconnect();
     if (this.detailsSkeletonTimer) {
       clearTimeout(this.detailsSkeletonTimer);
@@ -326,6 +329,14 @@ export class ProductDetailModalComponent implements OnInit, OnChanges, AfterView
   }
 
   ngOnInit() {
+    // Home, menu and wishlist stay cached when you leave them, so an open modal would
+    // survive there, still holding the page scroll lock.
+    this.navigationSub = this.router.events?.subscribe(event => {
+      if (event instanceof NavigationStart && event.url.split(/[?#]/)[0] !== this.router.url.split(/[?#]/)[0]) {
+        this.closeModal.emit();
+        this.appRef.tick(); // destroy the modal now, before the page it sits in is set aside
+      }
+    });
     this.pixels.track('ViewContent',{ids:[String(this.product.id)],value:this.variantPrice});
     if (this.cartService.pendingOptionProductId() === this.product?.id) {
       const hasLoadedOptions = Boolean(this.product?.variants?.length || this.product?.modifierGroups?.length || this.product?.preparationGroups?.length);

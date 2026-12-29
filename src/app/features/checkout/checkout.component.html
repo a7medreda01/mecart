@@ -310,7 +310,10 @@
           <div class="timing-badge-compact animate-fade-in">
             <i class="bi bi-clock-history text-primary fs-5 me-2 flex-shrink-0"></i>
             <div class="timing-badge-text">
-              @if (orderType === 'Delivery' && deliveryEnabled) {
+              @if (expectedMinutes; as minutes) {
+                <span>{{ languageService.text('المدة المتوقعة:', 'Estimated time:') }} <strong>{{ languageService.text('حوالي ' + minutes + ' دقيقة', 'about ' + minutes + ' minutes') }}</strong></span>
+                <small class="text-muted d-block mt-0.5">{{ (orderType === 'Delivery' && deliveryEnabled) ? languageService.text('من تأكيد الطلب حتى وصوله إليك', 'From confirmation until it reaches you') : languageService.text('من تأكيد الطلب حتى يجهز للاستلام', 'From confirmation until it is ready') }}</small>
+              } @else if (orderType === 'Delivery' && deliveryEnabled) {
                 <span>{{ languageService.text('الموعد المتوقع:', 'Estimated time:') }} <strong>{{ languageService.text('تجهيز الطلب للتوصيل', 'Prepare for delivery') }}</strong></span>
                 <small class="text-muted d-block mt-0.5">{{ languageService.text('سيتم التواصل معك لتنسيق التوصيل', 'We will contact you to coordinate delivery') }}</small>
               } @else if (pickupEnabled) {
@@ -594,7 +597,12 @@
         }
 
         <!-- Minimum Order Warning -->
-        @if (serverQuote() && !serverQuote()!.meetsMinimumOrder) {
+        @if (hasUnavailableItems) {
+          <div class="min-order-alert" role="alert">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+            <span>{{ languageService.text('في أصناف لم تعد متاحة في المتجر، احذفها من الملخص لإكمال الطلب.', 'Some items are no longer available. Remove them from the summary to continue.') }}</span>
+          </div>
+        } @else if (serverQuote() && !serverQuote()!.meetsMinimumOrder) {
           <div class="min-order-alert">
             <i class="bi bi-exclamation-octagon-fill me-1"></i>
             <span>{{ deliveryEnabled ? languageService.text('الحد الأدنى لقيمة المنتجات (قبل التوصيل) هو', 'Minimum order subtotal (before delivery) is') : languageService.text('الحد الأدنى لقيمة الطلب هو', 'Minimum order subtotal is') }} {{ serverQuote()!.minimumOrderRequired }} {{ currencySymbol }} ({{ languageService.text('إجمالي منتجاتك الحالي:', 'Your current subtotal:') }} {{ serverQuote()!.estimatedSubtotal }} {{ currencySymbol }}). {{ languageService.text('يرجى إضافة أصناف أخرى لإكمال الطلب.', 'Please add more items to complete your order.') }}</span>
@@ -604,7 +612,7 @@
         <!-- Disclaimer -->
         @if (checkoutHasWeightedItems) {
           <div class="disclaimer-note">
-            <small><i class="bi bi-info-circle-fill text-warning me-1"></i> {{ languageService.getQualityDisclaimer() || settingsService.settings().estimatedWeightDisclaimer }}</small>
+            <small><i class="bi bi-info-circle-fill text-warning me-1"></i> {{ languageService.getQualityDisclaimer() || settingsService.settings().estimatedWeightDisclaimer || languageService.text('أسعار الأصناف بالوزن تقديرية، والسعر النهائي حسب الوزن الفعلي.', 'Prices of weighed items are estimates; the final price follows the actual weight.') }}</small>
           </div>
         }
 
@@ -613,7 +621,7 @@
           type="button"
           class="btn-primary btn-submit-order w-100"
           (click)="handleCheckoutClick()"
-          [disabled]="isSubmitting() || !hasPaymentMethod || (serverQuote() && !serverQuote()!.meetsMinimumOrder)"
+          [disabled]="isSubmitting() || !hasPaymentMethod || hasUnavailableItems || (serverQuote() && !serverQuote()!.meetsMinimumOrder)"
         >
           @if (isSubmitting()) {
             <span><i class="bi bi-hourglass-split me-1"></i> {{ languageService.text('جاري تجهيز الطلب...', 'Preparing order...') }}</span>
@@ -803,6 +811,11 @@
                 <span class="name">{{ languageService.getLocalizedName(item.product) }} (×{{ item.quantityUnits }})</span>
                 @if (item.product.pricingType === 'ByWeight' && item.estimatedWeightGrams) {
                   <span class="weight-approx">≈ {{ item.estimatedWeightGrams }} {{ languageService.text('جم / وحدة', 'g / unit') }}</span>
+                }
+                @if (isUnavailableItem(item)) {
+                  <small class="d-block text-danger fw-bold">{{ languageService.text('لم يعد متاحًا', 'No longer available') }}
+                    <button type="button" class="btn-link-action text-danger" (click)="removeUnavailableItem(item.id)">{{ languageService.text('حذف', 'Remove') }}</button>
+                  </small>
                 }
                 @if (item.selectedPrepOption) {
                   <small class="prep"><i class="bi bi-gear-fill me-1"></i> {{ languageService.getLocalizedName(item.selectedPrepOption) }}</small>
