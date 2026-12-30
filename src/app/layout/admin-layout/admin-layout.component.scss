@@ -267,8 +267,11 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    flex: 1;
+    min-width: 0;
 
     .pulse-icon {
+      flex: none;
       width: 38px;
       height: 38px;
       border-radius: 50%;
@@ -283,13 +286,25 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
 
       strong {
         font-size: 14px;
+        white-space: nowrap;
       }
-      span {
-        font-size: 12px;
-        opacity: 0.95;
+      > span {
+        display: flex;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .banner-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      b {
+        flex: none;
       }
     }
   }
@@ -297,13 +312,13 @@
   .banner-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex: none;
+    gap: 4px;
 
     .btn-banner-view {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
+      min-height: 40px;
+      padding: 0 14px;
+      white-space: nowrap;
       background: var(--al-surface);
       color: var(--al-good);
       font-weight: 700;
@@ -325,7 +340,9 @@
       color: white;
       font-size: 16px;
       cursor: pointer;
-      padding: 4px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
       opacity: 0.8;
       &:hover { opacity: 1; }
     }
@@ -341,6 +358,9 @@
   .new-order-floating-banner {
     top: 65px;
     margin: 10px 16px 0;
+    padding: 10px 12px;
+    padding-inline-end: 4px;
+    gap: 8px;
   }
 }
 

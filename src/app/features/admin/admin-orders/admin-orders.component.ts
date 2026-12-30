@@ -402,6 +402,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
   }
 
   viewOrder(ord: Order) {
+    this.alertService.markHandled(ord.id);
     this.adminService.getOrderById(ord.id).subscribe({
       next: fullOrder => {
         if (fullOrder) {
@@ -621,6 +622,7 @@ export class AdminOrdersComponent implements OnInit, OnDestroy {
       next: updated => {
         this.updatingStatus.set(null);
         this.updatingOrderId.set(null);
+        this.alertService.markHandled(orderId);
         this.toast.success(`تم تحديث حالة الطلب #${updated.orderNumber} إلى «${this.getStatusLabel(status)}»`);
         if (open) this.selectedOrder.set(updated);
         this.showStates.set(false);

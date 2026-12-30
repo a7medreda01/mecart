@@ -162,6 +162,18 @@ export class AdminOrderAlertService implements OnDestroy {
     this.latestNewOrder.set(null);
   }
 
+  /** Someone opened the order or moved it on: it is no longer news on this device. */
+  markHandled(orderId: number): void {
+    if (this.latestNewOrder()?.latestOrderId === orderId) this.dismissLatestAlert();
+    this.swRegistration?.getNotifications({ tag: `mecart-order-${orderId}` })
+      .then(list => list.forEach(n => n.close()))
+      .catch(() => {});
+  }
+
+  private isWaiting(order: LatestOrderAlert): boolean {
+    return order.status === 'Placed' || order.status === 'AwaitingConfirmation';
+  }
+
   viewLatestOrder(): void {
     const alert = this.latestNewOrder();
     this.dismissLatestAlert();
@@ -323,6 +335,9 @@ export class AdminOrderAlertService implements OnDestroy {
           return;
         }
 
+        // Accepted or cancelled from another device while the banner was up.
+        if (!this.isWaiting(data)) this.markHandled(data.latestOrderId);
+
         // New order detected!
         if (data.latestOrderId > this.lastKnownOrderId) {
           this.lastKnownOrderId = data.latestOrderId;
@@ -334,6 +349,13 @@ export class AdminOrderAlertService implements OnDestroy {
   }
 
   private handleNewOrder(data: LatestOrderAlert): void {
+    // Already dealt with before this device checked in: refresh the list, but don't announce it as new.
+    if (!this.isWaiting(data)) {
+      this.dismissLatestAlert();
+      this.newOrder$.next(data);
+      return;
+    }
+
     // 1. Play audio chime
     this.playOrderChime();
 

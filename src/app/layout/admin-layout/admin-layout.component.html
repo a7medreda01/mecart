@@ -222,13 +222,13 @@
         <div class="banner-content">
           <span class="pulse-icon"><i class="bi bi-bell-fill"></i></span>
           <div class="banner-text">
-            <strong>طلب جديد رقم #{{ alert.orderNumber || alert.latestOrderId }}!</strong>
-            <span>العميل: {{ alert.customerName || 'عميل جديد' }} — الإجمالي: {{ alert.totalAmount }} {{ settingsService.settings().currencySymbol || 'ج.م' }}</span>
+            <strong>طلب جديد <bdi>#{{ alert.orderNumber || alert.latestOrderId }}</bdi></strong>
+            <span><span class="banner-name">{{ alert.customerName || 'عميل جديد' }}</span><b>{{ alert.totalAmount }} {{ settingsService.settings().currencySymbol || 'ج.م' }}</b></span>
           </div>
         </div>
         <div class="banner-actions">
           <button type="button" class="btn-banner-view" (click)="orderAlert.viewLatestOrder()">
-            <i class="bi bi-eye"></i> عرض الطلب
+            عرض الطلب
           </button>
           <button type="button" class="btn-banner-close" (click)="orderAlert.dismissLatestAlert()" aria-label="إغلاق">
             <i class="bi bi-x-lg"></i>
