@@ -214,7 +214,7 @@ export { COUNTRIES_LIST };
       }
 
       &.is-disabled {
-        background-color: #f1f5f9;
+        background-color: var(--dark-soft, #f1f5f9);
         opacity: 0.75;
         cursor: not-allowed;
       }
@@ -237,7 +237,7 @@ export { COUNTRIES_LIST };
       border-radius: 0 12px 12px 0; /* RTL start */
 
       &:hover:not(:disabled) {
-        background-color: #f8fafc;
+        background-color: var(--dark-soft, #f8fafc);
       }
 
       &:disabled {
@@ -276,13 +276,13 @@ export { COUNTRIES_LIST };
       .dial-code {
         font-size: 0.92rem;
         font-weight: 700;
-        color: #1e293b;
+        color: var(--dark-ink, #1e293b);
         letter-spacing: -0.2px;
       }
 
       .chevron-icon {
         font-size: 0.75rem;
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
         transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
         &.rotate {
@@ -294,7 +294,7 @@ export { COUNTRIES_LIST };
     .input-divider {
       width: 1px;
       height: 24px;
-      background-color: #e2e8f0;
+      background-color: var(--dark-soft, #e2e8f0);
       flex-shrink: 0;
     }
 
@@ -310,21 +310,21 @@ export { COUNTRIES_LIST };
       padding: 0 12px;
       font-size: 16px !important; /* STRICTLY 16px to prevent iOS Safari auto-zoom */
       font-weight: 700;
-      color: #0f172a;
+      color: var(--dark-ink, #0f172a);
       letter-spacing: 0.5px;
       font-family: inherit;
       box-sizing: border-box;
       border-radius: 12px 0 0 12px; /* RTL end */
 
       &::placeholder {
-        color: #94a3b8;
+        color: var(--dark-muted, #94a3b8);
         font-weight: 400;
         letter-spacing: normal;
       }
 
       &:disabled {
         cursor: not-allowed;
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
       }
     }
 
@@ -332,7 +332,7 @@ export { COUNTRIES_LIST };
     .btn-clear-digits {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: var(--dark-muted, #94a3b8);
       padding: 0 10px;
       height: 100%;
       display: flex;
@@ -373,7 +373,7 @@ export { COUNTRIES_LIST };
     .country-picker-sheet {
       width: 100%;
       max-width: 500px;
-      background: #ffffff;
+      background: var(--dark-card, #ffffff);
       border-radius: 24px 24px 0 0;
       max-height: 82vh;
       max-height: 82dvh;
@@ -409,8 +409,8 @@ export { COUNTRIES_LIST };
       align-items: center;
       justify-content: space-between;
       padding: 12px 18px;
-      border-bottom: 1px solid #f1f5f9;
-      background: #ffffff;
+      border-bottom: 1px solid var(--dark-line, #f1f5f9);
+      background: var(--dark-card, #ffffff);
       flex-shrink: 0;
 
       .picker-header-text {
@@ -423,34 +423,34 @@ export { COUNTRIES_LIST };
           margin: 0;
           font-size: 1.05rem;
           font-weight: 800;
-          color: #0f172a;
+          color: var(--dark-ink, #0f172a);
         }
 
         .picker-desc {
           margin: 0;
           font-size: 0.78rem;
-          color: #64748b;
+          color: var(--dark-muted, #64748b);
         }
       }
 
       .btn-picker-close {
         width: 34px;
         height: 34px;
-        background: #f1f5f9;
+        background: var(--dark-soft, #f1f5f9);
         border: none;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #475569;
+        color: var(--dark-ink, #475569);
         font-size: 0.9rem;
         cursor: pointer;
         transition: all 0.2s ease;
         flex-shrink: 0;
 
         &:hover {
-          background: #e2e8f0;
-          color: #0f172a;
+          background: var(--dark-soft, #e2e8f0);
+          color: var(--dark-ink, #0f172a);
         }
       }
     }
@@ -459,15 +459,15 @@ export { COUNTRIES_LIST };
     .picker-search-bar {
       position: relative;
       padding: 10px 16px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--dark-soft, #f8fafc);
+      border-bottom: 1px solid var(--dark-line, #e2e8f0);
       display: flex;
       align-items: center;
       gap: 10px;
       flex-shrink: 0;
 
       .search-ico {
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
         font-size: 0.95rem;
       }
 
@@ -478,11 +478,11 @@ export { COUNTRIES_LIST };
         background: transparent;
         font-size: 0.92rem;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--dark-ink, #0f172a);
         font-family: inherit;
 
         &::placeholder {
-          color: #94a3b8;
+          color: var(--dark-muted, #94a3b8);
           font-weight: 400;
         }
       }
@@ -490,7 +490,7 @@ export { COUNTRIES_LIST };
       .btn-clear-search {
         background: transparent;
         border: none;
-        color: #94a3b8;
+        color: var(--dark-muted, #94a3b8);
         cursor: pointer;
         font-size: 1.1rem;
         padding: 0;
@@ -498,7 +498,7 @@ export { COUNTRIES_LIST };
         align-items: center;
 
         &:hover {
-          color: #475569;
+          color: var(--dark-ink, #475569);
         }
       }
     }
@@ -538,22 +538,22 @@ export { COUNTRIES_LIST };
       box-sizing: border-box;
 
       &:hover {
-        background: #f1f5f9;
+        background: var(--dark-soft, #f1f5f9);
       }
 
       &.is-selected {
-        background: #f0fdf4;
-        border-color: #86efac;
+        background: var(--dark-tint-ok, #f0fdf4);
+        border-color: var(--dark-line, #86efac);
 
         .country-name-txt {
-          color: #166534;
+          color: var(--dark-ok, #166534);
           font-weight: 800;
         }
 
         .dial-code-badge {
-          background: #dcfce7;
-          color: #15803d;
-          border-color: #86efac;
+          background: var(--dark-tint-ok, #dcfce7);
+          color: var(--dark-ok, #15803d);
+          border-color: var(--dark-line, #86efac);
         }
       }
 
@@ -603,7 +603,7 @@ export { COUNTRIES_LIST };
           .country-name-txt {
             font-size: 0.95rem;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--dark-ink, #0f172a);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -612,7 +612,7 @@ export { COUNTRIES_LIST };
 
           .country-sample-txt {
             font-size: 0.75rem;
-            color: #64748b;
+            color: var(--dark-muted, #64748b);
             margin-top: 1px;
             font-weight: 500;
           }
@@ -628,9 +628,9 @@ export { COUNTRIES_LIST };
         .dial-code-badge {
           font-size: 0.9rem;
           font-weight: 800;
-          color: #334155;
-          background: #f1f5f9;
-          border: 1px solid #e2e8f0;
+          color: var(--dark-ink, #334155);
+          background: var(--dark-soft, #f1f5f9);
+          border: 1px solid var(--dark-line, #e2e8f0);
           padding: 4px 10px;
           border-radius: 8px;
           letter-spacing: -0.2px;
@@ -661,12 +661,12 @@ export { COUNTRIES_LIST };
       .empty-icon-circle {
         width: 56px;
         height: 56px;
-        background: #f1f5f9;
+        background: var(--dark-soft, #f1f5f9);
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #94a3b8;
+        color: var(--dark-muted, #94a3b8);
         font-size: 1.4rem;
         margin-bottom: 12px;
       }
@@ -674,13 +674,13 @@ export { COUNTRIES_LIST };
       .empty-title {
         font-size: 1rem;
         font-weight: 800;
-        color: #1e293b;
+        color: var(--dark-ink, #1e293b);
         margin: 0 0 4px 0;
       }
 
       .empty-desc {
         font-size: 0.82rem;
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
         margin: 0;
       }
     }

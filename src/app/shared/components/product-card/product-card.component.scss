@@ -66,7 +66,7 @@
 
 .btn-cart-square { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; padding: 0; font-size: 15px; background: var(--btn-primary-bg, var(--primary-color, #124b89)); color: var(--btn-primary-text, #fff); border: 1px solid transparent; border-radius: var(--radius-control, 10px); line-height: 1; transform: translateY(-2px); }
 .btn-cart-square::before { content: ''; position: absolute; inset: -6px; border-radius: inherit; }
-.btn-cart-square:disabled { background: #edf0f4; color: #657184; cursor: not-allowed; }
+.btn-cart-square:disabled { background: var(--dark-soft, #edf0f4); color: var(--dark-muted, #657184); cursor: not-allowed; }
 
 .card-qty-stepper {
   display: inline-flex;

@@ -50,9 +50,9 @@ html.navbar-rounded.header-unpinned .storefront-wrapper {
 }
 
 .storefront-wrapper {
-  .store-skip-link { position: fixed; top: -100px; inset-inline-start: 12px; padding: 12px 18px; background: #fff; color: #182b38; z-index: 9000; border-radius: 10px; }
+  .store-skip-link { position: fixed; top: -100px; inset-inline-start: 12px; padding: 12px 18px; background: var(--dark-card, #fff); color: var(--dark-ink, #182b38); z-index: 9000; border-radius: 10px; }
   .store-skip-link:focus { top: 8px; }
-  .store-load-error { display: grid; justify-items: center; gap: 14px; padding: 32px 20px; margin-block: 24px; border: 1px solid #dce3eb; border-radius: 18px; background: #fff; text-align: center; }
+  .store-load-error { display: grid; justify-items: center; gap: 14px; padding: 32px 20px; margin-block: 24px; border: 1px solid var(--dark-line, #dce3eb); border-radius: 18px; background: var(--dark-card, #fff); text-align: center; }
   .store-load-error p { color: var(--store-muted); line-height: 1.8; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   :is(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--primary-color, #124b89); outline-offset: 3px; }

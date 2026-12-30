@@ -81,7 +81,7 @@ import { LanguageService } from '../../../core/services/language.service';
       50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary-color, #0a3d62) 34%, transparent); }
     }
     button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 38px; padding: 5px 12px; border: 1.5px solid var(--border-color, #ddd); border-radius: var(--radius-control, 10px); background: var(--card-bg, #fff); color: var(--text-main, #123); font: inherit; font-size: 13px; font-weight: 600; line-height: 1.35; cursor: pointer; transition: all .18s ease; }
-    .color-swatch { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1px solid #0003; background: #eee; }
+    .color-swatch { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1px solid #0003; background: var(--dark-soft, #eee); }
     .active { border-color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, var(--card-bg, #fff)); color: var(--primary-color); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 14%, transparent); }
     button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
     button:disabled { opacity: .45; cursor: not-allowed; }

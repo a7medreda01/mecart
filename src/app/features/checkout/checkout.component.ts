@@ -109,6 +109,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   storefrontGateway = signal<StorefrontPaymentGatewayInfo | null>(null);
   isPaymentReturnMode = signal<boolean>(false);
+  /** checking: لسه بنتأكد، failed: الدفع ما تمش، unknown: ما عرفناش نوصل للنتيجة */
+  readonly paymentReturnState = signal<'checking' | 'failed' | 'unknown'>('checking');
+  readonly paymentReturnMessage = signal<string>('');
+  private returnedPayment: { sessionToken: string; queryParams: Record<string, string> } | null = null;
   isVerifyingPayment = signal<boolean>(false);
   showPaymentEmbedModal = signal<boolean>(false);
   embeddedPaymentUrl = signal<SafeResourceUrl | null>(null);
@@ -433,10 +437,15 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         this.emitPaymentReturnToParent({ type: 'MECART_PAYMENT_RETURN', sessionToken: returnedSession, queryParams: parsedReturn });
       }
       this.activePaymentSessionToken.set(returnedSession);
+      this.returnedPayment = { sessionToken: returnedSession, queryParams: parsedReturn };
       this.verifyAndFinalizeReturn(returnedSession, parsedReturn, isInIframe);
       return;
     }
 
+    this.startCheckout();
+  }
+
+  private startCheckout() {
     if (typeof window !== 'undefined') {
       window.addEventListener('message', this.paymentMessageHandler);
       window.addEventListener('storage', this.paymentStorageHandler);
@@ -479,9 +488,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       this.orderService.getDeliveryZones().subscribe({
         next: zones => {
           this.deliveryZones.set(zones || []);
-          if (zones && zones.length > 0) {
-            this.selectedZoneId = zones[0].id;
-          }
+          this.settleDeliveryZone();
           this.fetchQuote();
         },
         error: () => this.fetchQuote()
@@ -489,6 +496,33 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     } else {
       this.fetchQuote();
     }
+  }
+
+  /** العنوان المحفوظ ممكن يوصل قبل المناطق، فأول منطقة بتتحط بس لو مفيش منطقة متحددة */
+  private settleDeliveryZone() {
+    const zones = this.deliveryZones();
+    if (!this.selectedZoneId) {
+      this.selectedZoneId = zones[0]?.id ?? null;
+      return;
+    }
+    const zone = zones.find(z => z.id === this.selectedZoneId);
+    if (zone) {
+      if (this.selectedAddressId()) this.showSavedAddressZone(zone);
+    } else {
+      // منطقة العنوان اتلغت: العميل يختار بنفسه بدل ما ياخد رسوم منطقة تانية
+      this.selectedZoneId = null;
+      this.askForZone();
+    }
+  }
+
+  private showSavedAddressZone(zone: DeliveryZone) {
+    this.resolvedZoneName.set(zone.name);
+    this.zoneResolutionMessage.set(`تم تحديد المنطقة: ${zone.name} 🛵`);
+  }
+
+  private askForZone() {
+    this.resolvedZoneName.set(null);
+    this.zoneResolutionMessage.set(this.languageService.text('اختر منطقة التوصيل من القائمة.', 'Please choose your delivery zone from the list.'));
   }
 
   loadSavedAddresses(identifier?: number | string) {
@@ -525,12 +559,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     this.deliveryLongitude.set(addr.longitude ?? null);
 
     if (addr.deliveryZoneId) {
+      // أي بحث لسه شغال عن منطقة عنوان قديم ما يغيّرش منطقة العنوان ده
+      this.zoneResolutionVersion++;
+      clearTimeout(this.addressDebounceTimer);
+      this.isResolvingZone.set(false);
       this.selectedZoneId = addr.deliveryZoneId;
-      const matched = this.deliveryZones().find(z => z.id === addr.deliveryZoneId);
-      if (matched) {
-        this.resolvedZoneName.set(matched.name);
-        this.zoneResolutionMessage.set(`تم تحديد المنطقة: ${matched.name} 🛵`);
-      }
+      if (this.deliveryZones().length) this.settleDeliveryZone();
       this.fetchQuote();
     } else {
       this.onAddressChange();
@@ -1463,8 +1497,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           failureReason: this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.')
         });
       } else {
-        this.closeEmbeddedPayment();
-        this.toast.error(this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.'));
+        this.reportPaymentFailure(this.languageService.text('لم تكتمل عملية الدفع — لم يتم إنشاء الطلب.', 'Payment was not completed — no order was created.'));
       }
       return;
     }
@@ -1488,8 +1521,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
               failureReason: st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.')
             });
           } else {
-            this.closeEmbeddedPayment();
-            this.toast.error(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
+            this.reportPaymentFailure(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
           }
         } else {
           this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, isInsideIframe);
@@ -1510,8 +1542,10 @@ export class CheckoutComponent implements OnInit, OnDestroy {
             this.startPaymentSessionPolling(sessionToken, meta.purchasedIds, meta.purchasedQty, meta.wasBuyNow, true);
           }
         } else {
-          this.closeEmbeddedPayment();
-          this.toast.error(err?.error?.message || this.languageService.text('تعذر تأكيد عملية الدفع. يرجى المحاولة مرة أخرى.', 'Could not verify payment. Please try again.'));
+          const rejected = err?.status >= 400 && err?.status < 500;
+          this.reportPaymentFailure(
+            (rejected && err?.error?.message) || this.languageService.text('لم نصل لنتيجة الدفع بعد. لو المبلغ اتخصم ما تدفعش مرة تانية، واضغط تحقق مرة أخرى.', 'We do not have the payment result yet. If you were charged, do not pay again; press Check again.'),
+            rejected ? 'failed' : 'unknown');
         }
         this.commerceCdr.markForCheck();
       })
@@ -1552,8 +1586,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
                 failureReason: st.failureReason
               });
             } else {
-              this.closeEmbeddedPayment();
-              this.toast.error(st.failureReason || 'لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.');
+              this.reportPaymentFailure(st.failureReason || this.languageService.text('لم تكتمل عملية الدفع. لم يتم إنشاء أي طلب.', 'Payment failed. No order was created.'));
             }
           }
           this.commerceCdr.markForCheck();
@@ -1561,6 +1594,39 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         error: () => {}
       });
     }, 1800);
+  }
+
+  /** في نافذة الدفع بنقفلها ونعرض رسالة، وفي صفحة الرجوع من البوابة بنعرض السبب وأزرار تكمّل بيها */
+  private reportPaymentFailure(message: string, state: 'failed' | 'unknown' = 'failed') {
+    this.closeEmbeddedPayment();
+    if (!this.isPaymentReturnMode()) {
+      this.toast.error(message);
+      return;
+    }
+    this.paymentReturnMessage.set(message);
+    this.paymentReturnState.set(state);
+  }
+
+  recheckReturnedPayment() {
+    if (!this.returnedPayment) return;
+    this.paymentReturnState.set('checking');
+    this.verifyReturnCalledForSession = null;
+    this.activePaymentSessionToken.set(this.returnedPayment.sessionToken);
+    this.verifyAndFinalizeReturn(this.returnedPayment.sessionToken, this.returnedPayment.queryParams);
+  }
+
+  /** يرجع لبيانات الطلب والسلة زي ما هي عشان يدفع تاني أو يغيّر طريقة الدفع */
+  async returnToCheckout() {
+    const buyNow = this.cartService.items().length === 0 && !!this.cartService.buyNowItem();
+    await this.router.navigate(['/checkout'], {
+      queryParams: { tenant: this.route.snapshot.queryParamMap.get('tenant'), mode: buyNow ? 'buyNow' : null },
+      replaceUrl: true
+    });
+    this.returnedPayment = null;
+    this.verifyReturnCalledForSession = null;
+    this.isBuyNowMode.set(buyNow);
+    this.isPaymentReturnMode.set(false);
+    this.startCheckout();
   }
 
   closeEmbeddedPayment(userCancelled: boolean = false) {

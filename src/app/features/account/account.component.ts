@@ -416,7 +416,11 @@ export class AccountComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** رابط متابعة غلط أو قديم */
+  readonly trackingLinkFailed = signal(false);
+
   fetchAndOpenOrderByToken(token: string) {
+    this.trackingLinkFailed.set(false);
     this.isLoadingOrders.set(true);
     this.orderService.getOrderByTrackingToken(token).subscribe({
       next: (order) => {
@@ -443,7 +447,7 @@ export class AccountComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.isLoadingOrders.set(false);
-        this.toast.error('لم نتمكن من جلب تفاصيل هذا الطلب عبر الرابط.');
+        this.trackingLinkFailed.set(true);
       }
     });
   }

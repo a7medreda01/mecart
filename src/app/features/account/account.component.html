@@ -1,4 +1,13 @@
 <div class="account-page container">@if(inquiries.length){<section class="guest-orders-panel"><h2>{{ languageService.text('طلبات المعاينة والعروض على هذا الجهاز', 'Preview & Quote Requests on this Device') }}</h2>@for(i of inquiries;track i.id){<button type="button" class="guest-order-row" (click)="trackedInquiryToken=i.token">{{ languageService.text('طلب', 'Order') }} #{{i.id}} — {{i.action}} — {{i.status}}</button>}</section>}<app-order-commerce [inquiryToken]="trackedInquiryToken"></app-order-commerce>
+  @if (trackingLinkFailed()) {
+    <section class="tracking-link-notice" role="alert">
+      <i class="bi bi-link-45deg" aria-hidden="true"></i>
+      <div>
+        <strong>{{ languageService.text('لم نجد طلبًا بهذا الرابط', 'We could not find an order for this link') }}</strong>
+        <p>{{ languageService.text('تأكد من نسخ رابط المتابعة كاملًا، أو تواصل مع المتجر برقم الطلب.', 'Check that you copied the full tracking link, or contact the store with your order number.') }}</p>
+      </div>
+    </section>
+  }
   @if (!authService.currentCustomer()) {
     <section class="guest-orders-panel guest-orders-list">
       <header class="guest-orders-heading">

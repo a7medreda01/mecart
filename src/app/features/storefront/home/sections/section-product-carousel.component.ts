@@ -78,7 +78,7 @@ import { LanguageService } from '../../../../core/services/language.service';
     .carousel-img-wrap {
       position: relative;
       aspect-ratio: 1;
-      background: #f1f5f9;
+      background: var(--dark-soft, #f1f5f9);
       overflow: hidden;
     }
     .carousel-img-wrap img {

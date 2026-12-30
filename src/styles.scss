@@ -29,7 +29,7 @@ html {
   direction: rtl;
   text-align: start;
   background-color: var(--page-bg);
-  color: var(--ink);
+  color: var(--dark-ink, var(--ink));
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -62,7 +62,7 @@ body {
   line-height: 1.55;
   font-family: var(--font-family-base);
   background-color: var(--page-bg);
-  color: var(--ink);
+  color: var(--dark-ink, var(--ink));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -297,13 +297,13 @@ img {
 
 // Text Color Helpers
 .text-primary { color: var(--primary-color, #0d2b45) !important; }
-.text-success { color: #16a34a !important; }
-.text-danger { color: #dc2626 !important; }
-.text-warning { color: #d97706 !important; }
-.text-info { color: #0284c7 !important; }
-.text-muted { color: #64748b !important; }
+.text-success { color: var(--dark-ok, #16a34a) !important; }
+.text-danger { color: var(--dark-bad, #dc2626) !important; }
+.text-warning { color: var(--dark-warn, #d97706) !important; }
+.text-info { color: var(--dark-info, #0284c7) !important; }
+.text-muted { color: var(--dark-muted, #64748b) !important; }
 .text-white { color: #ffffff !important; }
-.text-dark { color: #0f172a !important; }
+.text-dark { color: var(--dark-ink, #0f172a) !important; }
 
 // Typography Size Utilities
 .fs-1 { font-size: 2.25rem !important; }
@@ -366,6 +366,9 @@ img {
   }
 }
 
+// زر من غير لون نص خاص بيه بياخد أسود من المتصفح، فبيختفي في المتجر الغامق
+:where(button.btn) { color: var(--dark-ink, buttontext); }
+
 // 1. Primary Button
 .btn-primary, .btn-ink {
   @extend .btn;
@@ -417,7 +420,7 @@ select,
 .btn-secondary {
   @extend .btn;
   background-color: var(--surface);
-  color: var(--ink);
+  color: var(--dark-ink, var(--ink));
   border-color: var(--line);
 
   &:hover {
@@ -431,7 +434,7 @@ select,
   @extend .btn;
   background-color: transparent;
   border-color: var(--ink);
-  color: var(--ink);
+  color: var(--dark-ink, var(--ink));
 
   &:hover {
     background-color: var(--ink);
@@ -476,14 +479,14 @@ select,
   border-radius: var(--radius-control);
   background-color: var(--surface);
   border: 1.5px solid var(--line);
-  color: var(--ink);
+  color: var(--dark-ink, var(--ink));
   padding: 0;
   transition: var(--transition-base);
 
   &:hover {
     background-color: var(--chip);
     border-color: var(--muted);
-    color: var(--ink);
+    color: var(--dark-ink, var(--ink));
   }
 
   &.btn-icon-dark {
@@ -617,7 +620,7 @@ select,
     font-size: 0.86rem;
     font-weight: 600;
     margin-block-end: 0.35rem;
-    color: var(--ink);
+    color: var(--dark-ink, var(--ink));
   }
 
   .form-control {
@@ -630,7 +633,7 @@ select,
     border: 1.5px solid var(--line);
     background: var(--surface-white);
     font-size: 0.92rem;
-    color: var(--ink);
+    color: var(--dark-ink, var(--ink));
     transition: var(--transition-base);
 
     &::placeholder {
@@ -693,7 +696,7 @@ select,
       width: 18px;
       inset-inline-start: 3px;
       bottom: 3px;
-      background-color: #ffffff;
+      background-color: var(--dark-card, #ffffff);
       border-radius: 50%;
       box-shadow: 0 1px 4px rgba(18, 38, 63, 0.2);
       transition: var(--transition-base);
@@ -711,7 +714,7 @@ select,
   .switch-label {
     font-size: 0.9rem;
     font-weight: 600;
-    color: var(--ink);
+    color: var(--dark-ink, var(--ink));
   }
 }
 
@@ -742,11 +745,11 @@ select,
     border-inline: none;
 
     &:hover {
-      color: var(--ink);
+      color: var(--dark-ink, var(--ink));
     }
 
     &.active {
-      color: var(--ink);
+      color: var(--dark-ink, var(--ink));
       font-weight: 700;
       border-block-end-color: var(--brand-orange);
     }
@@ -862,8 +865,8 @@ body:has(.ui-modal-backdrop) {
   margin-top: 0.55rem;
   padding: 0.75rem 0.9rem;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--primary-color, #0d2b45) 4%, #f8fafc);
-  border: 1.5px solid color-mix(in srgb, var(--primary-color, #0d2b45) 22%, #cbd5e1);
+  background: color-mix(in srgb, var(--primary-color, #0d2b45) 4%, var(--dark-soft, #f8fafc));
+  border: 1.5px solid color-mix(in srgb, var(--primary-color, #0d2b45) 22%, var(--dark-line, #cbd5e1));
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -885,13 +888,13 @@ body:has(.ui-modal-backdrop) {
     .mod-qty-title {
       font-size: 0.84rem;
       font-weight: 800;
-      color: var(--ink, #0f172a);
+      color: var(--dark-ink, var(--ink, #0f172a));
     }
 
     .mod-min-notice {
       font-size: 0.75rem;
       font-weight: 600;
-      color: #d97706;
+      color: var(--dark-warn, #d97706);
       display: inline-flex;
       align-items: center;
       gap: 0.25rem;
@@ -902,8 +905,8 @@ body:has(.ui-modal-backdrop) {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    background: #ffffff;
-    border: 1.5px solid #cbd5e1;
+    background: var(--dark-card, #ffffff);
+    border: 1.5px solid var(--dark-line, #cbd5e1);
     border-radius: 10px;
     padding: 0.2rem 0.3rem;
 
@@ -913,7 +916,7 @@ body:has(.ui-modal-backdrop) {
       min-width: 32px;
       min-height: 32px;
       border-radius: 8px;
-      background: #f1f5f9;
+      background: var(--dark-soft, #f1f5f9);
       color: var(--primary-color, #0d2b45);
       font-weight: 800;
       display: inline-flex;
@@ -946,7 +949,7 @@ body:has(.ui-modal-backdrop) {
         text-align: center;
         font-size: 0.92rem;
         font-weight: 800;
-        color: #0f172a;
+        color: var(--dark-ink, #0f172a);
         outline: none;
         -moz-appearance: textfield;
 
@@ -960,7 +963,7 @@ body:has(.ui-modal-backdrop) {
       .mod-qty-unit {
         font-size: 0.78rem;
         font-weight: 700;
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
         white-space: nowrap;
       }
     }
@@ -977,9 +980,9 @@ body:has(.ui-modal-backdrop) {
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 700;
-      background: #ffffff;
-      color: #334155;
-      border: 1px solid #cbd5e1;
+      background: var(--dark-card, #ffffff);
+      color: var(--dark-ink, #334155);
+      border: 1px solid var(--dark-line, #cbd5e1);
       transition: all 0.15s ease;
 
       &:hover {
@@ -1001,13 +1004,13 @@ body:has(.ui-modal-backdrop) {
     justify-content: space-between;
     gap: 0.5rem;
     padding-top: 0.45rem;
-    border-top: 1px dashed #cbd5e1;
+    border-top: 1px dashed var(--dark-line, #cbd5e1);
     font-size: 0.8rem;
     font-weight: 700;
-    color: #334155;
+    color: var(--dark-ink, #334155);
 
     .formula-math {
-      color: #475569;
+      color: var(--dark-ink, #475569);
     }
 
     .formula-total {

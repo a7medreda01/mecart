@@ -211,15 +211,15 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
       font-weight: 700;
 
       &.paid {
-        background: #dcfce7;
-        color: #15803d;
-        border: 1px solid #86efac;
+        background: var(--dark-tint-ok, #dcfce7);
+        color: var(--dark-ok, #15803d);
+        border: 1px solid var(--dark-line, #86efac);
       }
 
       &.standard {
-        background: #f1f5f9;
-        color: #475569;
-        border: 1px solid #cbd5e1;
+        background: var(--dark-soft, #f1f5f9);
+        color: var(--dark-ink, #475569);
+        border: 1px solid var(--dark-line, #cbd5e1);
       }
     }
 

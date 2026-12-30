@@ -1,9 +1,25 @@
 @if (isPaymentReturnMode()) {
   <section class="payment-return-screen container">
     <div class="payment-return-card">
-      <span class="coupon-spinner"></span>
-      <h2>{{ languageService.text('جاري تأكيد عملية الدفع...', 'Confirming your payment...') }}</h2>
-      <p>{{ languageService.text('لحظات ويتم إنشاء طلبك وتوجيهك لصفحة الطلب.', 'Your order is being finalized, please wait...') }}</p>
+      @if (paymentReturnState() === 'checking') {
+        <span class="coupon-spinner"></span>
+        <h2>{{ languageService.text('جاري تأكيد عملية الدفع...', 'Confirming your payment...') }}</h2>
+        <p>{{ languageService.text('لحظات ويتم إنشاء طلبك وتوجيهك لصفحة الطلب.', 'Your order is being finalized, please wait...') }}</p>
+      } @else {
+        <div class="payment-return-result" role="alert">
+          <i class="bi" [class.bi-x-circle]="paymentReturnState() === 'failed'" [class.bi-question-circle]="paymentReturnState() === 'unknown'" aria-hidden="true"></i>
+          <h2>{{ paymentReturnState() === 'failed' ? languageService.text('الدفع لم يكتمل', 'Payment not completed') : languageService.text('لم نتمكن من التأكد من الدفع', 'We could not confirm your payment') }}</h2>
+          <p>{{ paymentReturnMessage() }}</p>
+        </div>
+        <div class="payment-return-actions">
+          @if (paymentReturnState() === 'failed') {
+            <button type="button" class="btn btn-primary" (click)="returnToCheckout()">{{ languageService.text('المحاولة مرة أخرى أو تغيير طريقة الدفع', 'Try again or change payment method') }}</button>
+          } @else {
+            <button type="button" class="btn btn-primary" (click)="recheckReturnedPayment()">{{ languageService.text('تحقق مرة أخرى', 'Check again') }}</button>
+          }
+          <a routerLink="/menu" class="btn btn-outline">{{ languageService.text('العودة إلى المتجر', 'Back to Store') }}</a>
+        </div>
+      }
     </div>
   </section>
 } @else if (!settingsService.isOnlineOrderingEnabled()) {
@@ -240,6 +256,9 @@
                 [ngModel]="selectedZoneId"
                 (ngModelChange)="onZoneSelected($event)"
               >
+                @if (!selectedZoneId) {
+                  <option [ngValue]="null" disabled>{{ languageService.text('اختر منطقة التوصيل', 'Choose a delivery zone') }}</option>
+                }
                 @for (zone of deliveryZones(); track zone.id) {
                   <option [value]="zone.id">
                     {{ languageService.getLocalizedName({ nameAr: zone.name, nameEn: zone.nameEn }) }} ({{ languageService.text('رسوم التوصيل:', 'Delivery Fee:') }} {{ zone.deliveryFee }} {{ currencySymbol }})

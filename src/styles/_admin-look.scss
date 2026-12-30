@@ -97,6 +97,11 @@
   --brand-orange: var(--al-brand);
   --secondary-color: var(--al-text);
 
+  // متجر بألوان غامقة ما يغمّقش أجزاء اللوحة المشتركة مع المتجر
+  @each $name in ink, muted, ok, info, warn, bad, card, soft, line, tint-ok, tint-info, tint-warn, tint-bad {
+    --dark-#{$name}: initial;
+  }
+
   --ink: var(--al-ink);
   --text-main: var(--al-ink);
   --text-2: var(--al-text);

@@ -5,8 +5,10 @@ import {
   Input,
   OnDestroy,
   OnInit,
-  Output
+  Output,
+  inject
 } from '@angular/core';
+import { SheetRef, SheetStackService } from '../../../core/services/sheet-stack.service';
 import { CommonModule } from '@angular/common';
 import { ImageUrlPipe } from '../../pipes/image-url.pipe';
 
@@ -470,7 +472,12 @@ export class ProductImageLightboxComponent implements OnInit, OnDestroy {
     return `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.scale})`;
   }
 
+  private readonly stack = inject(SheetStackService);
+  /** زر الرجوع في الموبايل يقفل الصورة بس ويسيب المنتج مفتوح */
+  private readonly sheet: SheetRef = { dismiss: () => this.close.emit(), trapTab: () => {} };
+
   ngOnInit(): void {
+    this.stack.add(this.sheet);
     if (typeof document !== 'undefined') {
       this.previousBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -478,6 +485,7 @@ export class ProductImageLightboxComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stack.remove(this.sheet);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = this.previousBodyOverflow;
     }

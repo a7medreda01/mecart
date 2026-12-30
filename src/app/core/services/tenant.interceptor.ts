@@ -29,9 +29,10 @@ export const tenantInterceptor: HttpInterceptorFn = (request, next) => {
 
   const handleResponse = (req: typeof request) => next(req).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 404)) {
+      // storeStatus بيرجع بس لما المتجر نفسه موقوف أو مش موجود. 404 لمنتج أو طلب بتتعامل معاه الصفحة بتاعته.
+      if (err instanceof HttpErrorResponse && (err.status === 403 || err.status === 404) && err.error?.storeStatus) {
         if (!isPlatformContext() && !request.url.includes('/admin/') && !request.url.includes('/pos/')) {
-          const isSusp = err.status === 403 || err.error?.isSuspended;
+          const isSusp = err.status === 403;
           settingsService.setStoreUnavailable(
             isSusp ? 'suspended' : 'not_found',
             err.error?.message,

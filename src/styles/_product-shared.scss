@@ -80,7 +80,7 @@
     font-weight: 600;
     padding: 3px 9px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--primary-color, #124b89) 10%, #fff);
+    background: color-mix(in srgb, var(--primary-color, #124b89) 10%, var(--dark-card, #fff));
     color: var(--primary-color, #124b89);
     border: 1px solid color-mix(in srgb, var(--primary-color, #124b89) 25%, transparent);
     white-space: nowrap;
@@ -134,10 +134,10 @@
   height: 40px;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.65);
-  background: rgba(255, 255, 255, 0.84);
+  background: color-mix(in srgb, var(--dark-card, #ffffff) 84%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: #0f172a;
+  color: var(--dark-ink, #0f172a);
   font-size: 1rem;
   display: inline-flex;
   align-items: center;
@@ -196,14 +196,14 @@
   border-radius: 50%;
   border: 0;
   padding: 0;
-  background: rgba(255, 255, 255, 0.55);
+  background: color-mix(in srgb, var(--dark-card, #ffffff) 55%, transparent);
   cursor: pointer;
   transition: width 0.2s ease, background-color 0.2s ease;
 
   &.active {
     width: 18px;
     border-radius: 999px;
-    background: #ffffff;
+    background: var(--dark-card, #ffffff);
   }
 }
 
@@ -225,7 +225,7 @@
   align-items: center;
   padding: 4px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary-color, #0d2b45) 8%, #ffffff);
+  background: color-mix(in srgb, var(--primary-color, #0d2b45) 8%, var(--dark-card, #ffffff));
   color: var(--primary-color, #0d2b45);
   font-size: 0.78rem;
   font-weight: 800;
@@ -249,13 +249,13 @@
   }
 
   &.available {
-    background: #ecfdf5;
-    color: #059669;
+    background: var(--dark-tint-ok, #ecfdf5);
+    color: var(--dark-ok, #059669);
   }
 
   &.unavailable {
-    background: #fef2f2;
-    color: #dc2626;
+    background: var(--dark-tint-bad, #fef2f2);
+    color: var(--dark-bad, #dc2626);
   }
 }
 
@@ -318,7 +318,7 @@
 
   .price-original {
     font-size: 0.95rem;
-    color: #94a3b8;
+    color: var(--dark-muted, #94a3b8);
     font-weight: 600;
   }
 
@@ -327,9 +327,9 @@
     align-items: center;
     padding: 3px 10px;
     border-radius: 999px;
-    background: #fff1f2;
-    color: #e11d48;
-    border: 1px solid #fecdd3;
+    background: var(--dark-tint-bad, #fff1f2);
+    color: var(--dark-bad, #e11d48);
+    border: 1px solid var(--dark-line, #fecdd3);
     font-size: 0.76rem;
     font-weight: 800;
   }
@@ -353,7 +353,7 @@
     gap: 5px;
     font-size: 0.76rem;
     font-weight: 700;
-    color: #475569;
+    color: var(--dark-ink, #475569);
 
     i {
       color: var(--primary-color, #0d2b45);
@@ -386,8 +386,8 @@
     .sku-chip {
       font-size: 0.72rem;
       font-weight: 700;
-      color: #64748b;
-      background: #f1f5f9;
+      color: var(--dark-muted, #64748b);
+      background: var(--dark-soft, #f1f5f9);
       padding: 3px 10px;
       border-radius: 999px;
     }
@@ -431,19 +431,19 @@
       small {
         font-size: 0.74rem;
         font-weight: 600;
-        color: #94a3b8;
+        color: var(--dark-muted, #94a3b8);
       }
     }
 
     .disclosure-chevron {
       font-size: 0.9rem;
-      color: #64748b;
+      color: var(--dark-muted, #64748b);
       transition: transform 0.2s ease;
     }
   }
 
   &[open] > summary {
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--dark-line, #f1f5f9);
 
     .disclosure-chevron {
       transform: rotate(180deg);
@@ -454,9 +454,9 @@
     width: calc(100% - 28px);
     margin: 12px 14px 14px;
     border-radius: 12px;
-    border: 1px solid #dce3ed;
+    border: 1px solid var(--dark-line, #dce3ed);
     padding: 10px 12px;
-    background: #f8fafc;
+    background: var(--dark-soft, #f8fafc);
   }
 }
 
@@ -485,7 +485,7 @@
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    color: #475569;
+    color: var(--dark-ink, #475569);
     font-weight: 600;
     min-width: 0;
 
@@ -493,7 +493,7 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: color-mix(in srgb, var(--primary-color, #0d2b45) 9%, #ffffff);
+      background: color-mix(in srgb, var(--primary-color, #0d2b45) 9%, var(--dark-card, #ffffff));
       color: var(--primary-color, #0d2b45);
       display: inline-flex;
       align-items: center;
@@ -505,7 +505,7 @@
 
   .luxury-spec-val {
     font-weight: 800;
-    color: #0f172a;
+    color: var(--dark-ink, #0f172a);
     text-align: end;
     max-width: 58%;
     overflow-wrap: anywhere;

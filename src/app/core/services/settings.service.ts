@@ -7,6 +7,13 @@ import { StorefrontSettings } from '../models/models';
 import { StoreTheme, mergeThemeLook, previewThemeSlug } from '../models/store-theme';
 import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout, switchMap } from 'rxjs';
 
+/** بتتعرّف في المتجر الغامق بس (applyDarkSurfaceText)، ولوحة الإدارة بتلغيها في _admin-look.scss */
+const DARK_STORE_TOKENS = [
+  '--dark-ink', '--dark-muted', '--dark-ok', '--dark-info', '--dark-warn', '--dark-bad',
+  '--dark-card', '--dark-soft', '--dark-line',
+  '--dark-tint-ok', '--dark-tint-info', '--dark-tint-warn', '--dark-tint-bad'
+] as const;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -227,7 +234,7 @@ export class SettingsService {
 
     // Clear optional overrides before applying a complete identity, including live previews.
     // Empty settings must restore defaults rather than retain an earlier store or preset.
-    for (const key of ['--page-bg', '--navbar-bg', '--navbar-text', '--footer-bg', '--footer-text', '--card-bg', '--surface-white', '--border-color', '--line', '--btn-primary-bg', '--btn-primary-text', '--btn-accent-bg', '--btn-accent-text', '--success-color', '--error-color', '--warning-color', '--radius-card', '--radius-box', '--radius-modal', '--radius-control', '--font-size-base', '--font-family-base']) root.style.removeProperty(key);
+    for (const key of [...DARK_STORE_TOKENS, '--text-2', '--text-muted', '--muted', '--divider', '--chip', '--page-bg', '--navbar-bg', '--navbar-text', '--footer-bg', '--footer-text', '--card-bg', '--surface-white', '--border-color', '--line', '--btn-primary-bg', '--btn-primary-text', '--btn-accent-bg', '--btn-accent-text', '--success-color', '--error-color', '--warning-color', '--radius-card', '--radius-box', '--radius-modal', '--radius-control', '--font-size-base', '--font-family-base']) root.style.removeProperty(key);
     document.body.style.removeProperty('font-family');
     root.style.removeProperty('font-size');
 
@@ -324,6 +331,7 @@ export class SettingsService {
       root.style.setProperty('--border-color', border);
       root.style.setProperty('--line', border);
     }
+    this.applyDarkSurfaceText(root, settings);
     if (settings.btnPrimaryBg) root.style.setProperty('--btn-primary-bg', this.sanitizeHexColor(settings.btnPrimaryBg, '#12263F'));
     if (settings.btnPrimaryText) root.style.setProperty('--btn-primary-text', this.sanitizeHexColor(settings.btnPrimaryText, '#ffffff'));
     if (settings.btnAccentBg) root.style.setProperty('--btn-accent-bg', this.sanitizeHexColor(settings.btnAccentBg, '#F4A261'));
@@ -358,6 +366,49 @@ export class SettingsService {
       typeof document !== 'undefined' && document.documentElement.lang === 'en' ? 'en' : 'ar',
       settings
     );
+  }
+
+  /**
+   * لو خلفية المتجر والكروت غامقين بنفتّح النص والخلفيات الجانبية.
+   * في المتجر الفاتح المتغيرات دي مش بتتعرّف، فكل عنصر بيفضل على لونه الأصلي.
+   */
+  private applyDarkSurfaceText(root: HTMLElement, settings: StorefrontSettings) {
+    const card = this.sanitizeHexColor(settings.cardBgColor, '#ffffff');
+    const page = this.sanitizeHexColor(settings.surfaceColor, '#ffffff');
+    if (!this.isDarkColor(card) || !this.isDarkColor(page)) return;
+    const chosen = this.sanitizeHexColor(settings.textColor);
+    const ink = chosen && !this.isDarkColor(chosen) ? chosen : '#f1f5f9';
+    const mix = (percent: number, color: string) => `color-mix(in srgb, ${card} ${percent}%, ${color})`;
+    const values: Record<(typeof DARK_STORE_TOKENS)[number], string> & Record<string, string> = {
+      '--dark-ink': ink,
+      '--dark-muted': '#b3bfcd',
+      '--dark-ok': '#6ee7b7',
+      '--dark-info': '#7dd3fc',
+      '--dark-warn': '#fcd34d',
+      '--dark-bad': '#fca5a5',
+      '--dark-card': card,
+      '--dark-soft': mix(92, '#ffffff'),
+      '--dark-line': mix(80, '#ffffff'),
+      '--dark-tint-ok': mix(84, '#10b981'),
+      '--dark-tint-info': mix(84, '#38bdf8'),
+      '--dark-tint-warn': mix(84, '#f59e0b'),
+      '--dark-tint-bad': mix(84, '#ef4444'),
+      '--text-main': ink,
+      '--text-2': '#d5dde7',
+      '--text-muted': '#b3bfcd',
+      '--muted': '#b3bfcd',
+      '--divider': mix(86, '#ffffff'),
+      '--chip': mix(88, '#ffffff')
+    };
+    for (const [name, value] of Object.entries(values)) root.style.setProperty(name, value);
+  }
+
+  private isDarkColor(hex: string): boolean {
+    const [r, g, b] = this.hexToRgb(hex).split(',').map(part => {
+      const channel = Number(part) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
   }
 
   applyLanguageFont(lang: 'ar' | 'en', settingsOverride?: StorefrontSettings) {

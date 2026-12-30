@@ -238,7 +238,7 @@ import { LanguageService } from '../../../../core/services/language.service';
       transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
     }
     .slider-dot:hover {
-      background: rgba(255, 255, 255, 0.75);
+      background: color-mix(in srgb, var(--dark-card, #ffffff) 75%, transparent);
     }
     .slider-dot.active {
       background: var(--btn-primary-bg, var(--primary-color, #c88a2c));

@@ -2,7 +2,7 @@
   display: block;
   min-height: 100vh;
   background-color: var(--bg-main, #f8fafc);
-  color: var(--text-color, #0f172a);
+  color: var(--dark-ink, var(--text-color, #0f172a));
 }
 
 .store-boot-screen {

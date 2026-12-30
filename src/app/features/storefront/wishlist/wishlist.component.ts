@@ -106,8 +106,8 @@ import { Product, PagedResult } from '../../../core/models/models';
     }
 
     .wishlist-header-card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--dark-card, #ffffff);
+      border: 1px solid var(--dark-line, #e2e8f0);
       border-radius: 18px;
       padding: 1rem 1.25rem;
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
@@ -118,7 +118,7 @@ import { Product, PagedResult } from '../../../core/models/models';
         width: 38px;
         height: 38px;
         border-radius: 12px;
-        background: #fee2e2;
+        background: var(--dark-tint-bad, #fee2e2);
         color: #ef4444;
         font-size: 1.25rem;
         flex-shrink: 0;
@@ -127,13 +127,13 @@ import { Product, PagedResult } from '../../../core/models/models';
       .page-title {
         font-size: 1.35rem;
         font-weight: 900;
-        color: #0f172a;
+        color: var(--dark-ink, #0f172a);
       }
 
       .count-badge {
         font-size: 0.8rem;
         font-weight: 800;
-        background: #fee2e2;
+        background: var(--dark-tint-bad, #fee2e2);
         color: #ef4444;
         padding: 0.2rem 0.65rem;
         border-radius: 999px;
@@ -143,13 +143,13 @@ import { Product, PagedResult } from '../../../core/models/models';
       .page-subtitle {
         font-size: 0.84rem;
         font-weight: 600;
-        color: #64748b;
+        color: var(--dark-muted, #64748b);
       }
 
       .btn-clear-wishlist {
-        background: #fff1f2;
-        color: #e11d48;
-        border: 1px solid #fecdd3;
+        background: var(--dark-tint-bad, #fff1f2);
+        color: var(--dark-bad, #e11d48);
+        border: 1px solid var(--dark-line, #fecdd3);
         font-size: 0.82rem;
         font-weight: 800;
         padding: 0.45rem 0.85rem;
@@ -185,9 +185,9 @@ import { Product, PagedResult } from '../../../core/models/models';
         width: 30px;
         height: 30px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid #fecdd3;
-        color: #e11d48;
+        background: color-mix(in srgb, var(--dark-card, #ffffff) 95%, transparent);
+        border: 1px solid var(--dark-line, #fecdd3);
+        color: var(--dark-bad, #e11d48);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -206,16 +206,16 @@ import { Product, PagedResult } from '../../../core/models/models';
     }
 
     .empty-wishlist {
-      background: #ffffff;
+      background: var(--dark-card, #ffffff);
       border-radius: 20px;
-      border: 1.5px dashed #cbd5e1;
+      border: 1.5px dashed var(--dark-line, #cbd5e1);
       padding: 3.5rem 1.5rem;
 
       .empty-icon-wrap {
         width: 76px;
         height: 76px;
         border-radius: 50%;
-        background: #fef2f2;
+        background: var(--dark-tint-bad, #fef2f2);
         color: #f87171;
         font-size: 2.5rem;
         margin: 0 auto;

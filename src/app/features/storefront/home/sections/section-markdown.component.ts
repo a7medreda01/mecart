@@ -36,7 +36,7 @@ import { LanguageService } from '../../../../core/services/language.service';
     .story-body {
       font-size: 1.1rem;
       line-height: 1.8;
-      color: #475569;
+      color: var(--dark-ink, #475569);
     }
   `],
   template: `

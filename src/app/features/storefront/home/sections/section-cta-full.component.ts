@@ -55,7 +55,7 @@ import { LanguageService } from '../../../../core/services/language.service';
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      background: #ffffff;
+      background: var(--dark-card, #ffffff);
       color: var(--primary-color, #047857);
       padding: 0.85rem 2.25rem;
       border-radius: 9999px;

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { NavigationStart, Router } from '@angular/router';
 import { setPopStateHandler } from '../utils/popstate-guard.util';
 
 export interface SheetRef {
@@ -22,6 +22,18 @@ export class SheetStackService {
     if (typeof window === 'undefined') return;
     setPopStateHandler(this.onPopState);
     document.addEventListener('keydown', this.onKeydown);
+    this.router.events.subscribe(event => {
+      if (event instanceof NavigationStart && event.navigationTrigger === 'imperative') this.replaceDummyEntry();
+    });
+  }
+
+  /** رابط اتفتح من جوه نافذة: الصفحة الجديدة تاخد مكان الخطوة الوهمية، بدل ما نرجع خطوة والصفحة بتتغير */
+  private replaceDummyEntry(): void {
+    if (!this.pushed || this.unwinding || !history.state?.alSheet) return;
+    const navigation = this.router.getCurrentNavigation();
+    if (!navigation) return;
+    navigation.extras.replaceUrl = true;
+    this.pushed = false;
   }
 
   /** بيرجّع رقم الطبقة عشان النافذة الأحدث تبقى فوق */

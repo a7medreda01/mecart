@@ -10,6 +10,7 @@ import {
   inject,
   signal
 } from '@angular/core';
+import { SheetRef, SheetStackService } from '../../../core/services/sheet-stack.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
@@ -182,21 +183,21 @@ export interface PickedLocationResult {
     .lp-results-list {
       max-height: 150px;
       overflow-y: auto;
-      background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
+      background: var(--dark-card, #ffffff);
+      border-bottom: 1px solid var(--dark-line, #e2e8f0);
     }
     .lp-result-item {
       width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 16px;
-      border: none; border-bottom: 1px solid #f1f5f9; background: #ffffff; text-align: start;
-      font-size: 0.8rem; color: #1e293b; cursor: pointer;
+      border: none; border-bottom: 1px solid var(--dark-line, #f1f5f9); background: var(--dark-card, #ffffff); text-align: start;
+      font-size: 0.8rem; color: var(--dark-ink, #1e293b); cursor: pointer;
       i { color: var(--primary-color, #0f172a); flex-shrink: 0; }
-      &:hover { background: #f8fafc; }
+      &:hover { background: var(--dark-soft, #f8fafc); }
     }
     .lp-map-wrap {
       position: relative;
       height: 360px;
       width: 100%;
-      background: #e2e8f0;
+      background: var(--dark-soft, #e2e8f0);
     }
     .lp-map {
       height: 100%;
@@ -230,18 +231,18 @@ export interface PickedLocationResult {
       justify-content: space-between;
       gap: 10px;
       padding: 12px 18px;
-      border-top: 1px solid #e2e8f0;
-      background: #ffffff;
+      border-top: 1px solid var(--dark-line, #e2e8f0);
+      background: var(--dark-card, #ffffff);
     }
     .lp-coords {
-      display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: #64748b;
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: var(--dark-muted, #64748b);
     }
     .lp-footer-actions {
       display: flex; align-items: center; gap: 8px;
     }
     .btn-lp-cancel {
-      padding: 8px 16px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff;
-      color: #334155; font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      padding: 8px 16px; border-radius: 10px; border: 1px solid var(--dark-line, #cbd5e1); background: var(--dark-card, #ffffff);
+      color: var(--dark-ink, #334155); font-size: 0.85rem; font-weight: 700; cursor: pointer;
     }
     .btn-lp-confirm {
       display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 10px;
@@ -264,6 +265,8 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
 
   readonly languageService = inject(LanguageService);
   private readonly toast = inject(NotificationService);
+  private readonly stack = inject(SheetStackService);
+  private readonly sheet: SheetRef = { dismiss: () => this.close.emit(), trapTab: () => {} };
 
   selectedLat = signal<number>(30.0444);
   selectedLng = signal<number>(31.2357);
@@ -288,6 +291,7 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
   });
 
   ngAfterViewInit(): void {
+    this.stack.add(this.sheet);
     const lat = this.initialLat ?? this.defaultLat;
     const lng = this.initialLng ?? this.defaultLng;
     this.selectedLat.set(lat);
@@ -324,6 +328,7 @@ export class LocationPickerModalComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stack.remove(this.sheet);
     this.map?.remove();
   }
 

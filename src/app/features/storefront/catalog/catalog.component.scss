@@ -32,7 +32,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    background: #ffffff;
+    background: var(--dark-card, #ffffff);
     border: 1.5px solid rgba(0, 0, 0, 0.08);
     border-radius: 30px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
@@ -49,7 +49,7 @@
     .search-icon {
       position: absolute;
       right: 14px;
-      color: #64748b;
+      color: var(--dark-muted, #64748b);
       font-size: 1.05rem;
       pointer-events: none;
     }
@@ -62,10 +62,10 @@
       padding: 0.65rem 2.3rem 0.65rem 1.2rem;
       font-size: 0.92rem;
       font-family: inherit;
-      color: #0d2b45;
+      color: var(--dark-ink, #0d2b45);
 
       &::placeholder {
-        color: #94a3b8;
+        color: var(--dark-muted, #94a3b8);
       }
     }
 
@@ -74,7 +74,7 @@
       left: 12px;
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: var(--dark-muted, #94a3b8);
       font-size: 1.15rem;
       cursor: pointer;
       display: flex;
@@ -84,7 +84,7 @@
       transition: color 0.15s ease;
 
       &:hover {
-        color: #0d2b45;
+        color: var(--dark-ink, #0d2b45);
       }
     }
 
@@ -125,10 +125,10 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
+      background: var(--dark-card, #ffffff);
+      border: 1px solid var(--dark-line, #e2e8f0);
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-      color: #0d2b45;
+      color: var(--dark-ink, #0d2b45);
       display: none;
       align-items: center;
       justify-content: center;
@@ -198,8 +198,8 @@
       width: 70px;
       height: 70px;
       border-radius: 20px;
-      background: #ffffff;
-      border: 1.5px solid #edf2f7;
+      background: var(--dark-card, #ffffff);
+      border: 1.5px solid var(--dark-line, #edf2f7);
       box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
       display: flex;
       align-items: center;
@@ -285,7 +285,7 @@
   .menu-active-title {
     font-size: 1.12rem;
     font-weight: 900;
-    color: #0d2b45;
+    color: var(--dark-ink, #0d2b45);
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -299,7 +299,7 @@
   .results-count {
     font-size: 0.78rem;
     font-weight: 700;
-    color: #64748b;
+    color: var(--dark-muted, #64748b);
     white-space: nowrap;
     flex-shrink: 0;
     margin-inline-start: auto;
@@ -317,8 +317,8 @@
   .page-quick-indicator {
     font-size: 0.8rem;
     font-weight: 700;
-    color: #126997;
-    background: #e8f4fd;
+    color: var(--dark-info, #126997);
+    background: var(--dark-tint-info, #e8f4fd);
     padding: 3px 10px;
     border-radius: 12px;
   }
@@ -339,9 +339,9 @@
     height: 38px;
     padding: 0 10px;
     border-radius: 10px;
-    border: 1.5px solid #e2e8f0;
-    background: #ffffff;
-    color: #0d2b45;
+    border: 1.5px solid var(--dark-line, #e2e8f0);
+    background: var(--dark-card, #ffffff);
+    color: var(--dark-ink, #0d2b45);
     font-weight: 700;
     font-size: 0.88rem;
     display: flex;
@@ -352,8 +352,8 @@
 
     &:hover:not(:disabled) {
       border-color: #126997;
-      color: #126997;
-      background: #f0f7fc;
+      color: var(--dark-info, #126997);
+      background: var(--dark-tint-info, #f0f7fc);
       transform: translateY(-1px);
     }
 
@@ -367,7 +367,7 @@
     &:disabled {
       opacity: 0.4;
       cursor: not-allowed;
-      border-color: #e2e8f0;
+      border-color: var(--dark-line, #e2e8f0);
     }
 
     &.btn-nav {
@@ -385,7 +385,7 @@
 
   .page-ellipsis {
     padding: 0 4px;
-    color: #94a3b8;
+    color: var(--dark-muted, #94a3b8);
     font-weight: 700;
   }
 }
@@ -435,18 +435,18 @@
   }
 
   .skeleton-card {
-    background: #e2e8f0;
+    background: var(--dark-soft, #e2e8f0);
     border-radius: 20px;
     animation: pulse 1.5s infinite;
   }
 }
 
 .empty-results-card {
-  background: #ffffff;
+  background: var(--dark-card, #ffffff);
   border-radius: 20px;
   padding: 3.5rem 1.5rem;
   text-align: center;
-  border: 1.5px dashed #cbd5e1;
+  border: 1.5px dashed var(--dark-line, #cbd5e1);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
   display: flex;
   flex-direction: column;
@@ -458,26 +458,26 @@
     width: 68px;
     height: 68px;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #64748b;
+    background: var(--dark-soft, #f1f5f9);
+    color: var(--dark-muted, #64748b);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.65rem;
     margin-bottom: 1.15rem;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--dark-line, #e2e8f0);
   }
 
   .empty-title {
     font-size: 1.22rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--dark-ink, #0f172a);
     margin-bottom: 0.45rem;
   }
 
   .empty-subtitle {
     font-size: 0.86rem;
-    color: #64748b;
+    color: var(--dark-muted, #64748b);
     max-width: 420px;
     margin-bottom: 1.35rem;
     line-height: 1.5;
@@ -511,14 +511,14 @@
 }
 
 /* Readable catalog controls across narrow screens. */
-.menu-search-wrap .search-capsule { border-radius: 14px; border-color: #dce3eb; box-shadow: none; }
+.menu-search-wrap .search-capsule { border-radius: 14px; border-color: var(--dark-line, #dce3eb); box-shadow: none; }
 .menu-search-wrap .search-input { min-height: 52px; font-size: 16px; padding-inline-end: 44px; }
 .menu-categories-section .category-item { width: 96px; min-width: 96px; background: transparent; border: 0; padding: 0; }
 .menu-categories-section .category-item .category-label { font-size: 13px; line-height: 1.5; height: 3em; }
 .menu-results-header { align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 24px 18px; }
 .menu-results-header .menu-active-title { font-size: 24px; line-height: 1.5; }
 .menu-results-header .page-quick-indicator { white-space: nowrap; padding: 8px 12px; font-size: 13px; line-height: 1.5; }
-.menu-results-header .results-count { color: #586879; font-size: 14px; }
+.menu-results-header .results-count { color: var(--dark-muted, #586879); font-size: 14px; }
 .products-grid { gap: 16px; }
 @media (max-width: 767px) { .menu-results-header .menu-active-title { font-size: 21px; } .products-grid { gap: 12px; } .menu-page { padding-bottom: 24px; } }
 
