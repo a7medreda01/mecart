@@ -1,0 +1,107 @@
+@let o = order();
+@let steps = this.steps(o);
+@let at = stepIndex(o);
+<div appSheet class="order-sheet" [sheetAsk]="false" (sheetClose)="closed.emit()">
+  <div class="order-details-dialog" style="--sheet-w: 560px" [style.direction]="languageService.isRtl() ? 'rtl' : 'ltr'"
+    [attr.aria-label]="languageService.text('تفاصيل الطلب وتتبعه', 'Order Details & Tracking')">
+    <div class="modal-header">
+      <div class="od-title">
+        <span class="od-num">{{ languageService.text('طلب', 'Order') }} <b dir="ltr">#{{ o.orderNumber }}</b></span>
+        <span class="od-when">{{ o.createdAt | date:'d/M/y' }} · <bdi>{{ o.createdAt | date:'shortTime' }}</bdi></span>
+      </div>
+      <span class="badge-status" [ngClass]="'status-' + o.status.toLowerCase()">{{ statusLabel() }}</span>
+      @if (o.publicTrackingToken) {
+        <button type="button" class="os-refresh" [disabled]="refreshing()" (click)="refresh.emit()" [attr.aria-label]="languageService.text('تحديث حالة الطلب', 'Refresh order status')">
+          <i class="bi bi-arrow-clockwise" [class.os-spin]="refreshing()"></i>
+        </button>
+      }
+      <button type="button" class="sheet-x" (click)="closed.emit()" [attr.aria-label]="languageService.text('إغلاق', 'Close')"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div class="modal-body od-body">
+      @if (!isStopped(o)) {
+        <ol class="od-card od-steps" [attr.aria-label]="languageService.text('مراحل الطلب', 'Order progress')">
+          @for (s of steps; track s.icon; let i = $index) {
+            <li [class.done]="i < at || at === steps.length - 1" [class.now]="i === at" [attr.aria-current]="i === at ? 'step' : null">
+              <span class="od-dot"><i class="bi" [ngClass]="i < at ? 'bi-check-lg' : s.icon"></i></span>
+              <span class="od-step-name">{{ s.label }}</span>
+            </li>
+          }
+        </ol>
+      }
+
+      @if (o.scheduledFor) {
+        <div class="od-note"><i class="bi bi-alarm"></i><span><strong>{{ languageService.text('طلب مجدول', 'Scheduled order') }}</strong> · {{ o.scheduledFor | date:'d/M/y' }} · <bdi>{{ o.scheduledFor | date:'shortTime' }}</bdi></span></div>
+      }
+
+      <app-order-commerce [order]="o" />
+
+      <section class="od-card">
+        @if (o.driverName && o.orderType !== 'Pickup') {
+          <div class="od-cust">
+            <span class="od-avatar" aria-hidden="true"><i class="bi bi-scooter"></i></span>
+            <div class="od-who">
+              <strong>{{ o.driverName }}</strong>
+              <small>{{ languageService.text('مندوب التوصيل', 'Your driver') }}@if (o.outForDeliveryAt) { · {{ languageService.text('خرج', 'left') }} <bdi>{{ o.outForDeliveryAt | date:'shortTime' }}</bdi> }</small>
+            </div>
+            @if (o.driverPhone) {
+              <a class="od-round" [href]="'tel:' + o.driverPhone" [attr.aria-label]="languageService.text('اتصال بالمندوب', 'Call the driver')"><i class="bi bi-telephone"></i></a>
+            }
+          </div>
+        }
+        <div class="od-line">
+          <i class="bi" [ngClass]="o.orderType === 'Delivery' ? 'bi-geo-alt' : 'bi-shop'"></i>
+          <div>
+            <strong>{{ o.orderType === 'Delivery' ? languageService.text('توصيل', 'Delivery') + (o.deliveryZoneName ? ' · ' + o.deliveryZoneName : '') : languageService.text('استلام من الفرع', 'Store Pickup') }}</strong>
+            @if (o.deliveryAddress) { <span>{{ o.deliveryAddress }}</span> }
+          </div>
+        </div>
+      </section>
+
+      <section class="od-card">
+        <h5 class="od-head">{{ languageService.text('الأصناف', 'Items') }} <span class="al-chip">{{ o.orderLines.length }}</span></h5>
+        @for (l of o.orderLines; track l.id) {
+          <div class="od-item">
+            <span class="od-thumb" aria-hidden="true">
+              @if (l.productImageUrl) { <img [src]="l.productImageUrl | imageUrl:'product':l.productId" alt="" loading="lazy" /> } @else { <i class="bi bi-bag"></i> }
+            </span>
+            <div class="od-item-main">
+              <strong>{{ lineName(l) }}</strong>
+              <span class="od-item-sub">
+                <b class="od-qty" dir="ltr">×{{ l.quantityUnits }}</b>
+                @if (l.actualWeightGrams) { <span>{{ l.actualWeightGrams / 1000 }} {{ languageService.text('كجم (وزن فعلي)', 'kg (actual weight)') }}</span> }
+              </span>
+              @if (l.preparationOptionNameAr || l.modifiers?.length) {
+                <span class="od-tags">
+                  @if (l.preparationOptionNameAr) { <span class="al-chip warn">{{ l.preparationOptionNameAr }}</span> }
+                  @for (mod of l.modifiers; track mod.id) {
+                    <span class="al-chip">+ {{ mod.modifierOptionNameAr }}@if ((mod.quantity || 1) > 1) { ×{{ mod.quantity }} }</span>
+                  }
+                </span>
+              }
+            </div>
+            <span class="od-item-price">{{ l.finalLineTotal ?? l.estimatedLineTotal | number:'1.0-2' }} <small>{{ currencySymbol }}</small></span>
+          </div>
+        }
+      </section>
+
+      <section class="od-card">
+        <h5 class="od-head">{{ languageService.text('الحساب', 'Payment') }} <span class="or-pay" [ngClass]="payment().cssClass"><i class="bi" [ngClass]="payment().icon"></i> {{ payment().label }}</span></h5>
+        <div class="od-sum"><span>{{ languageService.text('الأصناف', 'Items') }}</span><b>{{ o.finalSubtotal ?? o.estimatedSubtotal | number:'1.0-2' }} {{ currencySymbol }}</b></div>
+        @if (o.deliveryFee > 0) {
+          <div class="od-sum"><span>{{ languageService.text('التوصيل', 'Delivery') }}</span><b>{{ o.deliveryFee | number:'1.0-2' }} {{ currencySymbol }}</b></div>
+        }
+        @if (o.discountAmount > 0) {
+          <div class="od-sum good"><span>{{ o.discountDescription || languageService.text('خصم', 'Discount') }}</span><b><span dir="ltr">-{{ o.discountAmount | number:'1.0-2' }}</span> {{ currencySymbol }}</b></div>
+        }
+        <div class="od-sum total"><span>{{ o.paymentStatus === 'Paid' ? languageService.text('الإجمالي المدفوع', 'Total Paid') : languageService.text('إجمالي الطلب', 'Order Total') }}</span><b>{{ o.finalTotal ?? o.estimatedTotal | number:'1.0-2' }} <small>{{ currencySymbol }}</small></b></div>
+      </section>
+    </div>
+
+    @if (canReorder()) {
+      <div class="modal-footer od-foot">
+        <button type="button" class="od-next" (click)="reorder.emit()"><i class="bi bi-arrow-repeat"></i><span>{{ languageService.text('إعادة الطلب', 'Reorder') }}</span></button>
+      </div>
+    }
+  </div>
+</div>

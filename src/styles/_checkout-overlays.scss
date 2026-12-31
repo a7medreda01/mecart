@@ -554,51 +554,118 @@
   }
 }
 
-.order-review-backdrop { padding: 12px; }
-.order-review-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 510px);
-  max-height: 90dvh;
-  overflow: hidden;
-  background: var(--card-bg, #fff);
-  color: var(--text-main, #0d2b45);
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: var(--radius-modal, 18px);
-  box-shadow: var(--shadow-card);
+/* مراجعة الطلب: نفس نافذة اللوحة (appSheet)، وهنا المحتوى بس */
+.order-review-body.order-review-body { display: flex; flex-direction: column; gap: 12px; background: var(--al-bg); > * { flex-shrink: 0; } }
+.order-review-card { margin: 0; padding: 10px 16px; border-radius: 18px; background: var(--al-surface); }
+.order-review-dialog .order-review-body .summary-items-list { max-height: none; overflow: visible; padding: 0; }
+.order-review-details {
+  font-size: 0.88rem;
+
+  > div { display: flex; align-items: baseline; gap: 10px; padding-block: 11px; }
+  > div + div { border-top: 1px solid var(--al-line-soft); }
+  .bi.bi { margin: 0; align-self: center; font-size: 1.1rem; color: var(--al-muted); }
+  dt { flex: none; font-weight: 500; color: var(--al-muted); }
+  dd { flex: 1; min-width: 0; margin: 0; font-weight: 600; line-height: 1.7; color: var(--al-ink); text-align: end; overflow-wrap: anywhere; }
+  small { display: block; font-size: 0.8rem; font-weight: 500; color: var(--al-muted); }
 }
-.order-review-header, .order-review-actions {
+.order-review-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--al-brand-s);
+  color: var(--al-ink);
+  font-weight: 600;
 }
-.order-review-header { border-bottom: 1px solid var(--border-color, #e2e8f0); }
-.order-review-header h2 { font-size: 18px; margin: 0; }
-.order-review-header p { margin: 4px 0 0; color: var(--text-muted, #63738a); font-size: 13px; }
-.order-review-body { padding: 12px 16px; overflow-y: auto; overscroll-behavior: contain; }
-.order-review-body .summary-items-list { max-height: none; overflow: visible; }
-.order-review-details { margin-block: 12px; font-size: 13px; }
-.order-review-details > div, .order-review-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding-block: 6px;
-}
-.order-review-details dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
-.order-review-total { padding-block: 10px 0; border-top: 1px solid var(--border-color, #e2e8f0); font-weight: 700; }
-.order-review-actions { border-top: 1px solid var(--border-color, #e2e8f0); }
-.order-review-actions button, .order-review-close {
-  min-height: 42px;
-  border-radius: var(--radius-control, 10px);
-  padding: 6px 12px;
+.order-review-actions button {
+  min-height: 50px;
+  border-radius: var(--button-border-radius, 999px);
+  padding: 6px 18px;
   font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled { opacity: .55; cursor: not-allowed; }
 }
-.order-review-edit, .order-review-close { color: inherit; background: transparent; border: 1px solid var(--border-color, #e2e8f0); }
-.order-review-confirm { flex: 1; color: var(--btn-primary-text, #fff); background: var(--btn-primary-bg, var(--primary-color)); border: 1px solid transparent; font-weight: 700; }
-.order-review-actions button:disabled, .order-review-close:disabled { opacity: .55; cursor: not-allowed; }
+.order-review-edit { color: var(--al-text); background: var(--al-track); border: 0; }
+.order-review-confirm { flex: 1; color: var(--btn-primary-text, #fff); background: var(--btn-primary-bg, var(--primary-color)); border: 0; }
+
+.al-sheet.al-sheet.order-review-backdrop.is-leaving {
+  pointer-events: none;
+  animation: orderReviewDim 0.24s ease-in both;
+
+  > .order-review-dialog.order-review-dialog.order-review-dialog { animation: orderReviewSettle 0.24s ease-in both; }
+}
+@media (max-width: 640px) {
+  html .al-sheet.al-sheet.order-review-backdrop.is-leaving > .order-review-dialog.order-review-dialog.order-review-dialog { animation-name: orderReviewDrop; }
+}
+
+/* Sending: covers the whole sheet until the order is really placed */
+.order-review-sending {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  background: var(--card-bg, #fff);
+  animation: orderReviewFadeIn 0.3s ease-out both;
+
+  &.is-leaving { animation: orderReviewFadeOut 0.2s ease-in both; }
+  strong { font-size: 17px; }
+  p { margin: 0; color: var(--text-muted, #63738a); font-size: 13px; }
+}
+.order-review-loader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin-bottom: 14px;
+  color: var(--primary-color);
+
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: orderReviewSpin 1.8s linear infinite; }
+  circle { fill: none; stroke: currentColor; stroke-width: 4; }
+  .track { opacity: .14; }
+  .arc { stroke-linecap: round; stroke-dasharray: 28 100; animation: orderReviewArc 2.4s ease-in-out infinite; }
+  .bi:last-child:not(:only-child) { margin: 0; }
+  i { font-size: 32px; animation: orderReviewBreathe 2.4s ease-in-out infinite; }
+}
+
+/* الطلب اتعمل: المودال ينزل وصفحة النجاح تظهر مكانه (openSuccessPage في checkout.component.ts) */
+.order-review-dialog { view-transition-name: order-review; }
+::view-transition-old(order-review) { animation: orderReviewSettle 0.5s cubic-bezier(0.5, 0, 0.2, 1) both; }
+@media (max-width: 640px) {
+  ::view-transition-old(order-review) { animation-name: orderReviewDrop; }
+}
+
+@keyframes orderReviewSettle { to { opacity: 0; transform: translateY(48px); } }
+@keyframes orderReviewDim { to { background-color: transparent; } }
+@keyframes orderReviewDrop { to { transform: translateY(100%); } }
+@keyframes orderReviewFadeIn { from { opacity: 0; } }
+@keyframes orderReviewFadeOut { to { opacity: 0; } }
+@keyframes orderReviewSpin { to { transform: rotate(360deg); } }
+@keyframes orderReviewArc { 0%, 100% { stroke-dasharray: 14 100; } 50% { stroke-dasharray: 58 100; } }
+@keyframes orderReviewBreathe { 0%, 100% { transform: scale(.94); opacity: .8; } 50% { transform: scale(1.04); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(order-review) { animation: orderReviewFadeOut 0.3s ease-out both; }
+  .order-review-loader svg, .order-review-loader i { animation: none; }
+  /* من غير أي أنيميشن Angular بيستنى ثواني قبل ما يشيل النافذة، فلازم واحد لحظي */
+  .al-sheet.al-sheet.order-review-backdrop.is-leaving {
+    animation: orderReviewDim 1ms both !important;
+    > .order-review-dialog.order-review-dialog.order-review-dialog { visibility: hidden; }
+  }
+  /* Still shows it is working, without movement */
+  .order-review-loader .arc { stroke-dasharray: 58 100; animation: orderReviewPulse 1.8s ease-in-out infinite; }
+}
+@keyframes orderReviewPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
 
 /* ── Embedded In-Page Payment Modal ───────────────────────────────── */

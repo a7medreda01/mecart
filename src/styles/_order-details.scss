@@ -1,0 +1,308 @@
+/* شكل تفاصيل الطلب: مشترك بين لوحة التحكم ونافذة تتبع الطلب عند العميل، عشان الاتنين يفضلوا زي بعض */
+
+@mixin badges {
+  .badge-status {
+    flex: none;
+    padding: 3px 11px;
+    border: 0 !important;
+    border-radius: 999px;
+    background: var(--al-track);
+    color: var(--al-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.7;
+    white-space: nowrap;
+
+    &.status-placed, &.status-confirmed { background: var(--al-info-s); color: var(--al-info); }
+    &.status-awaitingconfirmation, &.status-preparing { background: var(--al-warn-s); color: var(--al-warn); }
+    &.status-readyforpickup, &.status-outfordelivery { background: var(--al-note-s); color: var(--al-note); }
+    &.status-completed { background: var(--al-good-s); color: var(--al-good); }
+    &.status-cancelled, &.status-rejected { background: var(--al-bad-s); color: var(--al-bad); }
+  }
+
+  .or-pay {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.77rem;
+    font-weight: 500;
+    color: var(--al-muted);
+    white-space: nowrap;
+
+    &.paid-online { color: var(--al-good); }
+    &.online-pending { color: var(--al-warn); }
+    &.wallet { color: var(--al-note); }
+  }
+}
+
+@mixin details {
+  .od-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .od-num { font-size: 1.12rem; font-weight: 600; line-height: 1.5; color: var(--al-ink); b { font-weight: 700; } }
+  .od-when { font-size: 0.78rem; color: var(--al-muted); }
+
+  .order-details-dialog .od-body { display: flex; flex-direction: column; gap: 12px; background: var(--al-bg); > * { flex-shrink: 0; } }
+
+  .od-card { margin: 0; padding: 16px; border-radius: 18px; background: var(--al-surface); }
+
+  .od-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--al-ink);
+  }
+
+  .od-steps {
+    display: flex;
+    list-style: none;
+
+    li {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--al-muted);
+
+      &:not(:first-child)::before {
+        content: '';
+        position: absolute;
+        top: 18px;
+        inset-inline: calc(-50% + 24px) calc(50% + 24px);
+        height: 3px;
+        border-radius: 3px;
+        background: var(--al-line);
+      }
+      &.done::before, &.now::before { background: var(--al-brand); }
+      &.done { color: var(--al-text); .od-dot { background: var(--al-brand-s); color: var(--al-brand-t); } }
+      &.now { color: var(--al-ink); font-weight: 600; .od-dot { background: var(--al-grad); color: var(--al-on-brand); box-shadow: var(--al-glow); } }
+    }
+  }
+
+  .od-dot {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--al-track);
+    color: var(--al-subtle);
+    font-size: 1rem;
+  }
+
+  .od-cust { display: flex; align-items: center; gap: 10px; }
+
+  .od-avatar {
+    flex: none;
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--al-brand-s);
+    color: var(--al-brand-t);
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .od-who {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+
+    strong { font-size: 1rem; font-weight: 600; color: var(--al-ink); overflow-wrap: anywhere; }
+    a { align-self: flex-start; font-size: 0.86rem; color: var(--al-muted); text-decoration: none; }
+  }
+
+  .od-round {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--al-info-s);
+    color: var(--al-info);
+    font-size: 1.1rem;
+    text-decoration: none;
+
+    &.wa { background: #dcf7e6; color: #0f7a3d; }
+    &:hover { filter: brightness(0.97); }
+  }
+
+  .od-line {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--al-line-soft);
+    font-size: 0.88rem;
+
+    > .bi { width: 46px; flex: none; text-align: center; font-size: 1.1rem; color: var(--al-muted); }
+    > div { min-width: 0; display: flex; flex-direction: column; }
+    strong { font-weight: 600; color: var(--al-ink); }
+    span { color: var(--al-text); line-height: 1.8; overflow-wrap: anywhere; }
+    a { color: var(--al-brand-t); text-decoration: none; }
+  }
+
+  .od-loc {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+
+    > * {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border: 1px solid var(--al-line);
+      border-radius: 999px;
+      background: var(--al-surface);
+      color: var(--al-text);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover { background: var(--al-surface-2); color: var(--al-ink); }
+    }
+  }
+
+  .od-note {
+    display: flex;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--al-warn-s);
+    color: var(--al-warn);
+    font-size: 0.86rem;
+    line-height: 1.8;
+
+    span { min-width: 0; overflow-wrap: anywhere; }
+    .od-card & { margin-top: 12px; }
+  }
+
+  .od-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+
+    + .od-item { border-top: 1px solid var(--al-line-soft); }
+    &:last-child { padding-bottom: 0; }
+  }
+
+  .od-thumb {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--al-track);
+    color: var(--al-subtle);
+    font-size: 1.1rem;
+    overflow: hidden;
+
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  }
+  button.od-thumb { cursor: pointer; }
+
+  .od-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; strong { font-size: 0.93rem; font-weight: 600; line-height: 1.6; color: var(--al-ink); overflow-wrap: anywhere; } }
+  .od-item-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.8rem; color: var(--al-muted); }
+  .od-qty { color: var(--al-brand-t); font-weight: 700; }
+  .od-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; .al-chip { white-space: normal; } }
+  .od-item-note { font-size: 0.8rem; color: var(--al-warn); overflow-wrap: anywhere; }
+  .od-item-price { flex: none; font-size: 0.95rem; font-weight: 600; line-height: 1.6; color: var(--al-ink); font-variant-numeric: tabular-nums; small { font-size: 0.74rem; font-weight: 500; color: var(--al-muted); } }
+
+  .od-sum {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    font-size: 0.88rem;
+    color: var(--al-muted);
+
+    b { font-weight: 600; color: var(--al-ink); font-variant-numeric: tabular-nums; }
+    &.good, &.good b { color: var(--al-good); }
+    &.total {
+      align-items: center;
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--al-brand-s);
+      color: var(--al-ink);
+      font-weight: 600;
+
+      b { font-size: 1.35rem; color: var(--al-brand-t); }
+      small { font-size: 0.8rem; }
+    }
+  }
+}
+
+@mixin next-button {
+  .od-next {
+    flex: 1;
+    min-height: 50px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--al-grad);
+    color: var(--al-on-brand);
+    box-shadow: var(--al-glow);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) { filter: brightness(1.05); }
+    &:disabled { opacity: 0.7; cursor: wait; }
+  }
+}
+
+/*
+ * نفس تصميم اللوحة بس بألوان المتجر. متغيرات --dark-* بتتعرّف في المتاجر الغامقة بس،
+ * فالمتجر الفاتح بياخد نفس درجات اللوحة.
+ */
+@mixin store-tokens {
+  --al-surface: var(--card-bg, #ffffff);
+  --al-surface-2: var(--dark-soft, #f6f7fa);
+  --al-track: var(--dark-soft, #eff1f6);
+  --al-bg: var(--dark-page, color-mix(in srgb, var(--al-brand) 3%, #f3f4f7));
+  --al-line-soft: var(--dark-line, #f0f1f5);
+  --al-line: var(--dark-line, #e8eaf0);
+  --al-line-2: var(--dark-line, #d8dbe5);
+  --al-ink: var(--dark-ink, var(--text-main));
+  --al-text: var(--dark-ink, #424655);
+  --al-muted: var(--dark-muted, #666b7a);
+  --al-subtle: var(--dark-muted, #8c91a0);
+  --al-good: var(--dark-ok, #0d7f50);
+  --al-good-s: var(--dark-tint-ok, #e0f7ea);
+  --al-warn: var(--dark-warn, #a35200);
+  --al-warn-s: var(--dark-tint-warn, #fff0dd);
+  --al-bad: var(--dark-bad, #c62f4b);
+  --al-bad-s: var(--dark-tint-bad, #ffe9ec);
+  --al-info: var(--dark-info, #3b58d6);
+  --al-info-s: var(--dark-tint-info, #e9eeff);
+  --al-note: var(--dark-info, #7a40c2);
+  --al-note-s: var(--dark-tint-info, #f3ebfd);
+  --al-brand-s: color-mix(in srgb, var(--al-brand) 11%, var(--al-surface));
+  /* نص بلون المتجر: على خلفية غامقة لازم يفتح عشان يتقري */
+  --os-brand-t: color-mix(in srgb, var(--al-brand-t) 45%, var(--dark-ink, var(--al-brand-t)));
+}

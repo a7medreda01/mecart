@@ -8,7 +8,7 @@ import { PaymentGatewayService, StorefrontPaymentGatewayInfo } from '../../core/
 import { Component, OnInit, inject, signal, effect, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationExtras, Router, RouterLink } from '@angular/router';
 import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { SettingsService } from '../../core/services/settings.service';
@@ -16,6 +16,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { LanguageService } from '../../core/services/language.service';
 import {
+  CartItem,
   CreateOrderRequest,
   CustomerAddress,
   DeliveryZone,
@@ -26,13 +27,14 @@ import {
 
 import { TransferReceiptComponent } from './transfer-receipt/transfer-receipt.component';
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
+import { SheetDirective } from '../../shared/directives/sheet.directive';
 import { StoreDialogDirective } from '../../shared/directives/store-dialog.directive';
 import { LocationPickerModalComponent, PickedLocationResult } from '../../shared/components/location-picker-modal/location-picker-modal.component';
 
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, StoreDialogDirective, RouterLink, LocationPickerModalComponent, TransferReceiptComponent],
+  imports: [ImageUrlPipe, CommonModule, FormsModule, PhoneInputComponent, SheetDirective, StoreDialogDirective, RouterLink, LocationPickerModalComponent, TransferReceiptComponent],
   templateUrl: './checkout.component.html',
   styleUrl: './checkout.component.scss'
 })
@@ -48,7 +50,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   readonly isBuyNowMode = signal<boolean>(false);
 
-  get checkoutItems() {
+  /** أصناف الطلب اللي اتعمل: السلة بتتفضّى فورًا، والصفحة تفضل ثابتة تحت التحميل لحد ما صفحة النجاح تفتح */
+  private readonly placedItems = signal<CartItem[] | null>(null);
+
+  get checkoutItems(): CartItem[] {
+    const placed = this.placedItems();
+    if (placed) return placed;
     if (this.isBuyNowMode()) {
       const item = this.cartService.buyNowItem();
       return item ? [item] : [];
@@ -245,7 +252,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
     effect(() => {
       const items = this.cartService.items();
-      if (this.isBuyNowMode()) return;
+      if (this.isBuyNowMode() || untracked(this.placedItems)) return;
       const sig = items.map(i =>
         `${i.product.id}:${i.selectedVariant?.id ?? ''}:${i.quantityUnits}:${i.customWeightGrams ?? ''}:${i.selectedPrepOption?.id ?? ''}:${(i.selectedModifiers || []).map(m => `${m.id}x${this.cartService.getModifierQuantity(m)}`).join(',')}:${i.pipeMeters ?? ''}`
       ).join('|');
@@ -268,6 +275,17 @@ export class CheckoutComponent implements OnInit, OnDestroy {
     });
   }
   notes: string = '';
+  readonly notesOpen = signal(false);
+
+  /** في التحويل الملاحظات ظاهرة دايمًا، لأن العميل بيكتب فيها رقم المحفظة أو اسم المحوّل */
+  get notesVisible(): boolean {
+    return this.notesOpen() || !!this.notes || this.paymentMethod === 'WalletTransfer';
+  }
+
+  openNotes() {
+    this.notesOpen.set(true);
+    setTimeout(() => document.getElementById('ordNotes')?.focus());
+  }
 
   // Address
   city: string = '';
@@ -1200,8 +1218,9 @@ export class CheckoutComponent implements OnInit, OnDestroy {
   private handleOrderSuccess(order: any, purchasedIds: string[], purchasedQty: number, wasBuyNow: boolean) {
         if (this.orderSuccessHandled) return;
         this.orderSuccessHandled = true;
-        this.isSubmitting.set(false);
-        this.showOrderReview.set(false);
+        // القفل والتحميل يفضلوا شغالين لحد ما صفحة النجاح تفتح فعلًا
+        this.isSubmitting.set(true);
+        this.placedItems.set([...this.checkoutItems]);
         this.closeEmbeddedPayment();
 
         if (order?.publicTrackingToken) {
@@ -1215,7 +1234,6 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         } else {
           this.cartService.clearCart();
         }
-        this.toast.success('تم استلام طلبك بنجاح. احتفظ برابط متابعة الطلب.');
 
         // Auto-save new address to profile automatically as 'موقع المشروع / المقر'
         if (this.authService.currentCustomer() && this.orderType === 'Delivery' && this.deliveryEnabled && (this.isCustomAddress() || !this.selectedAddressId())) {
@@ -1238,14 +1256,46 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           }
         }
 
-        this.router.navigate(['/order-success'], {
+        this.openSuccessPage({
           state: { order },
           queryParams: {
             ...(order?.publicTrackingToken ? { track: order.publicTrackingToken } : {}),
             ...(order?.orderNumber ? { orderNumber: order.orderNumber } : {}),
             ...(order?.paymentStatus === 'Paid' ? { paid: '1' } : {})
           }
+        }).catch(() => false).then(opened => {
+          if (opened) return;
+          // صفحة النجاح مافتحتش، فالعميل لازم يعرف إن الطلب اتعمل
+          this.toast.success('تم استلام طلبك بنجاح. احتفظ برابط متابعة الطلب.');
+          this.isSubmitting.set(false);
+          this.showOrderReview.set(false);
+          this.placedItems.set(null);
         });
+  }
+
+  /** المودال بينزل لتحت وصفحة النجاح بتبان وراه. المتصفح القديم: المودال ينزل الأول وبعدها الصفحة تفتح. */
+  private async openSuccessPage(extras: NavigationExtras): Promise<boolean> {
+    const open = () => this.ngZone.run(() => this.router.navigate(['/order-success'], extras));
+    if (!this.showOrderReview()) return open();
+
+    // الصفحة تتحمّل والتحميل لسه شغال، عشان الحركة ماتقفش في النص
+    await import('./order-success/order-success.component').catch(() => null);
+    if (!('startViewTransition' in document)) {
+      this.showOrderReview.set(false);
+      await new Promise(resolve => setTimeout(resolve, 240));
+      return open();
+    }
+
+    let opened = false;
+    const transition = document.startViewTransition(async () => {
+      opened = await open();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    // المتصفح ممكن يلغي الحركة (تبويب مخفي مثلًا)، والصفحة بتفتح عادي
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {});
+    await transition.updateCallbackDone;
+    return opened;
   }
 
   onSelectOnlinePayment() {

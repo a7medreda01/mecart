@@ -6,22 +6,14 @@ import { OrderService } from '../../../core/services/order.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { LanguageService } from '../../../core/services/language.service';
-import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
 
 @Component({
   selector: 'app-order-success',
   standalone: true,
-  imports: [CommonModule, RouterLink, ImageUrlPipe],
+  imports: [CommonModule, RouterLink],
   template: `
     <section class="order-success-page container">
       <div class="success-card animate-pop-in">
-        @if (settings().logoUrl) {
-          <div class="store-brand-chip">
-            <img [src]="settings().logoUrl | imageUrl" [alt]="settings().restaurantName" class="brand-logo" />
-            <span>{{ settings().restaurantName }}</span>
-          </div>
-        }
-
         <div class="check-halo" aria-hidden="true">
           <div class="check-circle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -33,7 +25,7 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
         <h1 class="success-title">
           {{ isPaidOnline()
             ? languageService.text('تم الدفع وتأكيد طلبك بنجاح!', 'Payment Confirmed & Order Placed!')
-            : languageService.text(settings().checkoutSuccessMessage || 'تم استلام طلبك بنجاح!', 'Order Received Successfully!') }}
+            : languageService.text(successMessage(), 'Order Received Successfully!') }}
         </h1>
 
         <p class="success-subtitle">
@@ -42,46 +34,36 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
             : languageService.text('شكراً لطلبك. سنبدأ في مراجعة وتجهيز طلبك في أسرع وقت.', 'Thank you for your order. We will review and prepare it shortly.') }}
         </p>
 
-        @if (displayOrderNumber() || displayTotal() !== null || isPaidOnline()) {
-          <div class="order-meta-grid">
+        @if (displayOrderNumber() || order() || isPaidOnline()) {
+          <dl class="order-meta">
             @if (displayOrderNumber()) {
-              <div class="meta-cell">
-                <span class="meta-lbl">{{ languageService.text('رقم الطلب', 'Order Number') }}</span>
-                <strong class="meta-val" dir="ltr">#{{ displayOrderNumber() }}</strong>
+              <div>
+                <dt>{{ languageService.text('رقم الطلب', 'Order Number') }}</dt>
+                <dd><bdi dir="ltr">#{{ displayOrderNumber() }}</bdi></dd>
               </div>
             }
-
+            @if (order() || isPaidOnline()) {
+              <div>
+                <dt>{{ languageService.text('الدفع', 'Payment') }}</dt>
+                @if (isPaidOnline()) {
+                  <dd class="paid">{{ languageService.text('مدفوع أونلاين', 'Paid Online') }}</dd>
+                } @else {
+                  <dd>{{ paymentLabel() }}</dd>
+                }
+              </div>
+            }
             @if (displayTotal() !== null) {
-              <div class="meta-cell">
-                <span class="meta-lbl">{{ languageService.text('الإجمالي', 'Total') }}</span>
-                <strong class="meta-val">{{ displayTotal() | number:'1.0-2' }} {{ currencySymbol }}</strong>
+              <div class="total">
+                <dt>{{ languageService.text('الإجمالي', 'Total') }}</dt>
+                <dd><bdi>{{ displayTotal() | number:'1.0-2' }}</bdi> {{ currencySymbol }}</dd>
               </div>
             }
-
-            <div class="meta-cell">
-              <span class="meta-lbl">{{ languageService.text('حالة الدفع', 'Payment') }}</span>
-              @if (isPaidOnline()) {
-                <span class="pay-badge paid">
-                  <i class="bi bi-patch-check-fill"></i>
-                  {{ languageService.text('مدفوع أونلاين', 'Paid Online') }}
-                </span>
-              } @else {
-                <span class="pay-badge standard">{{ paymentLabel() }}</span>
-              }
-            </div>
-          </div>
+          </dl>
         }
 
         <div class="success-actions">
-          <button type="button" class="btn-open-order" (click)="openOrder()">
-            <i class="bi bi-receipt-cutoff"></i>
-            <span>{{ languageService.text('فتح الطلب ومتابعته', 'Open & Track Order') }}</span>
-          </button>
-
-          <a routerLink="/" class="btn-back-store">
-            <i class="bi bi-shop"></i>
-            <span>{{ languageService.text('العودة إلى المتجر', 'Back to Store') }}</span>
-          </a>
+          <button type="button" class="btn-open-order" (click)="openOrder()">{{ languageService.text('فتح الطلب ومتابعته', 'Open & Track Order') }}</button>
+          <a routerLink="/" class="btn-back-store">{{ languageService.text('العودة إلى المتجر', 'Back to Store') }}</a>
         </div>
       </div>
     </section>
@@ -92,7 +74,7 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2rem 1rem 3rem;
+      padding: 1.25rem 1rem 3rem;
     }
 
     .success-card {
@@ -101,30 +83,9 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
       background: var(--card-bg, #ffffff);
       border: 1px solid var(--border-color, #e2e8f0);
       border-radius: var(--radius-card, 22px);
-      padding: 2.25rem 1.75rem;
+      padding: 2rem 1.5rem 1.25rem;
       text-align: center;
       box-shadow: 0 18px 42px -16px color-mix(in srgb, var(--primary-color, #0a3d62) 18%, transparent);
-    }
-
-    .store-brand-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.35rem 0.85rem;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--primary-color, #0a3d62) 7%, var(--card-bg, #ffffff));
-      border: 1px solid color-mix(in srgb, var(--primary-color, #0a3d62) 16%, transparent);
-      color: var(--primary-color, #0a3d62);
-      font-weight: 700;
-      font-size: 0.85rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .brand-logo {
-      width: 24px;
-      height: 24px;
-      object-fit: contain;
-      border-radius: 50%;
     }
 
     .check-halo {
@@ -171,71 +132,50 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
       line-height: 1.6;
     }
 
-    .order-meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 0.65rem;
-      background: color-mix(in srgb, var(--primary-color, #0a3d62) 4%, var(--surface-color, #f8fafc));
-      border: 1px solid var(--border-color, #e2e8f0);
-      border-radius: 14px;
-      padding: 0.85rem;
-      margin-bottom: 1.5rem;
-    }
+    .order-meta {
+      margin: 0 0 1.5rem;
+      border-block: 1px solid var(--border-color, #e2e8f0);
 
-    .meta-cell {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.25rem;
-    }
-
-    .meta-lbl {
-      font-size: 0.74rem;
-      color: var(--text-muted, #64748b);
-      font-weight: 600;
-    }
-
-    .meta-val {
-      font-size: 0.98rem;
-      font-weight: 800;
-      color: var(--text-main, #0f172a);
-    }
-
-    .pay-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25rem;
-      padding: 0.2rem 0.6rem;
-      border-radius: 999px;
-      font-size: 0.76rem;
-      font-weight: 700;
-
-      &.paid {
-        background: var(--dark-tint-ok, #dcfce7);
-        color: var(--dark-ok, #15803d);
-        border: 1px solid var(--dark-line, #86efac);
+      > div {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.8rem 0.15rem;
       }
 
-      &.standard {
-        background: var(--dark-soft, #f1f5f9);
-        color: var(--dark-ink, #475569);
-        border: 1px solid var(--dark-line, #cbd5e1);
+      > div + div {
+        border-top: 1px solid color-mix(in srgb, var(--border-color, #e2e8f0) 60%, transparent);
       }
+
+      dt {
+        font-size: 0.88rem;
+        font-weight: 500;
+        color: var(--text-muted, #64748b);
+      }
+
+      dd {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-main, #0f172a);
+        text-align: end;
+        overflow-wrap: anywhere;
+      }
+
+      .paid { color: var(--success-color, #15803d); }
+      .total dd { font-size: 1.15rem; font-weight: 800; }
     }
 
     .success-actions {
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
+      gap: 0.35rem;
     }
 
     .btn-open-order {
       width: 100%;
-      min-height: 46px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
+      min-height: 48px;
       border: 0;
       border-radius: var(--button-border-radius, 12px);
       background: var(--btn-primary-bg, var(--primary-color, #0a3d62));
@@ -252,24 +192,18 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
     }
 
     .btn-back-store {
-      width: 100%;
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
+      display: grid;
+      place-items: center;
+      min-height: 46px;
       border-radius: var(--button-border-radius, 12px);
-      background: transparent;
-      border: 1px solid var(--border-color, #cbd5e1);
       color: var(--primary-color, #0a3d62);
       font-size: 0.92rem;
       font-weight: 700;
       text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease;
 
       &:hover {
         background: color-mix(in srgb, var(--primary-color, #0a3d62) 6%, transparent);
-        border-color: var(--primary-color, #0a3d62);
       }
     }
 
@@ -280,6 +214,19 @@ import { ImageUrlPipe } from '../../../shared/pipes/image-url.pipe';
     @keyframes popIn {
       from { opacity: 0; transform: translateY(10px) scale(0.97); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .check-halo { animation: haloIn 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .check-circle polyline {
+      stroke-dasharray: 24;
+      animation: drawCheck 0.4s 0.35s ease-out both;
+    }
+
+    @keyframes haloIn { from { opacity: 0; transform: scale(0.7); } }
+    @keyframes drawCheck { from { stroke-dashoffset: 24; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pop-in, .check-halo, .check-circle polyline { animation: none; }
     }
   `]
 })
@@ -296,6 +243,10 @@ export class OrderSuccessComponent implements OnInit {
   private queryOrderNumber = signal<string | null>(null);
   private queryTrack = signal<string | null>(null);
   private queryPaid = signal<boolean>(false);
+
+  /** رسالة المتجر ممكن يكون فيها علامة صح جاهزة، والدايرة الخضرا فوقها كفاية */
+  readonly successMessage = computed(() =>
+    (this.settings().checkoutSuccessMessage || '').replace(/\s*[✅☑✔✓]\uFE0F?/gu, '').trim() || 'تم استلام طلبك بنجاح!');
 
   readonly displayOrderNumber = computed(() => this.order()?.orderNumber || this.queryOrderNumber());
   readonly displayTotal = computed(() => {

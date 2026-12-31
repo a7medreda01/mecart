@@ -82,8 +82,11 @@ html.navbar-rounded.header-unpinned .storefront-wrapper {
   :is(.checkout-card, .summary-card, .guest-auth-card, .wishlist-header-card, .empty-wishlist, .store-load-error) { border-radius: var(--radius-card, 16px); background-color: var(--card-bg, #fff); color: var(--text-main); box-shadow: var(--shadow-card); }
   :is(.custom-modal-card, .order-details-modal, .address-modern-modal, .confirm-order-modal) { border-radius: var(--radius-modal, 24px); background-color: var(--card-bg, #fff); color: var(--text-main); }
   @media (max-width: 767px) {
+    /* زرار مراجعة الطلب الثابت بياخد مكان شريط التنقل */
+    &:has(.checkout-submit) app-mobile-bottom-nav { display: none; }
     .container { padding-inline: 16px; }
     .main-content { padding-bottom: 12px; }
+    .main-content:has(.checkout-submit) { padding-bottom: 0; }
     .account-page, .wishlist-page { padding-top: 24px; padding-bottom: 24px; }
     .guest-auth-card { padding: 24px 18px; }
     .guest-auth-card .auth-pill-tag { font-size: 12px; }

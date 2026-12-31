@@ -18,12 +18,13 @@ import { LanguageService } from '../../core/services/language.service';
 import { CustomerAddress, CustomerProfile, DeliveryZone, Order, OrderStatus, Product, PreparationOption } from '../../core/models/models';
 import { LoadingStateComponent } from '../../shared/components/loading-state/loading-state.component';
 import { PhoneInputComponent } from '../../shared/components/phone-input/phone-input.component';
+import { OrderSheetComponent } from './order-sheet/order-sheet.component';
 import { StoreDialogDirective } from '../../shared/directives/store-dialog.directive';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [OrderCommerceComponent,CommonModule, FormsModule, RouterLink, LoadingStateComponent, PhoneInputComponent, StoreDialogDirective],
+  imports: [OrderCommerceComponent,CommonModule, FormsModule, RouterLink, LoadingStateComponent, PhoneInputComponent, StoreDialogDirective, OrderSheetComponent],
   templateUrl: './account.component.html',
   styleUrl: './account.component.scss'
 })
@@ -279,26 +280,6 @@ export class AccountComponent implements OnInit, OnDestroy {
     return ord.orderLines.map(l => `${this.getLineProductName(l)} (×${l.quantityUnits})`).join(sep);
   }
 
-  getStatusStepIndex(status: OrderStatus | string): number {
-    switch (status) {
-      case 'Placed':
-      case 'AwaitingConfirmation':
-        return 1;
-      case 'Confirmed':
-      case 'Preparing':
-        return 2;
-      case 'ReadyForPickup':
-      case 'OutForDelivery':
-        return 3;
-      case 'Completed':
-        return 4;
-      case 'Cancelled':
-        return -1;
-      default:
-        return 1;
-    }
-  }
-
   getStatusLabel(status: OrderStatus | string): string {
     switch (status) {
       case 'Placed': return this.languageService.text('تم استلام الطلب', 'Order Placed');
@@ -306,9 +287,9 @@ export class AccountComponent implements OnInit, OnDestroy {
       case 'Confirmed': return this.languageService.text('تم التأكيد', 'Confirmed');
       case 'Preparing': return this.languageService.text('قيد التجهيز', 'Preparing');
       case 'ReadyForPickup': return this.languageService.text('جاهز للاستلام', 'Ready for Pickup');
-      case 'OutForDelivery': return this.languageService.text('خرج للتوصيل 🚚', 'Out for Delivery 🚚');
-      case 'Completed': return this.languageService.text('تم التسليم بنجاح ✅', 'Completed ✅');
-      case 'Cancelled': return this.languageService.text('تم إلغاء الطلب ❌', 'Cancelled ❌');
+      case 'OutForDelivery': return this.languageService.text('خرج للتوصيل', 'Out for Delivery');
+      case 'Completed': return this.languageService.text('تم التسليم', 'Completed');
+      case 'Cancelled': return this.languageService.text('تم إلغاء الطلب', 'Cancelled');
       default: return status;
     }
   }

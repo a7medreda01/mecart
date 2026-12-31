@@ -1,0 +1,52 @@
+@use '../../../../styles/order-details' as order;
+
+.order-sheet { @include order.store-tokens; }
+
+@include order.badges;
+@include order.details;
+@include order.next-button;
+
+.order-details-dialog { --al-brand-t: var(--os-brand-t); }
+
+.od-title { overflow-wrap: anywhere; }
+.od-who small { font-size: 0.82rem; color: var(--al-muted); }
+.od-line:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.od-next { border-radius: var(--button-border-radius, 999px); }
+
+.al-chip {
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: var(--al-track);
+  color: var(--al-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.7;
+
+  &.warn { background: var(--al-warn-s); color: var(--al-warn); }
+}
+
+/* مش .sheet-x: الكلاس ده بيقفل النافذة */
+.os-refresh {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--al-track);
+  color: var(--al-text);
+  font-size: 1rem;
+  cursor: pointer;
+
+  &:hover { color: var(--al-ink); }
+  &:disabled { cursor: wait; }
+}
+.os-refresh + .sheet-x { margin-inline-start: 0; }
+.od-next .bi:first-child:not(:only-child), .od-note .bi:first-child:not(:only-child) { margin: 0; }
+/* فاضي في أغلب الطلبات، فمايحجزش مسافة بين الكروت */
+app-order-commerce { display: contents; }
+.os-spin { animation: os-spin 0.8s linear infinite; }
+@keyframes os-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .os-spin { animation: none; opacity: 0.5; } }

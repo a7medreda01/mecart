@@ -1,3 +1,14 @@
+@use '../../../styles/order-details' as order;
+
+/* نفس أسلوب اللوحة: كروت من غير حدود على خلفية هادية من لون المتجر */
+:host {
+  @include order.store-tokens;
+  --al-bg: var(--dark-page, color-mix(in srgb, var(--surface-color, #ffffff) 96%, var(--text-main, #0f172a)));
+  flex: 1 0 auto;
+  display: block;
+  background: var(--al-bg);
+}
+
 .checkout-page {
   padding-top: 1.5rem;
   padding-bottom: 3rem;
@@ -361,7 +372,7 @@
     gap: 0.65rem;
     font-size: 0.85rem;
     padding: 0.45rem 0;
-    border-bottom: 1px dashed rgba(226, 232, 240, 0.8);
+    border-bottom: 1px solid var(--al-line-soft);
 
     &:last-child {
       border-bottom: none;
@@ -1412,7 +1423,7 @@
 .checkout-page .type-tab-btn { min-height: 48px; padding: 10px 12px; justify-content: center; box-shadow: none; color: var(--text-main); background: var(--card-bg,#fff); }
 .checkout-page .type-tab-btn .tab-icon { font-size: 18px; color: var(--primary-color) !important; }
 .checkout-page .type-tab-btn.active { background: color-mix(in srgb,var(--primary-color) 7%,var(--card-bg,#fff)); border-color: var(--primary-color); box-shadow: none; }
-.checkout-page .timing-badge-compact, .checkout-page .warehouse-box, .checkout-page .safety-tip-pill { padding: 12px; border: 0; background: color-mix(in srgb,var(--primary-color) 4%,var(--card-bg,#fff)); border-radius: var(--radius-control,12px); font-size: .85rem; line-height: 1.7; }
+.checkout-page .timing-badge-compact, .checkout-page .warehouse-box { padding: 12px; border: 0; background: color-mix(in srgb,var(--primary-color) 4%,var(--card-bg,#fff)); border-radius: var(--radius-control,12px); font-size: .85rem; line-height: 1.7; }
 .checkout-page .payment-option-card { position: relative; gap: 12px; padding: 14px; border-width: 1px; background: var(--card-bg,#fff); box-shadow: none; }
 .checkout-page .payment-option-card.active { background: color-mix(in srgb,var(--primary-color) 5%,var(--card-bg,#fff)); box-shadow: none; }
 .payment-radio { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -1669,24 +1680,74 @@
    ========================================================================== */
 .checkout-page {
   .form-column {
-    gap: 13px;
+    gap: 14px;
   }
 
   .checkout-card,
   .summary-card {
     background: var(--card-bg, #ffffff);
-    border: 1px solid color-mix(in srgb, var(--primary-color) 10%, var(--border-color, #e2e8f0));
-    border-radius: var(--radius-card, 16px);
-    box-shadow: 0 4px 18px color-mix(in srgb, var(--primary-color) 5%, transparent);
-    padding: 16px 18px;
+    border: 0;
+    border-radius: var(--radius-card, 18px);
+    box-shadow: none;
+    padding: 18px;
   }
 
   .card-title {
-    font-size: 0.96rem;
-    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1rem;
+    font-weight: 700;
     color: var(--text-main);
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
+
+  .sec-ico {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--al-brand-s);
+    color: var(--os-brand-t);
+    font-size: 1.05rem;
+
+    i { color: inherit; }
+  }
+
+  .notes-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    cursor: pointer;
+
+    > span:not(.sec-ico) { flex: 1; }
+    small { margin-inline-start: 4px; font-size: 0.8rem; font-weight: 500; color: var(--al-muted); }
+    > .bi { color: var(--al-muted); }
+  }
+
+  .payment-option-card {
+    .pay-icon-box, .pay-icon-box.wallet-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--al-track); }
+    .pay-icon-box i { font-size: 19px !important; }
+    &.active .pay-icon-box.pay-icon-box { background: var(--al-surface); }
+  }
+
+  .grand-total {
+    align-items: center;
+    margin-top: 8px;
+    padding: 12px 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--al-brand-s);
+  }
+
+  .checkout-submit { margin-top: 14px; }
+  .submit-total { display: none; }
 
   .form-group {
     margin-bottom: 10px;
@@ -1756,8 +1817,8 @@
     padding: 4px;
     margin-bottom: 12px;
     border-radius: calc(var(--radius-control, 11px) + 2px);
-    background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-color, #f4f6f9));
-    border: 1px solid color-mix(in srgb, var(--primary-color) 8%, var(--border-color, #e2e8f0));
+    background: var(--al-track);
+    border: 0;
 
     .type-tab-btn {
       min-height: 38px;
@@ -1779,6 +1840,7 @@
       .tab-text .title {
         font-size: 0.84rem;
         font-weight: 700;
+        color: inherit;
       }
 
       &.active {
@@ -1948,7 +2010,6 @@
   }
 
   /* Calm, compact info banners */
-  .safety-tip-pill,
   .timing-badge-compact,
   .warehouse-box {
     padding: 9px 12px;
@@ -2023,7 +2084,7 @@
   }
 
   @media (max-width: 767px) {
-    padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    padding-bottom: 24px; /* الشريط الثابت بيغطي الفوتر بس، والفوتر سايب له مكان */
 
     .checkout-card,
     .summary-card {
@@ -2033,6 +2094,33 @@
     .loc-toolbar-hint span {
       display: none;
     }
+
+    .checkout-submit {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 1040;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      border-radius: 22px 22px 0 0;
+      background: var(--al-surface);
+      box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    .submit-total {
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+
+      > small { font-size: 0.78rem; color: var(--al-muted); }
+      .checkout-price { font-size: 1.2rem; }
+    }
+
+    .btn-submit-order { flex: 1; min-width: 0; }
   }
 }
 

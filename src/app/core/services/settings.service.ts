@@ -10,7 +10,7 @@ import { tap, catchError, of, map, Observable, shareReplay, finalize, timeout, s
 /** بتتعرّف في المتجر الغامق بس (applyDarkSurfaceText)، ولوحة الإدارة بتلغيها في _admin-look.scss */
 const DARK_STORE_TOKENS = [
   '--dark-ink', '--dark-muted', '--dark-ok', '--dark-info', '--dark-warn', '--dark-bad',
-  '--dark-card', '--dark-soft', '--dark-line',
+  '--dark-card', '--dark-page', '--dark-soft', '--dark-line',
   '--dark-tint-ok', '--dark-tint-info', '--dark-tint-warn', '--dark-tint-bad'
 ] as const;
 
@@ -387,6 +387,7 @@ export class SettingsService {
       '--dark-warn': '#fcd34d',
       '--dark-bad': '#fca5a5',
       '--dark-card': card,
+      '--dark-page': page,
       '--dark-soft': mix(92, '#ffffff'),
       '--dark-line': mix(80, '#ffffff'),
       '--dark-tint-ok': mix(84, '#10b981'),
